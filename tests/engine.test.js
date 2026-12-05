@@ -25,7 +25,7 @@ test("oracle owl has both advertised combat bonuses",()=>{const owl=PETS.find(p=
 test("battle initializes skill cooldown and guard state",()=>{const b=startEncounter(freshState());assert.equal(b.skillCooldown,0);assert.equal(b.guard,0)});
 
 test("hero skill consumes a turn and the enemy retaliates",()=>{const s=freshState();const b=startEncounter(s);const before=b.teamHp;const r=useHeroSkill(s,b,()=>0);assert.equal(b.turn,1);assert.ok(r.incoming>0);assert.equal(b.teamHp,before-r.incoming+r.regenerated);assert.equal(b.skillCooldown,3)});
-test("guard skill reduces the same-turn retaliation",()=>{const s=freshState();s.team=["jade",null,null,null];const b=startEncounter(s);const r=useHeroSkill(s,b,()=>0);assert.equal(r.hero.id,"jade");assert.equal(r.incoming,Math.round(b.enemy.atk*.75*.45*.92));assert.equal(b.guard,0)});
+test("guard skill reduces the same-turn retaliation",()=>{const s=freshState();s.owned.push({id:"storm",level:1,stars:0});s.team=["storm",null,null,null];const b=startEncounter(s);const r=useHeroSkill(s,b,()=>0);const hero=HEROES.find(h=>h.id==="storm");assert.equal(r.hero.id,"storm");assert.equal(r.incoming,Math.round(b.enemy.atk*.75*(1-(.35+hero.skillPower*.3))*(1-teamPassives(s).damageReduction)));assert.equal(b.guard,0)});
 test("victory rewards can only be claimed once",()=>{const s=freshState();const b=startEncounter(s);b.enemy.hp=1;assert.equal(battleTurn(s,b,()=>0).won,true);claimVictory(s,b);const gold=s.gold;assert.throws(()=>claimVictory(s,b),/já foi resgatada/);assert.equal(s.gold,gold)});
 test("tower scales from the wave and advances exactly once on victory",()=>{const s=freshState();s.wave=5;const b=startEncounter(s,"tower");assert.ok(b.enemy.hp>ENEMIES[0].hp);b.enemy.hp=0;b.done=true;claimVictory(s,b);assert.equal(s.wave,6);assert.throws(()=>claimVictory(s,b),/já foi resgatada/)});
 test("weaken effect reduces the next enemy strike and is consumed",()=>{const s=freshState();s.owned.push({id:"lion",level:1,stars:0});s.team=["lion",null,null,null];const b=startEncounter(s);b.enemy.hp=100000;const r=useHeroSkill(s,b,()=>0);assert.ok(r.incoming>0);assert.equal(b.weaken,0)});
@@ -108,9 +108,9 @@ test("renewal passive restores integrity after retaliation and fortune increases
 });
 
 test("renewal passive regenerates after hero and pet abilities too",()=>{
- const s=freshState();s.owned=[{id:"eclipse",level:1}];s.team=["eclipse",null,null,null];
+ const s=freshState();s.owned=[{id:"eclipse",level:1,stars:0}];s.team=["eclipse",null,null,null];
  const p=teamPassives(s);let b=startEncounter(s);b.enemy.hp=b.enemy.maxHp=100000;b.enemy.atk=1;b.teamHp=50;
- const heroResult=useHeroSkill(s,b,()=>0);assert.equal(heroResult.regenerated,p.regeneration);
+ const heroResult=useHeroSkill(s,b,()=>0);assert.equal(heroResult.regenerated,p.regeneration,JSON.stringify({p,hero:HEROES.find(h=>h.id==="eclipse"),heroResult,teamHp:b.teamHp}));
  s.pets.push("moss");s.activePet="moss";b=startEncounter(s);b.enemy.hp=100000;b.enemy.atk=1;b.teamHp=50;
  const petResult=usePetSkill(s,b,()=>0);assert.equal(petResult.regenerated,p.regeneration)
 });
@@ -129,4 +129,25 @@ test("tower selects the next enemy on every wave instead of repeating the first"
 test("story rewards scale with chapter progress",()=>{
  const s=freshState();const initialGold=s.gold,first=startEncounter(s,"story");first.enemy.hp=0;first.done=true;claimVictory(s,first);const firstReward=s.gold-initialGold;
  s.gold=0;s.stage=8;const later=startEncounter(s,"story");later.enemy.hp=0;later.done=true;claimVictory(s,later);assert.ok(s.gold>firstReward)
+});
+
+test("all seven hero active skill types have rarity-scaled values and descriptions",()=>{
+ const types=new Set(HEROES.map(h=>h.skillType));assert.deepEqual(types,new Set(["strike","weaken","drain","focus","heal","guard","execute"]));
+ for(const hero of HEROES){assert.ok(hero.skillPower>=.55);assert.ok(hero.skillDescription)}
+ assert.ok(HEROES.find(h=>h.rarity==="Secreto").skillPower>HEROES.find(h=>h.rarity==="Comum").skillPower)
+});
+test("hero active skills execute seven distinct mechanics",()=>{
+ const cases=["strike","weaken","drain","focus","heal","guard","execute"];
+ for(const kind of cases){
+  const hero=HEROES.find(h=>h.skillType===kind),s=freshState();if(!s.owned.some(h=>h.id===hero.id))s.owned.push({id:hero.id,level:1,stars:0});
+  s.team=[hero.id,null,null,null];const b=startEncounter(s);b.enemy.hp=b.enemy.maxHp=100000;b.enemy.atk=1000;b.teamHp=50;
+  const result=useHeroSkill(s,b,()=>0);assert.equal(result.hero.id,hero.id);assert.equal(b.turn,1);assert.equal(b.skillCooldown,3);assert.ok(result.effect.length>0);
+  if(["strike","drain","execute"].includes(kind))assert.ok(result.damage>0);
+  if(kind==="focus")assert.ok(b.damageBoost>0);
+  if(kind==="weaken")assert.ok(result.incoming<b.enemy.atk)
+ }
+});
+test("execute skill gains its conditional bonus against a weakened enemy",()=>{
+ const hero=HEROES.find(h=>h.skillType==="execute"),s=freshState();if(!s.owned.some(h=>h.id===hero.id))s.owned.push({id:hero.id,level:1,stars:0});s.team=[hero.id,null,null,null];
+ const b=startEncounter(s);b.enemy.hp=b.enemy.maxHp*.2;const result=useHeroSkill(s,b,()=>0);assert.match(result.effect,/execução fortalecida/)
 });

@@ -25,8 +25,11 @@ const PASSIVE_DEFS=[
  {type:"fortune",name:"Bênção da Fortuna",description:"Aumenta o ouro recebido nas vitórias."}
 ];
 HEROES.forEach((hero,index)=>{
- hero.skillType=["strike","weaken","drain","focus"][index%4];
  const rarityTier=["Comum","Incomum","Raro","Épico","Lendário","Mítico","Secreto"].indexOf(hero.rarity);
+ hero.skillType=["strike","weaken","drain","focus","heal","guard","execute"][index%7];
+ hero.skillPower=Number((.55+Math.max(0,rarityTier)*.09).toFixed(2));
+ const skillDescriptions={strike:"Causa dano direto escalado pela raridade.",weaken:"Reduz o dano do próximo ataque inimigo.",drain:"Causa dano e converte parte dele em cura.",focus:"Fortalece o próximo ataque da equipe.",heal:"Recupera a integridade de toda a equipe.",guard:"Cria uma barreira contra o próximo golpe.",execute:"Causa dano elevado e bônus contra inimigos enfraquecidos."};
+ hero.skillDescription=skillDescriptions[hero.skillType];
  const passive=PASSIVE_DEFS[index%PASSIVE_DEFS.length];
  hero.passiveType=passive.type;hero.passiveName=passive.name;
  hero.passivePower=Number((.02+Math.max(0,rarityTier)*.008).toFixed(3));

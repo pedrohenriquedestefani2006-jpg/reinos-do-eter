@@ -204,13 +204,13 @@ export function usePetSkill(s,b,rng=Math.random){
   effect=damage+" de dano";
   if(pet.skillType==="void"){b.weaken=1;effect+=" e próximo ataque inimigo enfraquecido em 25%"}
  }else if(pet.skillType==="guard"){
-  b.petGuard=skillPower;effect="próximo ataque reduzido em "+Math.round(skillPower*100)+"%";
+  const reduction=Math.min(.85,skillPower);b.petGuard=reduction;effect="próximo ataque reduzido em "+Math.round(reduction*100)+"%";
  }else if(pet.skillType==="focus"){
-  b.damageBoost=skillPower;effect="próximo ataque fortalecido em "+Math.round(skillPower*100)+"%";
+  const boost=Math.min(.85,skillPower);b.damageBoost=boost;effect="próximo ataque fortalecido em "+Math.round(boost*100)+"%";
  }else if(pet.skillType==="weaken"){
-  b.weaken=1;b.petWeaken=skillPower;effect="próximo ataque inimigo enfraquecido em "+Math.round(skillPower*100)+"%";
+  const reduction=Math.min(.65,skillPower);b.weaken=1;b.petWeaken=reduction;effect="próximo ataque inimigo enfraquecido em "+Math.round(reduction*100)+"%";
  }else if(pet.skillType==="heal"){
-  const before=b.teamHp;b.teamHp=Math.min(100,b.teamHp+skillPower);effect="recuperou "+(b.teamHp-before)+"% de integridade";
+  const before=b.teamHp,healing=Math.min(80,skillPower);b.teamHp=Math.min(100,b.teamHp+healing);effect="recuperou "+(b.teamHp-before)+"% de integridade";
  }else throw new Error("Habilidade do mascote inválida");
  advanceTurn(b);b.petSkillCooldown=4;
  const incoming=b.enemy.hp>0?enemyTurn(s,b,rng):0;

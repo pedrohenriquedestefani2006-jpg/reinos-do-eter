@@ -56,7 +56,7 @@ test("pet blast skills deal their configured power-scaled damage and consume a t
  for(const id of ["wisp","drake"]){const s=freshState();s.pets.push(id);s.activePet=id;const b=startEncounter(s);b.enemy.hp=b.enemy.maxHp=100000;const result=usePetSkill(s,b,()=>0);const pet=PETS.find(p=>p.id===id);assert.equal(result.damage,Math.round(teamPower(s)*pet.skillPower));assert.equal(b.turn,1);assert.equal(b.petSkillCooldown,4);assert.ok(result.incoming>0)}
 });
 test("pet skill cooldown decreases on subsequent turns and blocks reuse",()=>{
- const s=freshState(),b=startEncounter(s);usePetSkill(s,b,()=>0);assert.throws(()=>usePetSkill(s,b,()=>0),/recarga/);battleTurn(s,b,()=>0);assert.equal(b.petSkillCooldown,3)
+ const s=freshState(),b=startEncounter(s);b.enemy.hp=b.enemy.maxHp=100000;usePetSkill(s,b,()=>0);assert.throws(()=>usePetSkill(s,b,()=>0),/recarga/);battleTurn(s,b,()=>0);assert.equal(b.petSkillCooldown,3)
 });
 test("moss guard and fox focus apply their active combat effects",()=>{
  const s=freshState();s.pets.push("moss");s.activePet="moss";let b=startEncounter(s);b.enemy.hp=100000;const guard=usePetSkill(s,b,()=>0);assert.match(guard.effect,/65%/);assert.equal(b.petGuard,0);
@@ -68,5 +68,5 @@ test("owl and voidling weaken enemy retaliation using their configured strength"
 });
 test("celestial pet heals the team and all pet skills reject invalid ownership or battle states",()=>{
  const s=freshState();s.pets.push("celestial");s.activePet="celestial";const b=startEncounter(s);b.teamHp=50;b.enemy.atk=1;const result=usePetSkill(s,b,()=>0);assert.equal(b.teamHp,94);assert.match(result.effect,/45%/);
- s.activePet="drake";assert.throws(()=>usePetSkill(s,b),/desbloqueado/);b.done=true;assert.throws(()=>usePetSkill(s,b),/encerrada/)
+ s.activePet="drake";b.petSkillCooldown=0;assert.throws(()=>usePetSkill(s,b),/desbloqueado/);b.done=true;assert.throws(()=>usePetSkill(s,b),/encerrada/)
 });

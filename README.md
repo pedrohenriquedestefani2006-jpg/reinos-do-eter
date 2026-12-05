@@ -16,13 +16,14 @@ Abra o endereço informado pelo servidor estático. Não abra `index.html` via `
 
 ## Sistemas de jogo
 
-- 100 heróis originais, sete raridades, invocação x1/x10, tickets e sistema de garantia.
+- Catálogo com 100 entradas de heróis: 12 definições individuais e 88 entradas geradas programaticamente. Sete raridades, invocação x1/x10, tickets e sistema de garantia.
 - Duplicatas, evolução de estrelas até 5, melhoria de nível e ascensão.
 - Formação de equipe com até quatro heróis e opção de equipar os melhores.
 - Nove tipos de habilidades ativas, quatro famílias de passivas e efeitos de status.
 - Combate por turnos, críticos, ataques inimigos telegrafados e fúria dos chefes.
-- Campanha com 12 etapas em três capítulos, Torre do Infinito e quatro chefes em progressão.
+- Campanha com 12 etapas em três capítulos, Torre do Infinito com ondas progressivas e três chefes em progressão.
 - Sete mascotes com habilidades e passivas, treinamento e evolução.
+- Arte integrada: 12 sprites pixel art originais para os 12 heróis definidos individualmente; as outras 88 entradas ainda usam o fallback visual até receberem arte própria.
 - Forja de equipamentos, três espaços por herói e sinergias por função.
 - Masmorra de cinco andares, três tentativas diárias e recompensas próprias.\n- Desafio Mundial contra o Colosso da Fenda, com três tentativas diárias, recorde pessoal de dano e recompensas proporcionais ao desempenho.
 - Save local versionado, normalização de dados, exportação e importação JSON.

@@ -24,6 +24,8 @@ Abra o endereço informado pelo servidor estático. Não abra `index.html` via `
 - Campanha com 12 etapas em três capítulos, Torre do Infinito com ondas progressivas e três chefes em progressão.
 - Sete mascotes com habilidades e passivas, treinamento e evolução.
 - Arte integrada: 12 sprites pixel art originais para os 12 heróis definidos individualmente; as outras 88 entradas ainda usam o fallback visual até receberem arte própria.
+- Interface atualizada com hub horizontal, arquivo de heróis com painel de detalhes, portal de invocação, Santuário dos Mascotes e páginas de campanha/chefes no estilo RPG pixel art.
+- Atlases SVG originais em `assets/sprites/`: 12 heróis, 7 mascotes, 15 inimigos/chefes e 9 equipamentos; cenário do Santuário de Wisteria em `assets/scenes/wisteria-sanctuary.svg`.
 - Forja de equipamentos, três espaços por herói e sinergias por função.
 - Masmorra de cinco andares, três tentativas diárias e recompensas próprias.\n- Desafio Mundial contra o Colosso da Fenda, com três tentativas diárias, recorde pessoal de dano e recompensas proporcionais ao desempenho.
 - Save local versionado, normalização de dados, exportação e importação JSON.

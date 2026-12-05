@@ -328,3 +328,18 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
  .chance-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
  .home-hero-copy h1{font-size:21px}
 }
+
+
+/* Iconografia do arsenal e composição de inventário */
+.equipment-pixel-art{display:grid;place-items:center;height:78px;margin:5px 0;background:radial-gradient(circle,#55427c,#221a43 68%);border:1px solid #7e6da8}
+.equipment-pixel-art .equipment-sprite{width:70px;height:70px;image-rendering:pixelated;filter:drop-shadow(2px 3px 0 #100a20)}
+.equipment-pixel-art.tiny{display:inline-grid;width:35px;height:35px;vertical-align:middle;margin:0 6px 0 0;border:0;background:transparent}
+.equipment-pixel-art.tiny .equipment-sprite{width:34px;height:34px}
+.equipment-fallback{font-size:23px;vertical-align:middle}
+.inventory-panel>.grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:9px}
+.inventory-panel>.grid .card{background:linear-gradient(145deg,#3b306b,#211a42);border:2px solid #7664a6}
+.inventory-panel>.grid .card button{font-size:9px}
+.inventory-panel h2{margin-top:15px}
+.inventory-panel .notice{border:1px solid #6e5e9c;border-left:4px solid #e3c16a}
+.stage-cleared{border-color:#6db87e!important}.stage-current{border-color:#ffe08a!important;box-shadow:0 0 10px #f1cf6a55}.stage-locked{opacity:.72}
+@media(max-width:720px){.equipment-pixel-art{height:65px}.equipment-pixel-art .equipment-sprite{width:60px;height:60px}}

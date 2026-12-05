@@ -56,7 +56,7 @@ export function battleTurn(s,b,rng=Math.random){
  const power=teamPower(s);if(power<=0)throw new Error("Equipe vazia: equipe ao menos um herói");
  const petBonus=petBonuses(s),synergy=teamSynergy(s),passive=teamPassives(s);
  const baseDamage=(power*.18+rng()*power*.07)*(1+petBonus.damageBonus+synergy.damageBonus+passive.damageBonus)*(1+(b.damageBoost??0));
-  const critical=rng()<CRITICAL_HIT_CHANCE;
+  const critical=rng()>1-CRITICAL_HIT_CHANCE;
   const damage=Math.max(1,Math.round(baseDamage*(critical?CRITICAL_HIT_MULTIPLIER:1)));
  b.damageBoost=0;b.enemy.hp=Math.max(0,b.enemy.hp-damage);advanceTurn(b);
  const incoming=b.enemy.hp>0?enemyTurn(s,b,rng):0;

@@ -27,7 +27,7 @@ test("oracle owl has both advertised combat bonuses",()=>{const owl=PETS.find(p=
 test("battle initializes skill cooldown and guard state",()=>{const b=startEncounter(freshState());assert.equal(b.skillCooldown,0);assert.equal(b.guard,0)});
 
 test("hero skill consumes a turn and the enemy retaliates",()=>{const s=freshState();const b=startEncounter(s);const before=b.teamHp;const r=useHeroSkill(s,b,()=>0);assert.equal(b.turn,1);assert.ok(r.incoming>0);assert.equal(b.teamHp,before-r.incoming+r.regenerated);assert.equal(b.skillCooldown,3)});
-test("guard skill reduces the same-turn retaliation",()=>{const s=freshState();s.owned.push({id:"storm",level:1,stars:0});s.team=["storm",null,null,null];const b=startEncounter(s);const r=useHeroSkill(s,b,()=>0);const hero=HEROES.find(h=>h.id==="storm");assert.equal(r.hero.id,"storm");assert.equal(r.incoming,Math.round(b.enemy.atk*.75*(1-(.35+hero.skillPower*.3))*(1-teamPassives(s).damageReduction)));assert.equal(b.guard,0)});
+test("guard skill reduces the same-turn retaliation",()=>{const s=freshState();s.owned.push({id:"eter-013",level:1,stars:0});s.team=["eter-013",null,null,null];const b=startEncounter(s);const r=useHeroSkill(s,b,()=>0);const hero=HEROES.find(h=>h.id==="eter-013");assert.equal(r.hero.id,"eter-013");assert.equal(r.incoming,Math.round(b.enemy.atk*.75*(1-(.35+hero.skillPower*.3))*(1-teamPassives(s).damageReduction)));assert.equal(b.guard,0)});
 test("victory rewards can only be claimed once",()=>{const s=freshState();const b=startEncounter(s);b.enemy.hp=1;assert.equal(battleTurn(s,b,()=>0).won,true);claimVictory(s,b);const gold=s.gold;assert.throws(()=>claimVictory(s,b),/já foi resgatada/);assert.equal(s.gold,gold)});
 test("tower scales from the wave and advances exactly once on victory",()=>{const s=freshState();s.wave=5;const b=startEncounter(s,"tower");assert.ok(b.enemy.hp>ENEMIES[0].hp);b.enemy.hp=0;b.done=true;claimVictory(s,b);assert.equal(s.wave,6);assert.throws(()=>claimVictory(s,b),/já foi resgatada/)});
 test("weaken effect reduces the next enemy strike and is consumed",()=>{const s=freshState();s.owned.push({id:"lion",level:1,stars:0});s.team=["lion",null,null,null];const b=startEncounter(s);b.enemy.hp=100000;const r=useHeroSkill(s,b,()=>0);assert.ok(r.incoming>0);assert.equal(b.weaken,0)});
@@ -133,8 +133,8 @@ test("story rewards scale with chapter progress",()=>{
  s.gold=0;s.stage=8;const later=startEncounter(s,"story");later.enemy.hp=0;later.done=true;claimVictory(s,later);assert.ok(s.gold>firstReward)
 });
 
-test("all seven hero active skill types have rarity-scaled values and descriptions",()=>{
- const types=new Set(HEROES.map(h=>h.skillType));assert.deepEqual(types,new Set(["strike","weaken","drain","focus","heal","guard","execute"]));
+test("all nine hero active skill types have rarity-scaled values and descriptions",()=>{
+ const types=new Set(HEROES.map(h=>h.skillType));assert.deepEqual(types,new Set(["strike","weaken","drain","focus","heal","guard","execute","freeze","bleed"]));
  for(const hero of HEROES){assert.ok(hero.skillPower>=.55);assert.ok(hero.skillDescription)}
  assert.ok(HEROES.find(h=>h.rarity==="Secreto").skillPower>HEROES.find(h=>h.rarity==="Comum").skillPower)
 });
@@ -322,4 +322,36 @@ test("rejected skill actions do not consume or tick active status effects",()=>{
  assert.throws(()=>E.useHeroSkill(s,b,()=>0),/recarga/);assert.equal(b.teamHp,100);assert.equal(b.teamEffects[0].turns,2);
  b.skillCooldown=0;b.petSkillCooldown=2;
  assert.throws(()=>E.usePetSkill(s,b,()=>0),/recarga/);assert.equal(b.teamHp,100);assert.equal(b.teamEffects[0].turns,2);
+});
+
+ 
+test("Storm freezes a normal enemy for exactly one retaliation and bosses resist control",()=>{
+ const s=freshState();s.owned.push({id:"storm",level:1,stars:0});s.team=["storm",null,null,null];
+ const normal=startEncounter(s);normal.enemy.hp=normal.enemy.maxHp=100000;normal.enemy.atk=10;
+ const frozen=useHeroSkill(s,normal,()=>0);
+ assert.match(frozen.effect,/Congelamento/);assert.equal(normal.enemyEffects.length,0);
+ assert.equal(frozen.incoming,0);assert.equal(normal.lastEnemyAction.frozen,true);
+ const bossState=freshState();bossState.owned.push({id:"storm",level:1,stars:0});bossState.team=["storm",null,null,null];
+ const boss=startEncounter(bossState,"boss");boss.enemy.hp=boss.enemy.maxHp=100000;boss.enemy.atk=10;
+ const resisted=useHeroSkill(bossState,boss,()=>0);
+ assert.ok(resisted.incoming>0);assert.equal(boss.enemyEffects.length,0);assert.equal(boss.lastEnemyAction.controlResisted,true);
+});
+test("Crimson bleed deals capped percentage damage, expires, and is weaker on bosses",()=>{
+ const s=freshState();s.owned.push({id:"crimson",level:1,stars:0});s.team=["crimson",null,null,null];
+ const normal=startEncounter(s);normal.enemy.hp=normal.enemy.maxHp=100000;normal.enemy.atk=1;
+ const applied=useHeroSkill(s,normal,()=>0);assert.match(applied.effect,/Sangramento/);
+ assert.equal(normal.enemyEffects[0].turns,3);assert.equal(normal.enemyEffects[0].damage,4);
+ const before=normal.enemy.hp;const tick=battleTurn(s,normal,()=>0);
+ assert.equal(tick.enemyStatusDamage,4000);assert.equal(normal.enemy.hp,before-tick.damage-4000);
+ for(let i=0;i<2;i++)battleTurn(s,normal,()=>0);
+ assert.equal(normal.enemyEffects.length,0);
+ const bossState=freshState();bossState.owned.push({id:"crimson",level:1,stars:0});bossState.team=["crimson",null,null,null];
+ const boss=startEncounter(bossState,"boss");boss.enemy.hp=boss.enemy.maxHp=100000;boss.enemy.atk=1;
+ useHeroSkill(bossState,boss,()=>0);assert.equal(boss.enemyEffects[0].damage,2);assert.equal(boss.enemyEffects[0].turns,2);
+});
+test("enemy bleed can defeat an enemy before the next action without causing extra retaliation",()=>{
+ const s=freshState();s.owned.push({id:"crimson",level:1,stars:0});s.team=["crimson",null,null,null];
+ const b=startEncounter(s);b.enemy.hp=b.enemy.maxHp=10000;b.enemy.atk=1;
+ useHeroSkill(s,b,()=>0);b.enemy.hp=2;b.enemyEffects=[{type:"bleed",damage:4,turns:1}];
+ const result=battleTurn(s,b,()=>0);assert.equal(result.enemyStatusVictory,true);assert.equal(b.enemy.hp,0);assert.equal(b.done,true);assert.equal(result.incoming,0);
 });

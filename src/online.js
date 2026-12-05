@@ -25,7 +25,7 @@ export async function initializeOnline(){
  return getOnlineSnapshot();
 }
 export async function signUp(email,password,displayName){
- const c=await getClient();const {data,error}=await c.auth.signUp({email:email.trim(),password,options:{data:{display_name:cleanName(displayName)}}});
+ const c=await getClient();const {data,error}=await c.auth.signUp({email:email.trim(),password,options:{data:{display_name:cleanName(displayName)},emailRedirectTo:window.location.origin+window.location.pathname}});
  if(error)throw error;if(data.session){session=data.session;snapshot.user=data.user;await connectGlobalPresence()}
  snapshot.error=data.session?"":"Cadastro recebido. Confirme o e-mail antes de entrar.";emit();return data;
 }
@@ -60,4 +60,38 @@ export async function leaveRoom(){
  if(!snapshot.room)return;const c=await getClient();const {error}=await c.rpc("eter_leave_room",{p_room_id:snapshot.room.room_id??snapshot.room.id});if(error)throw error;
  snapshot.room=null;if(globalChannel)await globalChannel.track({user_id:session.user.id,display_name:cleanName(session.user.user_metadata?.display_name??session.user.email?.split("@")[0]),room_id:null,online_at:new Date().toISOString()});
  await refreshRooms();emit();
+}
+
+
+export async function syncPlayerSave(saveData){
+ const c=await getClient();
+ if(!session?.user)throw new Error("Entre na sua conta para salvar o progresso na nuvem.");
+ if(!saveData||typeof saveData!=="object"||Array.isArray(saveData))throw new Error("Dados de progresso inválidos.");
+ const payload=JSON.parse(JSON.stringify(saveData));
+ const serialized=JSON.stringify(payload);
+ if(new TextEncoder().encode(serialized).byteLength>240000)throw new Error("O progresso excede o limite seguro de armazenamento.");
+ const updatedAt=new Date().toISOString();
+ const {error}=await c.from("eter_player_saves").upsert({
+  user_id:session.user.id,
+  save_data:payload,
+  schema_version:Number.isInteger(payload.schemaVersion)?payload.schemaVersion:1,
+  updated_at:updatedAt
+ },{onConflict:"user_id"});
+ if(error)throw error;
+ snapshot.error="";
+ emit();
+ return {updatedAt};
+}
+
+export async function loadPlayerSave(){
+ const c=await getClient();
+ if(!session?.user)throw new Error("Entre na sua conta para carregar o progresso da nuvem.");
+ const {data,error}=await c.from("eter_player_saves")
+  .select("save_data,schema_version,updated_at")
+  .eq("user_id",session.user.id)
+  .maybeSingle();
+ if(error)throw error;
+ if(!data)return null;
+ if(!data.save_data||typeof data.save_data!=="object"||Array.isArray(data.save_data))throw new Error("O save da nuvem está inválido.");
+ return {saveData:data.save_data,schemaVersion:data.schema_version,updatedAt:data.updated_at};
 }

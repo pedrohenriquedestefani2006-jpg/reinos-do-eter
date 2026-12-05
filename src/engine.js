@@ -10,7 +10,9 @@ export function upgradeHero(s,id){const h=s.owned.find(x=>x.id===id);if(!h)throw
 export function equipHero(s,id){if(!s.owned.some(h=>h.id===id))throw new Error("Herói não desbloqueado");if(s.team.includes(id)){s.team[s.team.indexOf(id)]=null;return false}const slot=s.team.indexOf(null);if(slot<0)throw new Error("Equipe cheia");s.team[slot]=id;return true}
 export function equipBest(s){s.team=s.owned.slice().sort((a,b)=>heroPower(b,s)-heroPower(a,s)).slice(0,4).map(h=>h.id);while(s.team.length<4)s.team.push(null)}
 export function startEncounter(s,kind="story"){
- const idx=Math.max(0,Math.min(ENEMIES.length-1,(kind==="tower"?s.wave:s.stage)-1)),e=ENEMIES[idx];
+ if(kind==="story"&&s.stage>ENEMIES.length)throw new Error("A campanha principal já foi concluída");
+ const progress=kind==="tower"?s.wave:s.stage;
+ const idx=kind==="tower"?Math.min(ENEMIES.length-1,Math.max(0,progress)):Math.max(0,Math.min(ENEMIES.length-1,progress-1)),e=ENEMIES[idx];
  const pet=PETS.find(p=>p.id===s.activePet),scale=kind==="tower"?Math.max(0,s.wave):Math.max(0,s.stage-1);
  return {kind,enemy:{...e,hp:e.hp+scale*65,maxHp:e.hp+scale*65,atk:e.atk+Math.floor(scale/2)},teamHp:100,turn:0,done:false,skillCooldown:0,guard:0,damageBoost:0,weaken:0,petId:pet?.id??null,rewardClaimed:false};
 }
@@ -40,7 +42,8 @@ export function claimVictory(s,b){
  if(!b.done||b.enemy.hp>0)throw new Error("Vitória ainda não confirmada");
  if(b.rewardClaimed)throw new Error("Recompensa desta batalha já foi resgatada");
  b.rewardClaimed=true;
- const multiplier=(b.kind==="tower"?1+Math.min(5,s.wave*.05):b.kind==="boss"?2:1)*(1+teamPassives(s).rewardBonus);
+ const progressionBonus=b.kind==="tower"?1+Math.min(5,s.wave*.05):b.kind==="boss"?2:b.kind==="story"?1+Math.max(0,s.stage-1)*.08:1;
+ const multiplier=progressionBonus*(1+teamPassives(s).rewardBonus);
  s.gold+=Math.round((100+Math.round(teamPower(s)*.1))*multiplier);
  s.gems+=b.kind==="boss"?75:30;s.xp+=b.kind==="boss"?100:50;s.clears++;
  if(b.kind==="story")s.stage=Math.min(ENEMIES.length+1,s.stage+1);

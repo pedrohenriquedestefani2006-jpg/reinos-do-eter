@@ -84,3 +84,13 @@ export const BOSSES=[
  {id:"void-matriarch",name:"Matriarca do Vazio",emoji:"🕷️",hp:2600,atk:62,goldMultiplier:2.8,gems:110,essence:8,description:"Uma entidade que tece pesadelos entre as dimensões."},
  {id:"orynth",name:"Orynth, Último dos Deuses",emoji:"🌌",hp:4200,atk:88,goldMultiplier:3.5,gems:160,essence:12,description:"A divindade esquecida que ameaça apagar os reinos."}
 ];
+
+export const WORLD_BOSS={
+ id:"rift-colossus",
+ name:"Colosso da Fenda",
+ emoji:"🗿",
+ description:"Uma criatura ancestral que emerge da fratura entre os reinos. Cada tentativa deixa uma marca no seu recorde.",
+ hpMultiplier:3.2,
+ attackMultiplier:.018
+};
+

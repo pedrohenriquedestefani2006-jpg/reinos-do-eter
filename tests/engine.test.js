@@ -1,7 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {freshState,heroPower,teamPower} from "../src/state.js";
+import {HEROES} from "../src/data.js";
 import {weightedRarity,summon,summonOne,summonWithTickets,upgradeHero,equipHero,equipBest,startEncounter,battleTurn,claimVictory} from "../src/engine.js";
+test("catalog contains one hundred unique heroes across seven rarities",()=>{assert.equal(HEROES.length,100);assert.equal(new Set(HEROES.map(h=>h.id)).size,100);assert.deepEqual(new Set(HEROES.map(h=>h.rarity)),new Set(["Comum","Incomum","Raro","Épico","Lendário","Mítico","Secreto"]))});
 test("fresh state starts with valid resources and team",()=>{const s=freshState();assert.equal(s.gems,500);assert.equal(s.team.length,4);assert.ok(teamPower(s)>0)});
 test("rarity weights cover all outcomes including boundaries",()=>{assert.equal(weightedRarity(()=>0),"Comum");assert.equal(weightedRarity(()=>.99999),"Secreto")});
 test("summon rejects invalid count and insufficient currency",()=>{const s=freshState();assert.throws(()=>summon(s,5),/Quantidade/);s.gems=0;assert.throws(()=>summon(s,1),/Cristais/);assert.equal(s.gems,0)});

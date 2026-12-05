@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {freshState,heroPower,teamPower,normalizeState} from "../src/state.js";
 import {HEROES,ENEMIES,EQUIPMENT,CHAPTERS,BOSSES} from "../src/data.js";
-import {weightedRarity,summon,summonOne,summonWithTickets,upgradeHero,equipHero,equipBest,startEncounter,battleTurn,claimVictory} from "../src/engine.js";
+import {weightedRarity,summon,summonOne,summonWithTickets,upgradeHero,equipHero,equipBest,startEncounter,battleTurn,claimVictory,upgradePet,petLevelCost,evolvePet,petEvolutionCost,petGrowthMultiplier,petBonuses,unlockPet,usePetSkill} from "../src/engine.js";
 test("catalog contains one hundred unique heroes across seven rarities",()=>{assert.equal(HEROES.length,100);assert.equal(new Set(HEROES.map(h=>h.id)).size,100);assert.deepEqual(new Set(HEROES.map(h=>h.rarity)),new Set(["Comum","Incomum","Raro","Épico","Lendário","Mítico","Secreto"]))});
 test("fresh state starts with valid resources and team",()=>{const s=freshState();assert.equal(s.gems,500);assert.equal(s.team.length,4);assert.ok(teamPower(s)>0)});
 test("rarity weights cover all outcomes including boundaries",()=>{assert.equal(weightedRarity(()=>0),"Comum");assert.equal(weightedRarity(()=>.99999),"Secreto")});
@@ -31,7 +31,7 @@ test("tower scales from the wave and advances exactly once on victory",()=>{cons
 test("weaken effect reduces the next enemy strike and is consumed",()=>{const s=freshState();s.owned.push({id:"lion",level:1,stars:0});s.team=["lion",null,null,null];const b=startEncounter(s);b.enemy.hp=100000;const r=useHeroSkill(s,b,()=>0);assert.ok(r.incoming>0);assert.equal(b.weaken,0)});
 
 test("save normalization clamps invalid values and removes unknown or duplicate heroes",()=>{const s=normalizeState({gems:-4,gold:"broken",level:0,pity:500,owned:[{id:"golem",level:-8,stars:99},{id:"golem",level:3,stars:1},{id:"not-a-hero",level:1,stars:0}],team:["golem","golem","not-a-hero"],pets:["fox","bad-pet","fox"],activePet:"bad-pet"});assert.equal(s.gems,0);assert.equal(s.gold,500);assert.equal(s.level,1);assert.equal(s.pity,49);assert.equal(s.owned.length,1);assert.equal(s.owned[0].level,1);assert.equal(s.owned[0].stars,5);assert.deepEqual(s.team,["golem",null,null,null]);assert.deepEqual(s.pets,["fox"]);assert.equal(s.activePet,"fox")});
-test("save normalization preserves legacy saves and supplies new defaults",()=>{const s=normalizeState({gems:250,owned:[{id:"jade",level:2,stars:1}],team:["jade"]});assert.equal(s.gems,250);assert.equal(s.schemaVersion,7);assert.deepEqual(s.pets,["wisp"]);assert.equal(s.activePet,"wisp");assert.deepEqual(s.team,["jade",null,null,null])});
+test("save normalization preserves legacy saves and supplies new defaults",()=>{const s=normalizeState({gems:250,owned:[{id:"jade",level:2,stars:1}],team:["jade"]});assert.equal(s.gems,250);assert.equal(s.schemaVersion,8);assert.deepEqual(s.pets,["wisp"]);assert.equal(s.activePet,"wisp");assert.deepEqual(s.team,["jade",null,null,null])});
 test("save normalization safely handles non-object payloads",()=>{assert.equal(normalizeState(null).gems,500);assert.equal(normalizeState([]).team.length,4);assert.equal(normalizeState("invalid").owned.length,3)});
 
 test("equipment forging charges gold and blocks duplicate crafting",()=>{const s=freshState();const uid=forgeEquipment(s,"iron-sword");assert.equal(s.gold,320);assert.equal(s.equipment.length,1);assert.throws(()=>forgeEquipment(s,"iron-sword"),/já possui/);assert.ok(uid)});
@@ -191,4 +191,42 @@ test("dungeon rewards advance one floor and cannot be claimed twice",()=>{
 test("dungeon save migration sanitizes daily counters and floor bounds",()=>{
  const s=normalizeState({dungeon:{day:"2026-12-05",entries:99,floor:99}});
  assert.equal(s.schemaVersion,7);assert.equal(s.dungeon.entries,3);assert.equal(s.dungeon.floor,6);
+});
+
+
+test("pet training spends progressive gold and increases passive bonuses",()=>{
+ const s=freshState();const before=petBonuses(s).damageBonus;assert.equal(petLevelCost(s,"wisp"),100);
+ const result=upgradePet(s,"wisp");assert.equal(result.level,2);assert.equal(s.gold,400);assert.equal(s.petProgress.wisp.level,2);
+ assert.ok(petBonuses(s).damageBonus>before);assert.equal(petGrowthMultiplier(s,"wisp"),1.025);
+});
+test("pet training rejects locked pets, insufficient gold and levels above 20",()=>{
+ const s=freshState();assert.throws(()=>upgradePet(s,"drake"),/desbloqueado/);
+ s.gold=0;assert.throws(()=>upgradePet(s,"wisp"),/Ouro insuficiente/);assert.equal(s.petProgress.wisp.level,1);
+ s.gold=100000;for(let i=0;i<19;i++)upgradePet(s,"wisp");assert.equal(s.petProgress.wisp.level,20);assert.throws(()=>upgradePet(s,"wisp"),/máximo/);
+});
+test("pet evolution requires level 20 and spends gold plus pet essence",()=>{
+ const s=freshState();assert.throws(()=>evolvePet(s,"wisp"),/nível 20/);
+ s.gold=100000;s.petEssence=100;for(let i=0;i<19;i++)upgradePet(s,"wisp");
+ assert.deepEqual(petEvolutionCost(s,"wisp"),{gold:500,essence:5});
+ const result=evolvePet(s,"wisp");assert.equal(result.stars,1);assert.equal(s.petProgress.wisp.stars,1);assert.equal(s.petEssence,95);assert.ok(petGrowthMultiplier(s,"wisp")>1.5);
+});
+test("pet evolution enforces five-star cap and does not partially spend resources",()=>{
+ const s=freshState();s.gold=100000;s.petEssence=100;for(let i=0;i<19;i++)upgradePet(s,"wisp");
+ s.petEssence=0;assert.throws(()=>evolvePet(s,"wisp"),/Essência de mascote insuficiente/);assert.equal(s.gold,100000-19000);assert.equal(s.petProgress.wisp.stars,0);
+ s.petEssence=100;for(let i=0;i<5;i++)evolvePet(s,"wisp");assert.equal(s.petProgress.wisp.stars,5);assert.throws(()=>evolvePet(s,"wisp"),/máxima/);
+});
+test("unlocking a pet initializes its saved progression",()=>{
+ const s=freshState();unlockPet(s,"moss");assert.deepEqual(s.petProgress.moss,{level:1,stars:0});
+});
+test("pet skill damage scales with pet training and evolution",()=>{
+ const s=freshState(),b=startEncounter(s);b.enemy.hp=b.enemy.maxHp=100000;const base=usePetSkill(s,b,()=>0).damage;
+ s.petProgress.wisp.level=20;s.petProgress.wisp.stars=2;const stronger=startEncounter(s);stronger.enemy.hp=stronger.enemy.maxHp=100000;
+ const advanced=usePetSkill(s,stronger,()=>0).damage;assert.ok(advanced>base);
+});
+test("pet essence is awarded only for successful dungeon clears",()=>{
+ const s=freshState(),b=startEncounter(s,"dungeon");b.enemy.hp=0;b.done=true;claimVictory(s,b);assert.equal(s.petEssence,2);
+});
+test("pet progress normalization removes unknown entries and clamps level and stars",()=>{
+ const s=normalizeState({petEssence:-3,pets:["wisp","fox"],petProgress:{wisp:{level:99,stars:99},fox:{level:-2,stars:-1},unknown:{level:8,stars:3}}});
+ assert.equal(s.schemaVersion,8);assert.equal(s.petEssence,0);assert.deepEqual(s.petProgress,{wisp:{level:20,stars:5},fox:{level:1,stars:0}});
 });

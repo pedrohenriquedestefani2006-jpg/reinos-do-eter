@@ -110,7 +110,7 @@ test("renewal passive restores integrity after retaliation and fortune increases
 test("renewal passive regenerates after hero and pet abilities too",()=>{
  const s=freshState();s.owned=[{id:"eclipse",level:1}];s.team=["eclipse",null,null,null];
  const p=teamPassives(s);let b=startEncounter(s);b.enemy.hp=b.enemy.maxHp=100000;b.enemy.atk=1;b.teamHp=50;
- const heroResult=useHeroSkill(s,b,()=>0);assert.equal(heroResult.regenerated,p.regeneration);
+ const heroResult=useHeroSkill(s,b,()=>0);assert.equal(heroResult.regenerated,p.regeneration,JSON.stringify({p,hero:HEROES.find(h=>h.id==="eclipse"),heroResult,teamHp:b.teamHp}));
  s.pets.push("moss");s.activePet="moss";b=startEncounter(s);b.enemy.hp=100000;b.enemy.atk=1;b.teamHp=50;
  const petResult=usePetSkill(s,b,()=>0);assert.equal(petResult.regenerated,p.regeneration)
 });
@@ -140,7 +140,7 @@ test("hero active skills execute seven distinct mechanics",()=>{
  const cases=["strike","weaken","drain","focus","heal","guard","execute"];
  for(const kind of cases){
   const hero=HEROES.find(h=>h.skillType===kind),s=freshState();if(!s.owned.some(h=>h.id===hero.id))s.owned.push({id:hero.id,level:1,stars:0});
-  s.team=[hero.id,null,null,null];const b=startEncounter(s);b.enemy.hp=b.enemy.maxHp=100000;b.enemy.atk=1;b.teamHp=50;
+  s.team=[hero.id,null,null,null];const b=startEncounter(s);b.enemy.hp=b.enemy.maxHp=100000;b.enemy.atk=1000;b.teamHp=50;
   const result=useHeroSkill(s,b,()=>0);assert.equal(result.hero.id,hero.id);assert.equal(b.turn,1);assert.equal(b.skillCooldown,3);assert.ok(result.effect.length>0);
   if(["strike","drain","execute"].includes(kind))assert.ok(result.damage>0);
   if(kind==="focus")assert.ok(b.damageBoost>0);

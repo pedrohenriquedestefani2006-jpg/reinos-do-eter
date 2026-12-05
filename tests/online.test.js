@@ -48,7 +48,7 @@ test("cooperative raid migration snapshots the party and resolves inactive turns
  const sql=await readFile(new URL("../supabase/migrations/20261205225100_snapshot_coop_participants_and_resolve_idle_rounds.sql",import.meta.url),"utf8");
  assert.match(sql,/create table public\.eter_coop_participants/i);
  assert.match(sql,/interval '60 seconds'/i);
- assert.match(sql,/values\(b\.id,b\.round_number,p\.user_id,'guard',0\)/i);
+ assert.match(sql,/select b\.id,b\.round_number,p\.user_id,'guard',0/i);
  assert.match(sql,/primary key \(battle_id,user_id\)/i);
 });
 test("cooperative raid polling is cleaned up when the raid ends or room is left",async()=>{

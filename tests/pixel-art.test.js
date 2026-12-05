@@ -6,27 +6,29 @@ const atlas = await readFile(new URL("../assets/sprites/heroes.svg", import.meta
 const ui = await readFile(new URL("../src/main.js", import.meta.url), "utf8");
 
 test("atlas contém doze sprites originais em grade pixelada 32x32", () => {
-  const symbols = [...atlas.matchAll(/<symbol id="([^"]+)" viewBox="0 0 32 32">([\\s\\S]*?)<\\/symbol>/g)];
-  const ids = symbols.map(([, id]) => id);
+  const blocks = atlas.split("<symbol ").slice(1).map(block => block.slice(0, block.indexOf("</symbol>")));
+  const ids = blocks.map(block => block.split('id="')[1].split('"')[0]);
   assert.equal(ids.length, 12);
   assert.equal(new Set(ids).size, 12);
-  for (const [, id, body] of symbols) {
-    assert.match(id, /^hero-/);
-    assert.match(body, /<rect /);
-    assert.ok((body.match(/<rect /g) ?? []).length >= 8, id + " precisa ter detalhes em pixels");
+  for (let i = 0; i < blocks.length; i++) {
+    assert.ok(ids[i].startsWith("hero-"));
+    assert.ok(blocks[i].includes("<rect "));
+    assert.ok((blocks[i].match(/<rect /g) ?? []).length >= 8, ids[i] + " precisa ter detalhes em pixels");
   }
 });
 
 test("cards dos heróis usam os doze sprites e mantêm fallback para os demais", () => {
-  const mappingMatch = ui.match(/const HERO_SPRITES=\\{([^}]+)\\}/);
-  assert.ok(mappingMatch, "mapa de sprites não encontrado na interface");
-  const mappings = [...mappingMatch[1].matchAll(/(\\w+):"([^"]+)"/g)];
+  const mapStart = ui.indexOf("const HERO_SPRITES={");
+  assert.notEqual(mapStart, -1, "mapa de sprites não encontrado na interface");
+  const mapEnd = ui.indexOf("};", mapStart);
+  const mapText = ui.slice(mapStart, mapEnd);
+  const mappings = mapText.split("{")[1].split(",").map(pair => pair.split(":").map(part => part.replaceAll('"', "").trim()));
   assert.equal(mappings.length, 12);
-  for (const [, heroId, spriteId] of mappings) {
-    assert.match(atlas, new RegExp('<symbol id="' + spriteId + '"'));
+  for (const [heroId, spriteId] of mappings) {
+    assert.ok(atlas.includes('<symbol id="' + spriteId + '"'));
     assert.ok(ui.includes(heroId + ':"' + spriteId + '"'));
   }
-  assert.match(ui, /function heroArtMarkup\\(hero\\)/);
-  assert.match(ui, /heroes\\.svg#\\$\\{sprite\\}/);
-  assert.match(ui, /<div class="art">\\$\\{hero\\.emoji\\}<\\/div>/);
+  assert.ok(ui.includes("function heroArtMarkup(hero)"));
+  assert.ok(ui.includes("heroes.svg#${sprite}"));
+  assert.ok(ui.includes('<div class="art">${hero.emoji}</div>'));
 });

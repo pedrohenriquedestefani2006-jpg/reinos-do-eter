@@ -1,4 +1,4 @@
-import {HEROES,ENEMIES,PETS,EQUIPMENT} from "./data.js";import {loadState,saveState,heroPower,teamPower} from "./state.js";import * as E from "./engine.js";
+import {HEROES,ENEMIES,PETS,EQUIPMENT,CHAPTERS} from "./data.js";import {loadState,saveState,heroPower,teamPower} from "./state.js";import * as E from "./engine.js";
 let state=loadState(),page="home",encounter=null,log=[];
 const $=id=>document.getElementById(id);const app=$("app");
 function persist(){saveState(state);topbar()}function topbar(){for(const k of ["gems","gold","tickets","essence","level"])$(k).textContent=state[k]}

@@ -90,13 +90,13 @@ test("all heroes receive a rarity-scaled passive with valid description",()=>{
  assert.equal(HEROES.length,100);for(const hero of HEROES){assert.ok(hero.passiveName);assert.ok(hero.passiveDescription);assert.ok(hero.passivePower>0);assert.ok(["vanguard","bulwark","renewal","fortune"].includes(hero.passiveType))}
 });
 test("team passives aggregate and cap damage, defense, regeneration and gold bonuses",()=>{
- const s=freshState();s.owned=[{id:"golem",level:1},{id:"crimson",level:1},{id:"jade",level:1},{id:"aqua",level:1}];s.team=["golem","crimson","jade","aqua"];
+ const s=freshState();s.owned=[{id:"aqua",level:1},{id:"lion",level:1},{id:"eclipse",level:1},{id:"seraph",level:1}];s.team=["aqua","lion","eclipse","seraph"];
  const p=teamPassives(s);assert.ok(p.damageBonus>0);assert.ok(p.damageReduction>0);assert.ok(p.regeneration>0);assert.ok(p.rewardBonus>=0);assert.ok(p.active.length===4)
 });
 test("vanguard passive increases team damage and bulwark passive reduces retaliation",()=>{
- const s=freshState();s.owned=[{id:"golem",level:1},{id:"crimson",level:1}];s.team=["golem","crimson",null,null];
+ const s=freshState();s.owned=[{id:"aqua",level:1},{id:"lion",level:1}];s.team=["aqua","lion",null,null];
  const passive=teamPassives(s),b=startEncounter(s);b.enemy.hp=b.enemy.maxHp=100000;b.enemy.atk=1000;
- const result=battleTurn(s,b,()=>0);assert.equal(result.damage,Math.round(teamPower(s)*.18*(1+teamSynergy(s).damageBonus+passive.damageBonus)*(1+.04)));
+ const result=battleTurn(s,b,()=>0);assert.equal(result.damage,Math.round(teamPower(s)*.18*(1+.04+teamSynergy(s).damageBonus+passive.damageBonus)));
  assert.ok(result.incoming<Math.round(b.enemy.atk*.75*(1-.05)*(1-teamSynergy(s).damageReduction)))
 });
 test("renewal passive restores integrity after retaliation and fortune increases gold rewards",()=>{

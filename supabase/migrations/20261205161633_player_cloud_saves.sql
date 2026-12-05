@@ -6,7 +6,7 @@ create table if not exists public.eter_player_saves (
  constraint eter_player_saves_payload_size check (pg_catalog.octet_length(save_data::text) <= 250000)
 );
 alter table public.eter_player_saves enable row level security;
-revoke all on public.eter_player_saves from anon, public;
+revoke all on public.eter_player_saves from authenticated, anon, public;
 grant select, insert, update on public.eter_player_saves to authenticated;
 drop policy if exists "Players can read their own save" on public.eter_player_saves;
 create policy "Players can read their own save"

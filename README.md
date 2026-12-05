@@ -12,8 +12,18 @@ Requer Node.js 20+. Execute `npm test` para validar os sistemas e `npm run check
 - Duplicatas evoluem estrelas até cinco; excedentes concedem cristais.
 - Evolução por ouro, formação de equipe de quatro heróis e equipar melhores.
 - Combate por turnos, história, torre e chefe.
-- Salvamento local versionado, com validação/normalização de dados antigos e exportação JSON.
+- Salvamento local versionado, com validação/normalização de dados antigos e exportação/importação JSON para transferir o progresso entre aparelhos.
+- Santuário de mascotes: sete companheiros com habilidades ativas e passivas, treinamento até nível 20 e evolução até cinco estrelas.
+- Masmorra diária de cinco andares, com recompensas e essência para evolução dos mascotes.
 - CI no GitHub com verificação de sintaxe e testes automatizados.
+
+## Transferir o progresso entre aparelhos
+1. No aparelho de origem, abra **Inventário** e toque em **Exportar Save**.
+2. Envie o arquivo `reinos-do-eter-save.json` para o outro aparelho (por cabo, nuvem ou aplicativo de mensagens).
+3. No aparelho de destino, abra o mesmo jogo, entre em **Inventário** e toque em **Importar Save**.
+4. Escolha o arquivo JSON recebido. A importação substitui o progresso salvo naquele aparelho; exporte um backup antes se quiser preservá-lo.
+
+O save fica no armazenamento local do navegador; limpar os dados do navegador pode apagá-lo. A importação valida e normaliza os dados antes de gravar.
 
 ## Em desenvolvimento / limitações conhecidas
 - Habilidades ativas de heróis com efeitos de cura, proteção, enfraquecimento, drenagem e foco; cada uso consome um turno e permite contra-ataque inimigo.

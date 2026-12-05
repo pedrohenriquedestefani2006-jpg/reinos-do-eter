@@ -10,3 +10,6 @@
 .status-chip.bleed{background:#4d202b;border-color:#d65b75;color:#ffd0d8}.status-chip.freeze{background:#173d56;border-color:#62c7ee;color:#c9f3ff}.enemy-status{justify-content:center}.enemy{transition:filter .2s,transform .2s}.enemy-status .status-chip{animation:status-arrive .25s ease-out}@keyframes status-arrive{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}@media(prefers-reduced-motion:reduce){.enemy-intent.heavy,.boss-phase.enraged,.enemy-status .status-chip{animation:none}.enemy{transition:none}}
 
 .online-account{background:#1c1738;border:1px solid var(--line);border-radius:10px;padding:14px;margin:12px 0}.online-account label{display:block;font-weight:800;margin:9px 0}.online-account input{display:block;width:100%;margin-top:5px;padding:11px;border-radius:7px;border:1px solid var(--line);background:#100c22;color:var(--text);font:inherit}.online-rooms,.online-players{margin:12px 0}.online-panel .notice{overflow-wrap:anywhere}.online-panel code{color:#ffe28b}
+
+/* Sprites originais em pixel art: escala inteira e bordas nítidas. */
+.pixel-art{display:flex;justify-content:center;align-items:center;min-height:96px}.hero-sprite{display:block;width:96px;height:96px;image-rendering:pixelated;shape-rendering:crispEdges;filter:drop-shadow(0 4px 0 #100c22)}

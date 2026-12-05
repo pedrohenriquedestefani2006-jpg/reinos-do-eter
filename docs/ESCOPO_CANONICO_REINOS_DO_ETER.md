@@ -8,7 +8,7 @@
 
 Reinos do Éter é um RPG original de fantasia/anime em **pixel art**, independente. Não compartilhar escopo, mecânicas, assets, documentação ou estrutura com FPS Arena nem com o projeto separado Jogo da Torre e Gacha.
 
-A correção mais recente do usuário prevalece sobre qualquer resumo antigo ou implementação anterior. Em particular, **Torre do Infinito / progressão por ondas não faz parte do escopo canônico**. O código e o README atuais ainda contêm essa funcionalidade; ela está registrada aqui como contaminação a revisar, não como requisito a expandir. Não remover código existente sem uma alteração de limpeza revisada.
+A correção mais recente do usuário prevalece sobre qualquer resumo antigo ou implementação anterior. A **Torre do Infinito** já existe no código e deve ser preservada. A instrução do usuário é explícita: não apagar essa funcionalidade. Ela pertence ao escopo atual do repositório e deve ser revisada quanto à integração, progressão e equilíbrio, sem confundi-la com o projeto separado Jogo da Torre e Gacha. Não remover nem reclassificar a funcionalidade sem autorização explícita.
 
 ## 2. Direção visual e plataforma
 
@@ -99,7 +99,7 @@ No commit auditado:
 
 - FPS Arena / TURNO ZERO: projeto separado.
 - Jogo da Torre e Gacha: projeto separado.
-- Torre do Infinito, ondas e progressão por torre presentes no código atual: não são requisitos canônicos do Éter segundo a correção mais recente do usuário; não desenvolver como parte do Éter.
+- Torre do Infinito presente no código atual: preservar e revisar como funcionalidade do próprio Reinos do Éter. Não confundir com o projeto separado Jogo da Torre e Gacha.
 
 ## 7. Inconsistências que precisam ser resolvidas durante a revisão
 
@@ -107,11 +107,11 @@ No commit auditado:
 2. O README descreve quatro chefes em progressão; o array `BOSSES` contém três chefes de campanha e há um chefe mundial separado. Confirmar a contagem final pela narrativa, não por inferência.
 3. O catálogo de 100 heróis existe numericamente, mas 88 entradas são geradas automaticamente e não possuem identidade visual individual.
 4. O README descreve a experiência como RPG pixel art, mas a implementação atual usa emojis e não possui assets pixel art integrados.
-5. O README ainda cita a Torre do Infinito, que deve ser removida do escopo e revisada no código em uma mudança própria.
+5. A Torre do Infinito deve permanecer; revisar seus fluxos, integração com estado, recompensas e combate sem removê-la.
 
 ## 8. Ordem de execução recomendada
 
-1. **Congelar o escopo:** manter somente Reinos do Éter e não puxar requisitos dos outros projetos.
+1. **Congelar o escopo:** manter somente Reinos do Éter, preservar a Torre do Infinito existente e não puxar requisitos dos outros projetos.
 2. **Auditar e corrigir a estrutura:** separar claramente telas, dados, engine, estado, assets e integração online; remover inconsistências sem quebrar saves.
 3. **Construir a identidade visual:** definir uma bíblia visual e pipeline de pixel art; produzir sprites originais consistentes para heróis, inimigos, chefes, mascotes, cenários, efeitos e ícones; integrar cada asset na tela e validar em celular.
 4. **Completar conteúdo:** revisar identidade, história, habilidades, atributos, raridades e balanceamento de cada personagem; não tratar nomes gerados como conteúdo final.
@@ -124,5 +124,5 @@ No commit auditado:
 - Registro Notion **Projeto Reinos do Éter**, consultado em 2026-12-05: decisões duráveis de separação de projetos, continuidade e qualidade; é um resumo, não prova de conclusão.
 - Repositório GitHub, branch `main`, commit `85a8ad9`, consultado em 2026-12-05: fonte para o que realmente existe no código.
 - `README.md`, `src/data.js`, `src/main.js`, `src/engine.js`, `src/state.js`, `styles.css`, migrações, testes e workflows do repositório.
-- Correção explícita mais recente do usuário: não misturar o Éter com Jogo da Torre e Gacha; não incorporar a torre como requisito do Éter.
+- Correção explícita mais recente do usuário: preservar a Torre do Infinito existente no Reinos do Éter; não misturar o projeto com Jogo da Torre e Gacha.
 - Últimos workflows consultados para `main` em `85a8ad9`: CI concluído com sucesso e Deploy to GitHub Pages concluído com sucesso. Isso confirma os workflows, não uma partida real multiplayer nem a conclusão da pixel art.

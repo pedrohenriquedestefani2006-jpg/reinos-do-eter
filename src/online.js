@@ -14,7 +14,7 @@ async function getClient(){
   const {createClient}=await import("https://esm.sh/@supabase/supabase-js@2.49.1");
   client=createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
   const {data}=await client.auth.getSession();session=data.session;
-  client.auth.onAuthStateChange((_event,next)=>{session=next;snapshot.user=next?.user??null;if(!next){snapshot.connected=false;snapshot.players=[];snapshot.room=null;if(globalChannel){globalChannel.unsubscribe();globalChannel=null}}else connectGlobalPresence().catch(setError);emit()});
+  client.auth.onAuthStateChange((_event,next)=>{session=next;snapshot.user=next?.user??null;if(!next){snapshot.connected=false;snapshot.players=[];snapshot.room=null;if(globalChannel){globalChannel.unsubscribe();globalChannel=null}}emit()});
  }
  return client;
 }

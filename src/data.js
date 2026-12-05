@@ -20,3 +20,13 @@ const EXTRA_HEROES=EXTRA_HERO_NAMES.map((name,i)=>{const rarity=EXTRA_RARITY(i);
 HEROES.push(...EXTRA_HEROES);
 export const RARITIES=[["Comum",48],["Incomum",25],["Raro",15],["Épico",8],["Lendário",3],["Mítico",.9],["Secreto",.1]];
 export const ENEMIES=[{name:"Lobo do Crepúsculo",emoji:"🐺",hp:100,atk:9},{name:"Cavaleiro Oco",emoji:"🛡️",hp:180,atk:15},{name:"Bruxa das Cinzas",emoji:"🧙",hp:280,atk:22},{name:"Dragão de Wisteria",emoji:"🐉",hp:480,atk:30}];
+
+export const PETS=[
+{id:"wisp",name:"Fagulha Etérea",emoji:"✨",rarity:"Comum",atk:4,hp:8,passive:"Aumenta o dano da equipe em 4%."},
+{id:"moss",name:"Limo Guardião",emoji:"🐢",rarity:"Incomum",atk:2,hp:22,passive:"Reduz o dano recebido em 5%."},
+{id:"fox",name:"Raposa Astral",emoji:"🦊",rarity:"Raro",atk:12,hp:10,passive:"Aumenta o dano da equipe em 8%."},
+{id:"owl",name:"Coruja Oracular",emoji:"🦉",rarity:"Épico",atk:8,hp:18,passive:"Recupera 3% da integridade ao iniciar uma batalha."},
+{id:"drake",name:"Draco Rubro",emoji:"🐲",rarity:"Lendário",atk:22,hp:14,passive:"Aumenta o dano da equipe em 14%."},
+{id:"celestial",name:"Cervo Celestial",emoji:"🦌",rarity:"Mítico",atk:14,hp:30,passive:"Reduz o dano recebido em 12%."},
+{id:"voidling",name:"Filhote do Vazio",emoji:"👾",rarity:"Secreto",atk:30,hp:24,passive:"Aumenta o dano em 18% e reduz dano recebido em 5%."}
+];

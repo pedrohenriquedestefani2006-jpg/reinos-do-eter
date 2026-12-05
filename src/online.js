@@ -56,6 +56,13 @@ export async function restoreMyRoom(){
  emit();
  return snapshot.room;
 }
+function syncCoopRefreshTimer(roomId){
+ if(snapshot.coopBattle?.status==="active"&&roomId&&!coopRefreshTimer){
+  coopRefreshTimer=setInterval(()=>refreshCoopBattle(roomId).catch(setError),15000);
+ }else if(snapshot.coopBattle?.status!=="active"&&coopRefreshTimer){
+  clearInterval(coopRefreshTimer);coopRefreshTimer=null;
+ }
+}
 async function watchCoopBattle(roomId){
  if(coopChannel){await coopChannel.unsubscribe();coopChannel=null}
  if(coopRefreshTimer){clearInterval(coopRefreshTimer);coopRefreshTimer=null}
@@ -65,7 +72,7 @@ async function watchCoopBattle(roomId){
  coopChannel=client.channel("eter-coop-battle-"+roomId)
   .on("postgres_changes",{event:"*",schema:"public",table:"eter_coop_battles",filter:"room_id=eq."+roomId},()=>{refreshCoopBattle(roomId).catch(setError)})
   .subscribe(status=>{if(status==="CHANNEL_ERROR"||status==="TIMED_OUT")setError("A conexão em tempo real da raid foi interrompida.")});
- if(snapshot.coopBattle?.status==="active")coopRefreshTimer=setInterval(()=>refreshCoopBattle(roomId).catch(setError),15000);
+ syncCoopRefreshTimer(roomId);
  return snapshot.coopBattle;
 }
 export async function refreshCoopBattle(roomId=snapshot.room?.room_id??snapshot.room?.id){
@@ -74,7 +81,7 @@ export async function refreshCoopBattle(roomId=snapshot.room?.room_id??snapshot.
  const {data,error}=await c.rpc("eter_get_coop_battle",{p_room_id:roomId});
  if(error)throw error;
  snapshot.coopBattle=data??null;
- if(snapshot.coopBattle?.status!=="active"&&coopRefreshTimer){clearInterval(coopRefreshTimer);coopRefreshTimer=null}
+ syncCoopRefreshTimer(roomId);
  emit();return snapshot.coopBattle;
 }
 export async function startCoopBattle(roomId=snapshot.room?.room_id??snapshot.room?.id){
@@ -82,7 +89,7 @@ export async function startCoopBattle(roomId=snapshot.room?.room_id??snapshot.ro
  const c=await getClient();
  const {data,error}=await c.rpc("eter_start_coop_battle",{p_room_id:roomId});
  if(error)throw error;
- snapshot.coopBattle=data;emit();return data;
+ snapshot.coopBattle=data;syncCoopRefreshTimer(roomId);emit();return data;
 }
 export async function submitCoopAction(action){
  if(!snapshot.coopBattle?.id)throw new Error("Não há uma raid cooperativa ativa.");
@@ -90,7 +97,7 @@ export async function submitCoopAction(action){
  const c=await getClient();
  const {data,error}=await c.rpc("eter_submit_coop_action",{p_battle_id:snapshot.coopBattle.id,p_action:action});
  if(error)throw error;
- snapshot.coopBattle=data;emit();return data;
+ snapshot.coopBattle=data;syncCoopRefreshTimer(snapshot.room?.room_id??snapshot.room?.id);emit();return data;
 }
 export async function createRoom(displayName){
  const c=await getClient();const {data,error}=await c.rpc("eter_create_room",{p_display_name:cleanName(displayName)});if(error)throw error;

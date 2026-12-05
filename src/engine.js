@@ -17,13 +17,13 @@ export function startEncounter(s,kind="story"){
 function enemyTurn(s,b,rng=Math.random){
  if(b.enemy.hp<=0){b.done=true;return 0}
  const pet=PETS.find(p=>p.id===s.activePet),synergy=teamSynergy(s);
- const attackPower=b.enemy.atk*(b.weaken>0?.75:1);
- const incoming=Math.max(1,Math.round(attackPower*(.75+rng()*.5)*(1-(pet?.damageReduction??0))*(1-synergy.damageReduction)*(1-(b.guard??0))));
- b.guard=0;b.weaken=0;b.teamHp=Math.max(0,b.teamHp-incoming);
+ const attackPower=b.enemy.atk*(b.weaken>0?1-(b.petWeaken??.25):1);
+ const incoming=Math.max(1,Math.round(attackPower*(.75+rng()*.5)*(1-(pet?.damageReduction??0))*(1-synergy.damageReduction)*(1-(b.guard??0))*(1-(b.petGuard??0))));
+ b.guard=0;b.petGuard=0;b.weaken=0;b.petWeaken=.25;b.teamHp=Math.max(0,b.teamHp-incoming);
  if(b.teamHp===0)b.done=true;
  return incoming;
 }
-function advanceTurn(b){b.turn++;b.skillCooldown=Math.max(0,(b.skillCooldown??0)-1)}
+function advanceTurn(b){b.turn++;b.skillCooldown=Math.max(0,(b.skillCooldown??0)-1);b.petSkillCooldown=Math.max(0,(b.petSkillCooldown??0)-1)}
 export function battleTurn(s,b,rng=Math.random){
  if(b.done)throw new Error("Batalha encerrada");
  const power=teamPower(s);if(power<=0)throw new Error("Equipe vazia: equipe ao menos um herói");
@@ -103,4 +103,32 @@ export function ascendHero(s,id){
  if((s.essence??0)<essenceCost)throw new Error("Essência insuficiente: necessário "+essenceCost);
  if(s.gold<goldCost)throw new Error("Ouro insuficiente: necessário "+goldCost);
  s.essence-=essenceCost;s.gold-=goldCost;hero.ascension=level+1;return {level:hero.ascension,essenceCost,goldCost};
+}
+
+export function usePetSkill(s,b,rng=Math.random){
+ if(b.done)throw new Error("Batalha encerrada");
+ if(!b.enemy||!Number.isFinite(b.enemy.hp)||!Number.isFinite(b.teamHp))throw new Error("Estado de batalha inválido");
+ if((b.petSkillCooldown??0)>0)throw new Error("Habilidade do mascote em recarga: "+b.petSkillCooldown+" turno(s)");
+ const pet=PETS.find(item=>item.id===s.activePet);
+ if(!pet||!s.pets.includes(pet.id))throw new Error("Equipe um mascote desbloqueado");
+ const power=teamPower(s);if(power<=0)throw new Error("Equipe vazia: equipe ao menos um herói");
+ let damage=0,effect="";
+ if(pet.skillType==="blast"||pet.skillType==="void"){
+  damage=Math.max(1,Math.round(power*pet.skillPower));
+  b.enemy.hp=Math.max(0,b.enemy.hp-damage);
+  effect=damage+" de dano";
+  if(pet.skillType==="void"){b.weaken=1;effect+=" e próximo ataque inimigo enfraquecido em 25%"}
+ }else if(pet.skillType==="guard"){
+  b.petGuard=pet.skillPower;effect="próximo ataque reduzido em "+Math.round(pet.skillPower*100)+"%";
+ }else if(pet.skillType==="focus"){
+  b.damageBoost=pet.skillPower;effect="próximo ataque fortalecido em "+Math.round(pet.skillPower*100)+"%";
+ }else if(pet.skillType==="weaken"){
+  b.weaken=1;b.petWeaken=pet.skillPower;effect="próximo ataque inimigo enfraquecido em "+Math.round(pet.skillPower*100)+"%";
+ }else if(pet.skillType==="heal"){
+  const before=b.teamHp;b.teamHp=Math.min(100,b.teamHp+pet.skillPower);effect="recuperou "+(b.teamHp-before)+"% de integridade";
+ }else throw new Error("Habilidade do mascote inválida");
+ advanceTurn(b);b.petSkillCooldown=4;
+ const incoming=b.enemy.hp>0?enemyTurn(s,b,rng):0;
+ if(b.enemy.hp===0)b.done=true;
+ return {pet,effect,damage,incoming,won:b.enemy.hp===0,lost:b.teamHp===0};
 }

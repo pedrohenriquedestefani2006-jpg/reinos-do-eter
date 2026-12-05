@@ -23,13 +23,13 @@ export const RARITIES=[["Comum",48],["Incomum",25],["Raro",15],["Épico",8],["Le
 export const ENEMIES=[{name:"Lobo do Crepúsculo",emoji:"🐺",hp:100,atk:9},{name:"Cavaleiro Oco",emoji:"🛡️",hp:180,atk:15},{name:"Bruxa das Cinzas",emoji:"🧙",hp:280,atk:22},{name:"Dragão de Wisteria",emoji:"🐉",hp:480,atk:30}];
 
 export const PETS=[
-{id:"wisp",name:"Fagulha Etérea",emoji:"✨",rarity:"Comum",atk:4,hp:8,damageBonus:0.04,damageReduction:0,passive:"Aumenta o dano da equipe em 4%."},
-{id:"moss",name:"Limo Guardião",emoji:"🐢",rarity:"Incomum",atk:2,hp:22,damageBonus:0,damageReduction:0.05,passive:"Reduz o dano recebido em 5%."},
-{id:"fox",name:"Raposa Astral",emoji:"🦊",rarity:"Raro",atk:12,hp:10,damageBonus:0.08,damageReduction:0,passive:"Aumenta o dano da equipe em 8%."},
-{id:"owl",name:"Coruja Oracular",emoji:"🦉",rarity:"Épico",atk:8,hp:18,damageBonus:0.03,damageReduction:0.03,passive:"Aumenta o dano e reduz o dano recebido em 3%."},
-{id:"drake",name:"Draco Rubro",emoji:"🐲",rarity:"Lendário",atk:22,hp:14,damageBonus:0.14,damageReduction:0,passive:"Aumenta o dano da equipe em 14%."},
-{id:"celestial",name:"Cervo Celestial",emoji:"🦌",rarity:"Mítico",atk:14,hp:30,damageBonus:0,damageReduction:0.12,passive:"Reduz o dano recebido em 12%."},
-{id:"voidling",name:"Filhote do Vazio",emoji:"👾",rarity:"Secreto",atk:30,hp:24,damageBonus:0.18,damageReduction:0.05,passive:"Aumenta o dano em 18% e reduz dano recebido em 5%."}
+{id:"wisp",name:"Fagulha Etérea",emoji:"✨",rarity:"Comum",atk:4,hp:8,damageBonus:0.04,damageReduction:0,skillName:"Chama Etérea",skillType:"blast",skillPower:1.1,skillDescription:"Dispara uma chama que causa 110% do poder da equipe.",passive:"Aumenta o dano da equipe em 4%."},
+{id:"moss",name:"Limo Guardião",emoji:"🐢",rarity:"Incomum",atk:2,hp:22,damageBonus:0,damageReduction:0.05,skillName:"Casulo Protetor",skillType:"guard",skillPower:0.65,skillDescription:"Reduz em 65% o próximo ataque recebido.",passive:"Reduz o dano recebido em 5%."},
+{id:"fox",name:"Raposa Astral",emoji:"🦊",rarity:"Raro",atk:12,hp:10,damageBonus:0.08,damageReduction:0,skillName:"Instinto Astral",skillType:"focus",skillPower:0.6,skillDescription:"Fortalece o próximo ataque em 60%.",passive:"Aumenta o dano da equipe em 8%."},
+{id:"owl",name:"Coruja Oracular",emoji:"🦉",rarity:"Épico",atk:8,hp:18,damageBonus:0.03,damageReduction:0.03,skillName:"Presságio",skillType:"weaken",skillPower:0.4,skillDescription:"Enfraquece o inimigo e reduz seu próximo ataque em 40%.",passive:"Aumenta o dano e reduz o dano recebido em 3%."},
+{id:"drake",name:"Draco Rubro",emoji:"🐲",rarity:"Lendário",atk:22,hp:14,damageBonus:0.14,damageReduction:0,skillName:"Sopro do Dragão",skillType:"blast",skillPower:1.5,skillDescription:"Causa 150% do poder da equipe em dano.",passive:"Aumenta o dano da equipe em 14%."},
+{id:"celestial",name:"Cervo Celestial",emoji:"🦌",rarity:"Mítico",atk:14,hp:30,damageBonus:0,damageReduction:0.12,skillName:"Bênção Celestial",skillType:"heal",skillPower:45,skillDescription:"Recupera até 45% da integridade da equipe.",passive:"Reduz o dano recebido em 12%."},
+{id:"voidling",name:"Filhote do Vazio",emoji:"👾",rarity:"Secreto",atk:30,hp:24,damageBonus:0.18,damageReduction:0.05,skillName:"Ruptura do Vazio",skillType:"void",skillPower:0.85,skillDescription:"Causa 85% do poder da equipe e enfraquece o próximo ataque inimigo.",passive:"Aumenta o dano em 18% e reduz dano recebido em 5%."}
 ];
 export const EQUIPMENT=[
 {id:"iron-sword",name:"Lâmina de Ferro",slot:"weapon",rarity:"Comum",atk:12,hp:0,cost:180,emoji:"⚔️",description:"+12 ATQ"},

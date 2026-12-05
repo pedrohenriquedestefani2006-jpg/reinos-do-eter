@@ -78,7 +78,7 @@ test("equipment enhancement increases stats progressively without destroying the
 });
 test("equipment upgrade validates ownership, funds and max level without partial spending",()=>{
  const s=freshState();assert.throws(()=>equipmentUpgradeCost(s,"missing"),/inventário/);assert.throws(()=>upgradeEquipment(s,"missing"),/inventário/);
- const uid=forgeEquipment(s,"iron-sword");const gold=s.gold;assert.throws(()=>upgradeEquipment(s,uid),/Ouro insuficiente/);assert.equal(s.gold,gold);assert.equal(s.equipment[0].level,1);
+ const uid=forgeEquipment(s,"iron-sword");s.gold=0;const gold=s.gold;assert.throws(()=>upgradeEquipment(s,uid),/Ouro insuficiente/);assert.equal(s.gold,gold);assert.equal(s.equipment[0].level,1);
  s.gold=100000;for(let i=0;i<19;i++)upgradeEquipment(s,uid);assert.equal(s.equipment[0].level,20);assert.throws(()=>upgradeEquipment(s,uid),/máximo/);assert.equal(s.equipment[0].level,20)
 });
 test("equipment save migration clamps enhancement levels and keeps equipped references valid",()=>{

@@ -21,7 +21,7 @@ const setError=error=>{snapshot.error=error?.message??String(error);emit()};
 export async function initializeOnline(){
  snapshot.configured=onlineConfigured();
  if(!snapshot.configured){snapshot.error="Configure SUPABASE_URL e SUPABASE_ANON_KEY em src/online-config.js para ativar o servidor.";emit();return getOnlineSnapshot()}
- try{const c=await getClient();const {data}=await c.auth.getSession();session=data.session;snapshot.user=session?.user??null;snapshot.error="";if(session)await connectGlobalPresence();emit()}catch(error){setError(error)}
+ try{const c=await getClient();const {data}=await c.auth.getSession();session=data.session;snapshot.user=session?.user??null;snapshot.error="";if(session){await connectGlobalPresence();await refreshRooms()}emit()}catch(error){setError(error)}
  return getOnlineSnapshot();
 }
 export async function signUp(email,password,displayName){
@@ -31,9 +31,10 @@ export async function signUp(email,password,displayName){
 }
 export async function signIn(email,password){
  const c=await getClient();const {data,error}=await c.auth.signInWithPassword({email:email.trim(),password});
- if(error)throw error;session=data.session;snapshot.user=data.user;await connectGlobalPresence();emit();return data;
+ if(error)throw error;session=data.session;snapshot.user=data.user;await connectGlobalPresence();await refreshRooms();emit();return data;
 }
 export async function signOut(){
+ if(snapshot.room)await leaveRoom();
  const c=await getClient();if(globalChannel){await globalChannel.untrack();await globalChannel.unsubscribe();globalChannel=null}
  const {error}=await c.auth.signOut();if(error)throw error;session=null;snapshot.user=null;snapshot.connected=false;snapshot.players=[];snapshot.room=null;emit();
 }

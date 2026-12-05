@@ -1,4 +1,4 @@
-import {HEROES,RARITIES,ENEMIES,PETS,EQUIPMENT} from "./data.js";
+import {HEROES,RARITIES,ENEMIES,PETS,EQUIPMENT,BOSSES} from "./data.js";
 import {heroPower,teamPower} from "./state.js";
 
 export function weightedRarity(rng=Math.random){let roll=rng()*100;for(const [name,weight] of RARITIES){roll-=weight;if(roll<0)return name}return "Comum"}
@@ -9,7 +9,13 @@ export function summonWithTickets(s,count=1,rng=Math.random){if(![1,10].includes
 export function upgradeHero(s,id){const h=s.owned.find(x=>x.id===id);if(!h)throw new Error("Herói não encontrado");const cost=h.level*100;if(s.gold<cost)throw new Error("Ouro insuficiente");s.gold-=cost;h.level++;return cost}
 export function equipHero(s,id){if(!s.owned.some(h=>h.id===id))throw new Error("Herói não desbloqueado");if(s.team.includes(id)){s.team[s.team.indexOf(id)]=null;return false}const slot=s.team.indexOf(null);if(slot<0)throw new Error("Equipe cheia");s.team[slot]=id;return true}
 export function equipBest(s){s.team=s.owned.slice().sort((a,b)=>heroPower(b,s)-heroPower(a,s)).slice(0,4).map(h=>h.id);while(s.team.length<4)s.team.push(null)}
-export function startEncounter(s,kind="story"){
+export function startEncounter(s,kind="story",bossId="elder-dragon"){
+ if(kind==="boss"){
+  const bossIndex=BOSSES.findIndex(boss=>boss.id===bossId);if(bossIndex<0)throw new Error("Chefe não encontrado");
+  if(bossIndex>0&&!s.bossClears?.includes(BOSSES[bossIndex-1].id))throw new Error("Derrote "+BOSSES[bossIndex-1].name+" primeiro");
+  const boss=BOSSES[bossIndex],pet=PETS.find(p=>p.id===s.activePet);
+  return {kind,bossId,enemy:{name:boss.name,emoji:boss.emoji,hp:boss.hp,maxHp:boss.hp,atk:boss.atk},teamHp:100,turn:0,done:false,skillCooldown:0,petSkillCooldown:0,guard:0,petGuard:0,damageBoost:0,weaken:0,petId:pet?.id??null,rewardClaimed:false};
+ }
  if(kind==="story"&&s.stage>ENEMIES.length)throw new Error("A campanha principal já foi concluída");
  const progress=kind==="tower"?s.wave:s.stage;
  const idx=kind==="tower"?Math.min(ENEMIES.length-1,Math.max(0,progress)):Math.max(0,Math.min(ENEMIES.length-1,progress-1)),e=ENEMIES[idx];
@@ -42,13 +48,14 @@ export function claimVictory(s,b){
  if(!b.done||b.enemy.hp>0)throw new Error("Vitória ainda não confirmada");
  if(b.rewardClaimed)throw new Error("Recompensa desta batalha já foi resgatada");
  b.rewardClaimed=true;
- const progressionBonus=b.kind==="tower"?1+Math.min(5,s.wave*.05):b.kind==="boss"?2:b.kind==="story"?1+Math.max(0,s.stage-1)*.08:1;
+ const bossReward=b.kind==="boss"?BOSSES.find(boss=>boss.id===b.bossId):null;
+ const progressionBonus=b.kind==="tower"?1+Math.min(5,s.wave*.05):b.kind==="boss"?(bossReward?.goldMultiplier??2):b.kind==="story"?1+Math.max(0,s.stage-1)*.08:1;
  const multiplier=progressionBonus*(1+teamPassives(s).rewardBonus);
  s.gold+=Math.round((100+Math.round(teamPower(s)*.1))*multiplier);
- s.gems+=b.kind==="boss"?75:30;s.xp+=b.kind==="boss"?100:50;s.clears++;
+ s.gems+=b.kind==="boss"?(bossReward?.gems??75):30;s.xp+=b.kind==="boss"?100:50;s.clears++;
  if(b.kind==="story")s.stage=Math.min(ENEMIES.length+1,s.stage+1);
  if(b.kind==="tower")s.wave++;
- if(b.kind==="boss"){s.bossWins++;s.essence=(s.essence??0)+5;}
+ if(b.kind==="boss"){s.bossWins++;if(b.bossId&&!s.bossClears.includes(b.bossId))s.bossClears.push(b.bossId);s.essence=(s.essence??0)+(bossReward?.essence??5);}
  while(s.xp>=s.level*100){s.xp-=s.level*100;s.level++;s.gems+=75}
 }
 export function unlockPet(s,id){const pet=PETS.find(p=>p.id===id);if(!pet)throw new Error("Mascote não encontrado");if(s.pets.includes(id))throw new Error("Você já possui este mascote");const cost=pet.rarity==="Comum"?150:pet.rarity==="Incomum"?300:pet.rarity==="Raro"?600:pet.rarity==="Épico"?1200:pet.rarity==="Lendário"?2500:pet.rarity==="Mítico"?5000:10000;if(s.gold<cost)throw new Error("Ouro insuficiente");s.gold-=cost;s.pets.push(id);return cost}

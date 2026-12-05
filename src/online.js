@@ -25,7 +25,7 @@ export async function initializeOnline(){
  return getOnlineSnapshot();
 }
 export async function signUp(email,password,displayName){
- const c=await getClient();const {data,error}=await c.auth.signUp({email:email.trim(),password,options:{data:{display_name:cleanName(displayName)}}});
+ const c=await getClient();const {data,error}=await c.auth.signUp({email:email.trim(),password,options:{data:{display_name:cleanName(displayName)},emailRedirectTo:window.location.origin+window.location.pathname}});
  if(error)throw error;if(data.session){session=data.session;snapshot.user=data.user;await connectGlobalPresence()}
  snapshot.error=data.session?"":"Cadastro recebido. Confirme o e-mail antes de entrar.";emit();return data;
 }

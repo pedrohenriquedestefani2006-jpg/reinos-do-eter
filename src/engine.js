@@ -52,8 +52,8 @@ function restorePassive(s,b){const amount=b.teamHp>0?Math.min(teamPassives(s).re
 export function battleTurn(s,b,rng=Math.random){
  if(b.done)throw new Error("Batalha encerrada");
  const power=teamPower(s);if(power<=0)throw new Error("Equipe vazia: equipe ao menos um herói");
- const pet=PETS.find(p=>p.id===s.activePet),synergy=teamSynergy(s),passive=teamPassives(s);
- const damage=Math.max(1,Math.round((power*.18+rng()*power*.07)*(1+(petBonus.damageBonus)+synergy.damageBonus+passive.damageBonus)*(1+(b.damageBoost??0))));
+ const petBonus=petBonuses(s),synergy=teamSynergy(s),passive=teamPassives(s);
+ const damage=Math.max(1,Math.round((power*.18+rng()*power*.07)*(1+petBonus.damageBonus+synergy.damageBonus+passive.damageBonus)*(1+(b.damageBoost??0))));
  b.damageBoost=0;b.enemy.hp=Math.max(0,b.enemy.hp-damage);advanceTurn(b);
  const incoming=b.enemy.hp>0?enemyTurn(s,b,rng):0;
  const regenerated=restorePassive(s,b);
@@ -196,21 +196,21 @@ export function usePetSkill(s,b,rng=Math.random){
  if((b.petSkillCooldown??0)>0)throw new Error("Habilidade do mascote em recarga: "+b.petSkillCooldown+" turno(s)");
  const pet=PETS.find(item=>item.id===s.activePet);
  if(!pet||!s.pets.includes(pet.id))throw new Error("Equipe um mascote desbloqueado");
- const growth=petGrowthMultiplier(s,pet.id),skillPower=skillPower*(pet.skillType==="heal"?growth: growth),power=teamPower(s);if(power<=0)throw new Error("Equipe vazia: equipe ao menos um herói");
+ const growth=petGrowthMultiplier(s,pet.id),skillPower=pet.skillPower*growth,power=teamPower(s);if(power<=0)throw new Error("Equipe vazia: equipe ao menos um herói");
  let damage=0,effect="";
  if(pet.skillType==="blast"||pet.skillType==="void"){
-  damage=Math.max(1,Math.round(power*pet.skillPower));
+  damage=Math.max(1,Math.round(power*skillPower));
   b.enemy.hp=Math.max(0,b.enemy.hp-damage);
   effect=damage+" de dano";
   if(pet.skillType==="void"){b.weaken=1;effect+=" e próximo ataque inimigo enfraquecido em 25%"}
  }else if(pet.skillType==="guard"){
-  b.petGuard=pet.skillPower;effect="próximo ataque reduzido em "+Math.round(pet.skillPower*100)+"%";
+  b.petGuard=skillPower;effect="próximo ataque reduzido em "+Math.round(skillPower*100)+"%";
  }else if(pet.skillType==="focus"){
-  b.damageBoost=pet.skillPower;effect="próximo ataque fortalecido em "+Math.round(pet.skillPower*100)+"%";
+  b.damageBoost=skillPower;effect="próximo ataque fortalecido em "+Math.round(skillPower*100)+"%";
  }else if(pet.skillType==="weaken"){
-  b.weaken=1;b.petWeaken=pet.skillPower;effect="próximo ataque inimigo enfraquecido em "+Math.round(pet.skillPower*100)+"%";
+  b.weaken=1;b.petWeaken=skillPower;effect="próximo ataque inimigo enfraquecido em "+Math.round(skillPower*100)+"%";
  }else if(pet.skillType==="heal"){
-  const before=b.teamHp;b.teamHp=Math.min(100,b.teamHp+pet.skillPower);effect="recuperou "+(b.teamHp-before)+"% de integridade";
+  const before=b.teamHp;b.teamHp=Math.min(100,b.teamHp+skillPower);effect="recuperou "+(b.teamHp-before)+"% de integridade";
  }else throw new Error("Habilidade do mascote inválida");
  advanceTurn(b);b.petSkillCooldown=4;
  const incoming=b.enemy.hp>0?enemyTurn(s,b,rng):0;

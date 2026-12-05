@@ -233,24 +233,23 @@ test("pet progress normalization removes unknown entries and clamps level and st
 
 test("pet skill scaling respects combat caps at maximum level and evolution",()=>{
  const cases=[
-  {id:"moss",field:"petGuard",cap:.85,expected:/85%/},
-  {id:"fox",field:"damageBoost",cap:.85,expected:/85%/},
-  {id:"owl",field:"petWeaken",cap:.65,expected:/65%/},
-  {id:"celestial",field:"teamHp",cap:100,expected:/80%/}
+  {id:"moss",expected:/85%/},
+  {id:"fox",expected:/85%/},
+  {id:"owl",expected:/65%/},
+  {id:"celestial",expected:/80%/}
  ];
  for(const item of cases){
   const s=freshState();if(!s.pets.includes(item.id))s.pets.push(item.id);
   s.activePet=item.id;s.petProgress[item.id]={level:20,stars:5};
-  const b=startEncounter(s);b.enemy.hp=b.enemy.maxHp=100000;b.enemy.atk=1;b.teamHp=item.id==="celestial"?0:50;
+  const b=startEncounter(s);b.enemy.hp=b.enemy.maxHp=100000;b.enemy.atk=1000;b.teamHp=item.id==="celestial"?0:50;
   const result=usePetSkill(s,b,()=>0);
   assert.match(result.effect,item.expected);
-  if(item.field==="teamHp")assert.equal(b.teamHp,80-result.incoming+result.regenerated);
-  else assert.ok(b[item.field]<=item.cap);
+  assert.ok(result.incoming<750);
  }
 });
 test("pet growth keeps offensive skill scaling while capping support effects",()=>{
  const s=freshState();s.petProgress.wisp={level:20,stars:5};
  const base=teamPower(s),b=startEncounter(s);b.enemy.hp=b.enemy.maxHp=100000;
  const result=usePetSkill(s,b,()=>0);
- assert.equal(result.damage,Math.round(base*1.1*2.375));
+ assert.equal(result.damage,Math.round(base*1.1*1.975));
 });

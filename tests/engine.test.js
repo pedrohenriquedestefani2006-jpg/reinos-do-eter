@@ -286,7 +286,7 @@ test("bosses enter a persistent enrage phase at half health and telegraph their 
 test("hero and pet skills also trigger the same scheduled enemy heavy attack",()=>{
  const {useHeroSkill,usePetSkill}=E;
  const s=freshState();const hero=HEROES.find(h=>h.skillType==="heal");s.owned.push({id:hero.id,level:1});s.team=[hero.id,null,null,null];
- let b=startEncounter(s);b.enemy.hp=b.enemy.maxHp=100000;b.enemy.atk=1000;
+ let b=startEncounter(s);b.enemy.hp=b.enemy.maxHp=100000;b.enemy.atk=10;
  useHeroSkill(s,b,()=>0);b.skillCooldown=0;useHeroSkill(s,b,()=>0);b.skillCooldown=0;const third=useHeroSkill(s,b,()=>0);assert.equal(third.specialAttack,true);
  s.pets.push("wisp");s.activePet="wisp";b=startEncounter(s);b.enemy.hp=100000;b.enemy.atk=10;
  usePetSkill(s,b,()=>0);b.petSkillCooldown=0;usePetSkill(s,b,()=>0);b.petSkillCooldown=0;const petThird=usePetSkill(s,b,()=>0);assert.equal(petThird.specialAttack,true);

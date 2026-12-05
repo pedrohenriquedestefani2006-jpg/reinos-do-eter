@@ -18,7 +18,7 @@ const DUNGEON_FLOORS=[
 ];
 export const DUNGEON_DAILY_ENTRIES=3;
 function localDayKey(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")}
-export function dungeonStatus(s,dayKey=localDayKey()){const d=s.dungeon&&s.dungeon.day===dayKey?s.dungeon:{day:dayKey,entries:0,floor:1};return {day:d.day,entries:d.entries,floor:d.floor,remaining:Math.max(0,DUNGEON_DAILY_ENTRIES-d.entries),completed:d.floor>DUNGEON_FLOORS.length,maxFloors:DUNGEON_FLOORS.length}}
+export function dungeonStatus(s,dayKey=localDayKey()){const d=s.dungeon&&s.dungeon.day===dayKey?s.dungeon:{day:dayKey,entries:0,floor:s.dungeon?.floor??1};return {day:d.day,entries:d.entries,floor:d.floor,remaining:Math.max(0,DUNGEON_DAILY_ENTRIES-d.entries),completed:d.floor>DUNGEON_FLOORS.length,maxFloors:DUNGEON_FLOORS.length}}
 export function startEncounter(s,kind="story",bossId="elder-dragon",dayKey=localDayKey()){
  if(kind==="dungeon"){
   const status=dungeonStatus(s,dayKey);if(status.remaining<=0)throw new Error("Entradas diárias esgotadas. Volte amanhã.");if(status.completed)throw new Error("Masmorra concluída. Aguarde a próxima rotação.");

@@ -24,7 +24,7 @@ test("a interface mapeia os cem heróis para o atlas, sem fallback de emoji", ()
   assert.notEqual(mapStart, -1);
   const mapEnd = ui.indexOf("};", mapStart);
   const mapText = ui.slice(mapStart, mapEnd);
-  const mappings = [...mapText.matchAll(/([a-z0-9-]+):"(hero-[a-z0-9-]+)"/g)];
+  const mappings = [...mapText.matchAll(/"([a-z0-9-]+)":"(hero-[a-z0-9-]+)"//g)];
   assert.equal(mappings.length, 100);
   for (const [, heroId, spriteId] of mappings) {
     assert.ok(atlas.includes('<symbol id="' + spriteId + '"'));

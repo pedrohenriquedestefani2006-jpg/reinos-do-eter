@@ -21,7 +21,7 @@ begin
   select count(*)::integer into member_total from public.eter_room_members where room_id = p_room_id;
   if member_total < 2 then raise exception 'At least two players are required to start a cooperative raid'; end if;
   insert into public.eter_coop_battles(room_id, started_by) values (p_room_id, auth.uid()) returning * into b;
-  update public.eter_rooms set status='playing' where id=p_room_id;
+  update public.eter_rooms set status='in_game' where id=p_room_id;
   return private.eter_coop_snapshot(b.id);
 end
 $$;

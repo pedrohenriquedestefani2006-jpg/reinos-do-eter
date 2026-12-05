@@ -3,7 +3,7 @@ import {heroPower,teamPower} from "./state.js";
 
 export function weightedRarity(rng=Math.random){let roll=rng()*100;for(const [name,weight] of RARITIES){roll-=weight;if(roll<0)return name}return "Comum"}
 function rollRarity(s,rng){if((s.pity??0)>=49){const roll=rng()*100;return roll<90?"Mítico":"Secreto"}return weightedRarity(rng)}
-export function summonOne(s,rng=Math.random){const rarity=rollRarity(s,rng);const candidates=HEROES.filter(h=>h.rarity===rarity);if(!candidates.length)throw new Error("Não há heróis cadastrados para esta raridade");const hero=candidates[Math.min(candidates.length-1,Math.floor(rng()*candidates.length))];if(rarity==="Mítico"||rarity==="Secreto")s.pity=0;else s.pity=(s.pity??0)+1;const owned=s.owned.find(h=>h.id===hero.id);if(owned){if(owned.stars<5)owned.stars++;else s.gems+=50;return {hero,duplicate:true,rarity}}s.owned.push({id:hero.id,level:1,stars:0});return {hero,duplicate:false,rarity}}
+export function summonOne(s,rng=Math.random){const rarity=rollRarity(s,rng);const candidates=HEROES.filter(h=>h.rarity===rarity);if(!candidates.length)throw new Error("Não há heróis cadastrados para esta raridade");const hero=candidates[Math.min(candidates.length-1,Math.floor(rng()*candidates.length))];if(rarity==="Mítico"||rarity==="Secreto")s.pity=0;else s.pity=(s.pity??0)+1;const owned=s.owned.find(h=>h.id===hero.id);if(owned){if(owned.stars<5)owned.stars++;else {s.gems+=50;s.essence=(s.essence??0)+1;}return {hero,duplicate:true,rarity}}s.owned.push({id:hero.id,level:1,stars:0});return {hero,duplicate:false,rarity}}
 export function summon(s,count=1,rng=Math.random){if(![1,10].includes(count))throw new Error("Quantidade de invocações inválida");const cost=count===1?100:900;if(s.gems<cost)throw new Error("Cristais insuficientes");s.gems-=cost;return Array.from({length:count},()=>summonOne(s,rng))}
 export function summonWithTickets(s,count=1,rng=Math.random){if(![1,10].includes(count))throw new Error("Quantidade de invocações inválida");if((s.tickets??0)<count)throw new Error("Tickets insuficientes");s.tickets-=count;return Array.from({length:count},()=>summonOne(s,rng))}
 export function upgradeHero(s,id){const h=s.owned.find(x=>x.id===id);if(!h)throw new Error("Herói não encontrado");const cost=h.level*100;if(s.gold<cost)throw new Error("Ouro insuficiente");s.gold-=cost;h.level++;return cost}
@@ -43,7 +43,7 @@ export function claimVictory(s,b){
  s.gems+=b.kind==="boss"?75:30;s.xp+=b.kind==="boss"?100:50;s.clears++;
  if(b.kind==="story")s.stage=Math.min(ENEMIES.length+1,s.stage+1);
  if(b.kind==="tower")s.wave++;
- if(b.kind==="boss")s.bossWins++;
+ if(b.kind==="boss"){s.bossWins++;s.essence=(s.essence??0)+5;}
  while(s.xp>=s.level*100){s.xp-=s.level*100;s.level++;s.gems+=75}
 }
 export function unlockPet(s,id){const pet=PETS.find(p=>p.id===id);if(!pet)throw new Error("Mascote não encontrado");if(s.pets.includes(id))throw new Error("Você já possui este mascote");const cost=pet.rarity==="Comum"?150:pet.rarity==="Incomum"?300:pet.rarity==="Raro"?600:pet.rarity==="Épico"?1200:pet.rarity==="Lendário"?2500:pet.rarity==="Mítico"?5000:10000;if(s.gold<cost)throw new Error("Ouro insuficiente");s.gold-=cost;s.pets.push(id);return cost}
@@ -93,4 +93,14 @@ export function unequipEquipment(s,heroId,slot){
  if(!["weapon","armor","relic"].includes(slot))throw new Error("Espaço inválido");
  if(!s.equipped[heroId]?.[slot])throw new Error("Nenhum item equipado nesse espaço");
  const uid=s.equipped[heroId][slot];delete s.equipped[heroId][slot];return uid;
+}
+
+export function ascendHero(s,id){
+ const hero=s.owned.find(item=>item.id===id);if(!hero)throw new Error("Herói não encontrado");
+ const level=hero.ascension??0;if(hero.stars<5)throw new Error("O herói precisa alcançar cinco estrelas");
+ if(level>=3)throw new Error("Ascensão máxima alcançada");
+ const essenceCost=[5,10,20][level],goldCost=[1000,2500,5000][level];
+ if((s.essence??0)<essenceCost)throw new Error("Essência insuficiente: necessário "+essenceCost);
+ if(s.gold<goldCost)throw new Error("Ouro insuficiente: necessário "+goldCost);
+ s.essence-=essenceCost;s.gold-=goldCost;hero.ascension=level+1;return {level:hero.ascension,essenceCost,goldCost};
 }

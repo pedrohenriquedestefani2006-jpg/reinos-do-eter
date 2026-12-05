@@ -24,26 +24,32 @@ export function startEncounter(s,kind="story",bossId="elder-dragon",dayKey=local
   const status=dungeonStatus(s,dayKey);if(status.remaining<=0)throw new Error("Entradas diárias esgotadas. Volte amanhã.");if(status.completed)throw new Error("Masmorra concluída. Aguarde a próxima rotação.");
   const floor=DUNGEON_FLOORS[status.floor-1];s.dungeon={day:status.day,entries:status.entries+1,floor:status.floor};
   const pet=PETS.find(p=>p.id===s.activePet);
-  return {kind,floor:status.floor,enemy:{name:floor.name,emoji:floor.emoji,hp:floor.hp,maxHp:floor.hp,atk:floor.atk},teamHp:100,turn:0,done:false,skillCooldown:0,petSkillCooldown:0,guard:0,petGuard:0,damageBoost:0,weaken:0,petId:pet?.id??null,rewardClaimed:false};
+  return {kind,floor:status.floor,enemy:{name:floor.name,emoji:floor.emoji,hp:floor.hp,maxHp:floor.hp,atk:floor.atk},teamHp:100,turn:0,done:false,enraged:false,enemyIntent:"normal",lastEnemyAction:null,skillCooldown:0,petSkillCooldown:0,guard:0,petGuard:0,damageBoost:0,weaken:0,petId:pet?.id??null,rewardClaimed:false};
  }
  if(kind==="boss"){
   const bossIndex=BOSSES.findIndex(boss=>boss.id===bossId);if(bossIndex<0)throw new Error("Chefe não encontrado");
   if(bossIndex>0&&!s.bossClears?.includes(BOSSES[bossIndex-1].id))throw new Error("Derrote "+BOSSES[bossIndex-1].name+" primeiro");
   const boss=BOSSES[bossIndex],pet=PETS.find(p=>p.id===s.activePet);
-  return {kind,bossId,enemy:{name:boss.name,emoji:boss.emoji,hp:boss.hp,maxHp:boss.hp,atk:boss.atk},teamHp:100,turn:0,done:false,skillCooldown:0,petSkillCooldown:0,guard:0,petGuard:0,damageBoost:0,weaken:0,petId:pet?.id??null,rewardClaimed:false};
+  return {kind,bossId,enemy:{name:boss.name,emoji:boss.emoji,hp:boss.hp,maxHp:boss.hp,atk:boss.atk},teamHp:100,turn:0,done:false,enraged:false,enemyIntent:"normal",lastEnemyAction:null,skillCooldown:0,petSkillCooldown:0,guard:0,petGuard:0,damageBoost:0,weaken:0,petId:pet?.id??null,rewardClaimed:false};
  }
  if(kind==="story"&&s.stage>ENEMIES.length)throw new Error("A campanha principal já foi concluída");
  const progress=kind==="tower"?s.wave:s.stage;
  const idx=kind==="tower"?Math.min(ENEMIES.length-1,Math.max(0,progress)):Math.max(0,Math.min(ENEMIES.length-1,progress-1)),e=ENEMIES[idx];
  const pet=PETS.find(p=>p.id===s.activePet),scale=kind==="tower"?Math.max(0,s.wave):Math.max(0,s.stage-1);
- return {kind,enemy:{...e,hp:e.hp+scale*65,maxHp:e.hp+scale*65,atk:e.atk+Math.floor(scale/2)},teamHp:100,turn:0,done:false,skillCooldown:0,guard:0,damageBoost:0,weaken:0,petId:pet?.id??null,rewardClaimed:false};
+ return {kind,enemy:{...e,hp:e.hp+scale*65,maxHp:e.hp+scale*65,atk:e.atk+Math.floor(scale/2)},teamHp:100,turn:0,done:false,enraged:false,enemyIntent:"normal",lastEnemyAction:null,skillCooldown:0,guard:0,damageBoost:0,weaken:0,petId:pet?.id??null,rewardClaimed:false};
 }
 function enemyTurn(s,b,rng=Math.random){
- if(b.enemy.hp<=0){b.done=true;return 0}
+ if(b.enemy.hp<=0){b.done=true;b.lastEnemyAction=null;return 0}
  const petBonus=petBonuses(s),synergy=teamSynergy(s),passive=teamPassives(s);
- const attackPower=b.enemy.atk*(b.weaken>0?1-(b.petWeaken??.25):1);
+ if(b.kind==="boss"&&!b.enraged&&b.enemy.hp<=b.enemy.maxHp*.5)b.enraged=true;
+ const special=b.turn>0&&b.turn%3===0;
+ const phaseMultiplier=b.kind==="boss"&&b.enraged?1.25:1;
+ const specialMultiplier=special?1.6:1;
+ const attackPower=b.enemy.atk*(b.weaken>0?1-(b.petWeaken??.25):1)*phaseMultiplier*specialMultiplier;
  const incoming=Math.max(1,Math.round(attackPower*(.75+rng()*.5)*(1-(petBonus.damageReduction))*(1-synergy.damageReduction)*(1-passive.damageReduction)*(1-(b.guard??0))*(1-(b.petGuard??0))));
  b.guard=0;b.petGuard=0;b.weaken=0;b.petWeaken=.25;b.teamHp=Math.max(0,b.teamHp-incoming);
+ b.lastEnemyAction={special,enraged:b.kind==="boss"&&b.enraged,damage:incoming};
+ b.enemyIntent=(b.turn+1)%3===0?"heavy":"normal";
  if(b.teamHp===0)b.done=true;
  return incoming;
 }
@@ -62,7 +68,7 @@ export function battleTurn(s,b,rng=Math.random){
  const incoming=b.enemy.hp>0?enemyTurn(s,b,rng):0;
  const regenerated=restorePassive(s,b);
  if(b.enemy.hp===0)b.done=true;
- return {won:b.enemy.hp===0?true:b.teamHp===0?false:null,damage,incoming,regenerated,critical};
+ return {won:b.enemy.hp===0?true:b.teamHp===0?false:null,damage,incoming,regenerated,critical,specialAttack:!!b.lastEnemyAction?.special,enraged:!!b.lastEnemyAction?.enraged};
 }
 export function claimVictory(s,b){
  if(!b.done||b.enemy.hp>0)throw new Error("Vitória ainda não confirmada");
@@ -126,7 +132,7 @@ export function useHeroSkill(s,b,rng=Math.random){
  const incoming=b.enemy.hp>0?enemyTurn(s,b,rng):0;
  const regenerated=restorePassive(s,b);
  if(b.enemy.hp===0)b.done=true;
- return {hero,effect,damage,incoming,regenerated,won:b.enemy.hp===0,lost:b.teamHp===0};
+ return {hero,effect,damage,incoming,regenerated,won:b.enemy.hp===0,lost:b.teamHp===0,specialAttack:!!b.lastEnemyAction?.special,enraged:!!b.lastEnemyAction?.enraged};
 }
 
 export function teamPassives(s){
@@ -226,5 +232,5 @@ export function usePetSkill(s,b,rng=Math.random){
  const incoming=b.enemy.hp>0?enemyTurn(s,b,rng):0;
  const regenerated=restorePassive(s,b);
  if(b.enemy.hp===0)b.done=true;
- return {pet,effect,damage,incoming,regenerated,won:b.enemy.hp===0,lost:b.teamHp===0};
+ return {pet,effect,damage,incoming,regenerated,won:b.enemy.hp===0,lost:b.teamHp===0,specialAttack:!!b.lastEnemyAction?.special,enraged:!!b.lastEnemyAction?.enraged};
 }

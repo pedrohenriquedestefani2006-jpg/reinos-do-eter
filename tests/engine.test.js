@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {freshState,heroPower,teamPower,normalizeState} from "../src/state.js";
+import * as E from "../src/engine.js";
 import {HEROES,ENEMIES,EQUIPMENT,CHAPTERS,BOSSES} from "../src/data.js";
 import {weightedRarity,summon,summonOne,summonWithTickets,upgradeHero,equipHero,equipBest,startEncounter,battleTurn,claimVictory,upgradePet,petLevelCost,evolvePet,petEvolutionCost,petGrowthMultiplier,petBonuses} from "../src/engine.js";
 test("catalog contains one hundred unique heroes across seven rarities",()=>{assert.equal(HEROES.length,100);assert.equal(new Set(HEROES.map(h=>h.id)).size,100);assert.deepEqual(new Set(HEROES.map(h=>h.rarity)),new Set(["Comum","Incomum","Raro","Épico","Lendário","Mítico","Secreto"]))});
@@ -96,7 +97,7 @@ test("team passives aggregate and cap damage, defense, regeneration and gold bon
 });
 test("vanguard passive increases team damage and bulwark passive reduces retaliation",()=>{
  const s=freshState();s.owned=[{id:"aqua",level:1},{id:"lion",level:1}];s.team=["aqua","lion",null,null];
- const passive=teamPassives(s),b=startEncounter(s);b.enemy.hp=b.enemy.maxHp=100000;b.enemy.atk=1000;
+ const passive=teamPassives(s),b=startEncounter(s);b.enemy.hp=b.enemy.maxHp=100000;b.enemy.atk=10;
  const result=battleTurn(s,b,()=>0);assert.equal(result.damage,Math.round(teamPower(s)*.18*(1+.04+teamSynergy(s).damageBonus+passive.damageBonus)));
  assert.ok(result.incoming<Math.round(b.enemy.atk*.75*(1-teamSynergy(s).damageReduction)))
 });
@@ -264,4 +265,29 @@ test("drake siphon skill deals damage and restores team integrity with a hard ca
  const next=startEncounter(s);next.enemy.hp=1;next.enemy.maxHp=100000;next.enemy.atk=1;next.teamHp=90;
  const second=usePetSkill(s,next,()=>0);
  assert.match(second.effect,/recuperou 10%/);assert.equal(next.teamHp,100);
+});
+
+
+test("enemy heavy attacks are telegraphed and trigger every third player action",()=>{
+ const s=freshState();const b=startEncounter(s);b.enemy.hp=b.enemy.maxHp=100000;b.enemy.atk=10;
+ const first=battleTurn(s,b,()=>0);assert.equal(first.specialAttack,false);assert.equal(b.enemyIntent,"normal");
+ const second=battleTurn(s,b,()=>0);assert.equal(second.specialAttack,false);assert.equal(b.enemyIntent,"heavy");
+ const third=battleTurn(s,b,()=>0);assert.equal(third.specialAttack,true);assert.equal(third.incoming,Math.round(10*.75*1.6*(1-E.petBonuses(s).damageReduction)*(1-E.teamSynergy(s).damageReduction)*(1-E.teamPassives(s).damageReduction)));
+ assert.equal(b.enemyIntent,"normal");
+});
+
+test("bosses enter a persistent enrage phase at half health and telegraph their heavy strike",()=>{
+ const s=freshState();const b=startEncounter(s,"boss");b.enemy.hp=b.enemy.maxHp*.49;b.enemy.atk=10;
+ const result=battleTurn(s,b,()=>0);assert.equal(result.enraged,true);assert.equal(b.enraged,true);
+ assert.equal(result.incoming,Math.round(10*.75*1.25*(1-E.petBonuses(s).damageReduction)*(1-E.teamSynergy(s).damageReduction)*(1-E.teamPassives(s).damageReduction)));
+ const next=battleTurn(s,b,()=>0);assert.equal(next.enraged,true);
+});
+
+test("hero and pet skills also trigger the same scheduled enemy heavy attack",()=>{
+ const {useHeroSkill,usePetSkill}=E;
+ const s=freshState();const hero=HEROES.find(h=>h.skillType==="heal");s.owned.push({id:hero.id,level:1});s.team=[hero.id,null,null,null];
+ let b=startEncounter(s);b.enemy.hp=b.enemy.maxHp=100000;b.enemy.atk=10;
+ useHeroSkill(s,b,()=>0);b.skillCooldown=0;useHeroSkill(s,b,()=>0);b.skillCooldown=0;const third=useHeroSkill(s,b,()=>0);assert.equal(third.specialAttack,true);
+ s.pets=["moss"];s.activePet="moss";b=startEncounter(s);b.enemy.hp=b.enemy.maxHp=100000;b.enemy.atk=10;b.teamHp=100;
+ usePetSkill(s,b,()=>0);b.petSkillCooldown=0;usePetSkill(s,b,()=>0);b.petSkillCooldown=0;const petThird=usePetSkill(s,b,()=>0);assert.equal(petThird.specialAttack,true);
 });

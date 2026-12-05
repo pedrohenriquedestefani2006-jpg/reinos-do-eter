@@ -46,3 +46,16 @@ Golpes devastadores dos chefes aplicam efeitos exclusivos: queimadura do Dragão
 
 ## Controle de inimigos
 Storm aplica congelamento: inimigos comuns perdem a próxima ação, mas chefes resistem. Crimson aplica sangramento que causa dano percentual da vida máxima por turno; contra chefes, o efeito é reduzido para preservar o equilíbrio. Efeitos são temporários e existem apenas durante o encontro.
+
+
+## Primeira etapa online (contas, presença e salas)
+A base online usa Supabase Auth e Realtime Presence. O navegador nunca recebe a chave service_role. A primeira etapa suporta cadastro/login, presença de jogadores conectados, criação de salas de até quatro jogadores e entrada por código. A economia, os saves e o combate ainda permanecem locais nesta fase; a sincronização competitiva depende da próxima etapa de servidor autoritativo.
+
+### Configurar o backend
+1. Crie um projeto Supabase e configure os provedores de e-mail/senha.
+2. Execute o SQL de `supabase/migrations/202612050001_online_lobby.sql` no SQL Editor do projeto.
+3. Copie a Project URL e a chave pública anon (publishable/anon) para `src/online-config.js`. Nunca use a chave `service_role` no site.
+4. Publique novamente o GitHub Pages. A página Online passa a aceitar cadastro, login, presença e salas.
+5. Para produção, configure confirmação de e-mail, limites de autenticação e políticas de backup no painel Supabase.
+
+Sem URL/chave e migração aplicadas, a interface permanece em modo não configurado e nenhum login é simulado. GitHub Pages publica apenas o cliente estático; o banco e autenticação são serviços separados.

@@ -115,7 +115,6 @@ export function unlockPet(s,id){const pet=PETS.find(p=>p.id===id);if(!pet)throw 
 export function equipPet(s,id){if(!s.pets.includes(id)||!PETS.some(p=>p.id===id))throw new Error("Mascote não desbloqueado");s.activePet=id;return id}
 export function useHeroSkill(s,b,rng=Math.random){
  if(b.done)throw new Error("Batalha encerrada");
- const statusDamage=tickTeamEffects(b);if(b.done)return {hero:null,effect:"efeitos de status derrotaram a equipe",damage:0,incoming:0,regenerated:0,won:false,lost:true,statusDamage,statusDefeat:true};
  if(!b.enemy||!Number.isFinite(b.enemy.hp)||!Number.isFinite(b.teamHp))throw new Error("Estado de batalha inválido");
  if((b.skillCooldown??0)>0)throw new Error("Habilidade em recarga: "+b.skillCooldown+" turno(s)");
  const id=s.team.find(Boolean),owned=s.owned.find(h=>h.id===id),hero=HEROES.find(h=>h.id===id);
@@ -222,7 +221,6 @@ export function ascendHero(s,id){
 
 export function usePetSkill(s,b,rng=Math.random){
  if(b.done)throw new Error("Batalha encerrada");
- const statusDamage=tickTeamEffects(b);if(b.done)return {pet:null,effect:"efeitos de status derrotaram a equipe",damage:0,incoming:0,regenerated:0,won:false,lost:true,statusDamage,statusDefeat:true};
  if(!b.enemy||!Number.isFinite(b.enemy.hp)||!Number.isFinite(b.teamHp))throw new Error("Estado de batalha inválido");
  if((b.petSkillCooldown??0)>0)throw new Error("Habilidade do mascote em recarga: "+b.petSkillCooldown+" turno(s)");
  const pet=PETS.find(item=>item.id===s.activePet);

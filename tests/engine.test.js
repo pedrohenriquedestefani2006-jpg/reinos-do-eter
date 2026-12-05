@@ -130,3 +130,24 @@ test("story rewards scale with chapter progress",()=>{
  const s=freshState();const initialGold=s.gold,first=startEncounter(s,"story");first.enemy.hp=0;first.done=true;claimVictory(s,first);const firstReward=s.gold-initialGold;
  s.gold=0;s.stage=8;const later=startEncounter(s,"story");later.enemy.hp=0;later.done=true;claimVictory(s,later);assert.ok(s.gold>firstReward)
 });
+
+test("all seven hero active skill types have rarity-scaled values and descriptions",()=>{
+ const types=new Set(HEROES.map(h=>h.skillType));assert.deepEqual(types,new Set(["strike","weaken","drain","focus","heal","guard","execute"]));
+ for(const hero of HEROES){assert.ok(hero.skillPower>=.55);assert.ok(hero.skillDescription)}
+ assert.ok(HEROES.find(h=>h.rarity==="Secreto").skillPower>HEROES.find(h=>h.rarity==="Comum").skillPower)
+});
+test("hero active skills execute seven distinct mechanics",()=>{
+ const cases=["strike","weaken","drain","focus","heal","guard","execute"];
+ for(const kind of cases){
+  const hero=HEROES.find(h=>h.skillType===kind),s=freshState();if(!s.owned.some(h=>h.id===hero.id))s.owned.push({id:hero.id,level:1,stars:0});
+  s.team=[hero.id,null,null,null];const b=startEncounter(s);b.enemy.hp=b.enemy.maxHp=100000;b.enemy.atk=1;b.teamHp=50;
+  const result=useHeroSkill(s,b,()=>0);assert.equal(result.hero.id,hero.id);assert.equal(b.turn,1);assert.equal(b.skillCooldown,3);assert.ok(result.effect.length>0);
+  if(["strike","drain","execute"].includes(kind))assert.ok(result.damage>0);
+  if(kind==="focus")assert.ok(b.damageBoost>0);
+  if(kind==="weaken")assert.ok(result.incoming<b.enemy.atk)
+ }
+});
+test("execute skill gains its conditional bonus against a weakened enemy",()=>{
+ const hero=HEROES.find(h=>h.skillType==="execute"),s=freshState();if(!s.owned.some(h=>h.id===hero.id))s.owned.push({id:hero.id,level:1,stars:0});s.team=[hero.id,null,null,null];
+ const b=startEncounter(s);b.enemy.hp=b.enemy.maxHp*.2;const result=useHeroSkill(s,b,()=>0);assert.match(result.effect,/execução fortalecida/)
+});

@@ -17,7 +17,7 @@ export function startEncounter(s,kind="story"){
 function enemyTurn(s,b,rng=Math.random){
  if(b.enemy.hp<=0){b.done=true;return 0}
  const pet=PETS.find(p=>p.id===s.activePet),synergy=teamSynergy(s);
- const attackPower=b.enemy.atk*(b.weaken>0?(b.petWeaken??.25):1);
+ const attackPower=b.enemy.atk*(b.weaken>0?1-(b.petWeaken??.25):1);
  const incoming=Math.max(1,Math.round(attackPower*(.75+rng()*.5)*(1-(pet?.damageReduction??0))*(1-synergy.damageReduction)*(1-(b.guard??0))*(1-(b.petGuard??0))));
  b.guard=0;b.petGuard=0;b.weaken=0;b.petWeaken=.25;b.teamHp=Math.max(0,b.teamHp-incoming);
  if(b.teamHp===0)b.done=true;

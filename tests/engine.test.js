@@ -174,7 +174,7 @@ import {dungeonStatus,DUNGEON_DAILY_ENTRIES} from "../src/engine.js";
 test("dungeon has five sequential floors, daily entry limits and persistent progression",()=>{
  const s=freshState();let status=dungeonStatus(s,"2026-12-05");assert.equal(status.remaining,DUNGEON_DAILY_ENTRIES);assert.equal(status.floor,1);
  for(let floor=1;floor<=5;floor++){
-  const b=startEncounter(s,"dungeon");assert.equal(b.floor,floor);assert.equal(b.enemy.name,["Cripta dos Ecos","Galeria das Lâminas","Santuário Partido","Ninho do Devorador","Coração do Abismo"][floor-1]);
+  const b=startEncounter(s,"dungeon",undefined,"2026-12-0"+(Math.ceil(floor/3)+4));assert.equal(b.floor,floor);assert.equal(b.enemy.name,["Cripta dos Ecos","Galeria das Lâminas","Santuário Partido","Ninho do Devorador","Coração do Abismo"][floor-1]);
   b.enemy.hp=0;b.done=true;claimVictory(s,b);assert.equal(s.dungeon.floor,floor+1);
  }
  assert.equal(dungeonStatus(s).completed,true);assert.throws(()=>startEncounter(s,"dungeon"),/concluída/);

@@ -18,6 +18,7 @@ const EXTRA_RARITY=(i)=>i<20?"Comum":i<38?"Incomum":i<54?"Raro":i<68?"Épico":i<
 const EXTRA_EMOJI=["🪄","🛡️","🌙","🏹","❄️","🔥","⚔️","🌿","🐺","✨","🐲","💠"];
 const EXTRA_HEROES=EXTRA_HERO_NAMES.map((name,i)=>{const rarity=EXTRA_RARITY(i);const tier=["Comum","Incomum","Raro","Épico","Lendário","Mítico","Secreto"].indexOf(rarity);const roles=["Ataque","Defesa","Suporte"];return {id:"eter-"+String(i+13).padStart(3,"0"),name,emoji:EXTRA_EMOJI[i%EXTRA_EMOJI.length],rarity,atk:45+tier*28+(i%7)*4,hp:70+tier*31+((i*3)%9)*5,role:roles[i%3],skill:["Golpe Rúnico","Barreira Astral","Pulso Elemental","Lança do Destino","Cântico Restaurador","Vórtice Arcano"][i%6]};});
 HEROES.push(...EXTRA_HEROES);
+HEROES.forEach((hero,index)=>{hero.skillType=["strike","weaken","drain","focus"][index%4]});
 export const RARITIES=[["Comum",48],["Incomum",25],["Raro",15],["Épico",8],["Lendário",3],["Mítico",.9],["Secreto",.1]];
 export const ENEMIES=[{name:"Lobo do Crepúsculo",emoji:"🐺",hp:100,atk:9},{name:"Cavaleiro Oco",emoji:"🛡️",hp:180,atk:15},{name:"Bruxa das Cinzas",emoji:"🧙",hp:280,atk:22},{name:"Dragão de Wisteria",emoji:"🐉",hp:480,atk:30}];
 

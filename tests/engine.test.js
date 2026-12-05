@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {freshState,heroPower,teamPower,normalizeState} from "../src/state.js";
 import {HEROES,ENEMIES,EQUIPMENT,CHAPTERS,BOSSES} from "../src/data.js";
-import {weightedRarity,summon,summonOne,summonWithTickets,upgradeHero,equipHero,equipBest,startEncounter,battleTurn,claimVictory,upgradePet,petLevelCost,evolvePet,petEvolutionCost,petGrowthMultiplier,petBonuses,unlockPet,usePetSkill} from "../src/engine.js";
+import {weightedRarity,summon,summonOne,summonWithTickets,upgradeHero,equipHero,equipBest,startEncounter,battleTurn,claimVictory,upgradePet,petLevelCost,evolvePet,petEvolutionCost,petGrowthMultiplier,petBonuses} from "../src/engine.js";
 test("catalog contains one hundred unique heroes across seven rarities",()=>{assert.equal(HEROES.length,100);assert.equal(new Set(HEROES.map(h=>h.id)).size,100);assert.deepEqual(new Set(HEROES.map(h=>h.rarity)),new Set(["Comum","Incomum","Raro","Épico","Lendário","Mítico","Secreto"]))});
 test("fresh state starts with valid resources and team",()=>{const s=freshState();assert.equal(s.gems,500);assert.equal(s.team.length,4);assert.ok(teamPower(s)>0)});
 test("rarity weights cover all outcomes including boundaries",()=>{assert.equal(weightedRarity(()=>0),"Comum");assert.equal(weightedRarity(()=>.99999),"Secreto")});

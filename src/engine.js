@@ -9,7 +9,23 @@ export function summonWithTickets(s,count=1,rng=Math.random){if(![1,10].includes
 export function upgradeHero(s,id){const h=s.owned.find(x=>x.id===id);if(!h)throw new Error("Herói não encontrado");const cost=h.level*100;if(s.gold<cost)throw new Error("Ouro insuficiente");s.gold-=cost;h.level++;return cost}
 export function equipHero(s,id){if(!s.owned.some(h=>h.id===id))throw new Error("Herói não desbloqueado");if(s.team.includes(id)){s.team[s.team.indexOf(id)]=null;return false}const slot=s.team.indexOf(null);if(slot<0)throw new Error("Equipe cheia");s.team[slot]=id;return true}
 export function equipBest(s){s.team=s.owned.slice().sort((a,b)=>heroPower(b,s)-heroPower(a,s)).slice(0,4).map(h=>h.id);while(s.team.length<4)s.team.push(null)}
-export function startEncounter(s,kind="story",bossId="elder-dragon"){
+const DUNGEON_FLOORS=[
+ {name:"Cripta dos Ecos",emoji:"🪦",hp:650,atk:22,gold:180,gems:15},
+ {name:"Galeria das Lâminas",emoji:"⚔️",hp:950,atk:30,gold:240,gems:20},
+ {name:"Santuário Partido",emoji:"🏛️",hp:1350,atk:40,gold:320,gems:25},
+ {name:"Ninho do Devorador",emoji:"🦂",hp:1850,atk:52,gold:430,gems:35},
+ {name:"Coração do Abismo",emoji:"🕳️",hp:2500,atk:66,gold:600,gems:50}
+];
+export const DUNGEON_DAILY_ENTRIES=3;
+function localDayKey(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")}
+export function dungeonStatus(s,dayKey=localDayKey()){const d=s.dungeon&&s.dungeon.day===dayKey?s.dungeon:{day:dayKey,entries:0,floor:s.dungeon?.floor??1};return {day:d.day,entries:d.entries,floor:d.floor,remaining:Math.max(0,DUNGEON_DAILY_ENTRIES-d.entries),completed:d.floor>DUNGEON_FLOORS.length,maxFloors:DUNGEON_FLOORS.length}}
+export function startEncounter(s,kind="story",bossId="elder-dragon",dayKey=localDayKey()){
+ if(kind==="dungeon"){
+  const status=dungeonStatus(s,dayKey);if(status.remaining<=0)throw new Error("Entradas diárias esgotadas. Volte amanhã.");if(status.completed)throw new Error("Masmorra concluída. Aguarde a próxima rotação.");
+  const floor=DUNGEON_FLOORS[status.floor-1];s.dungeon={day:status.day,entries:status.entries+1,floor:status.floor};
+  const pet=PETS.find(p=>p.id===s.activePet);
+  return {kind,floor:status.floor,enemy:{name:floor.name,emoji:floor.emoji,hp:floor.hp,maxHp:floor.hp,atk:floor.atk},teamHp:100,turn:0,done:false,skillCooldown:0,petSkillCooldown:0,guard:0,petGuard:0,damageBoost:0,weaken:0,petId:pet?.id??null,rewardClaimed:false};
+ }
  if(kind==="boss"){
   const bossIndex=BOSSES.findIndex(boss=>boss.id===bossId);if(bossIndex<0)throw new Error("Chefe não encontrado");
   if(bossIndex>0&&!s.bossClears?.includes(BOSSES[bossIndex-1].id))throw new Error("Derrote "+BOSSES[bossIndex-1].name+" primeiro");
@@ -49,12 +65,14 @@ export function claimVictory(s,b){
  if(b.rewardClaimed)throw new Error("Recompensa desta batalha já foi resgatada");
  b.rewardClaimed=true;
  const bossReward=b.kind==="boss"?BOSSES.find(boss=>boss.id===b.bossId):null;
- const progressionBonus=b.kind==="tower"?1+Math.min(5,s.wave*.05):b.kind==="boss"?(bossReward?.goldMultiplier??2):b.kind==="story"?1+Math.max(0,s.stage-1)*.08:1;
+ const dungeonFloor=b.kind==="dungeon"?DUNGEON_FLOORS[(b.floor??1)-1]:null;
+ const progressionBonus=b.kind==="tower"?1+Math.min(5,s.wave*.05):b.kind==="boss"?(bossReward?.goldMultiplier??2):b.kind==="story"?1+Math.max(0,s.stage-1)*.08:b.kind==="dungeon"?1+(b.floor??1)*.12:1;
  const multiplier=progressionBonus*(1+teamPassives(s).rewardBonus);
- s.gold+=Math.round((100+Math.round(teamPower(s)*.1))*multiplier);
- s.gems+=b.kind==="boss"?(bossReward?.gems??75):30;s.xp+=b.kind==="boss"?100:50;s.clears++;
+ s.gold+=Math.round((dungeonFloor?.gold??(100+Math.round(teamPower(s)*.1)))*multiplier);
+ s.gems+=b.kind==="boss"?(bossReward?.gems??75):b.kind==="dungeon"?(dungeonFloor?.gems??15):30;s.xp+=b.kind==="boss"?100:b.kind==="dungeon"?35+(b.floor??1)*10:50;s.clears++;
  if(b.kind==="story")s.stage=Math.min(ENEMIES.length+1,s.stage+1);
  if(b.kind==="tower")s.wave++;
+ if(b.kind==="dungeon")s.dungeon.floor=Math.min(DUNGEON_FLOORS.length+1,(s.dungeon.floor??1)+1);
  if(b.kind==="boss"){s.bossWins++;if(b.bossId&&!s.bossClears.includes(b.bossId))s.bossClears.push(b.bossId);s.essence=(s.essence??0)+(bossReward?.essence??5);}
  while(s.xp>=s.level*100){s.xp-=s.level*100;s.level++;s.gems+=75}
 }

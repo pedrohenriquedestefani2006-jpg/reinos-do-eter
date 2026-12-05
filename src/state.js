@@ -1,7 +1,7 @@
 import {HEROES,PETS,EQUIPMENT,BOSSES} from "./data.js";
 
 export const freshState=()=>({
- schemaVersion:6,bossClears:[],pets:["wisp"],activePet:"wisp",gems:500,gold:500,tickets:5,essence:0,level:1,xp:0,
+ schemaVersion:7,dungeon:{day:"",entries:0,floor:1},bossClears:[],pets:["wisp"],activePet:"wisp",gems:500,gold:500,tickets:5,essence:0,level:1,xp:0,
  owned:[{id:"golem",level:1,stars:0},{id:"crimson",level:1,stars:0},{id:"jade",level:1,stars:0}],
  equipment:[],equipped:{},team:["golem","crimson","jade",null],stage:1,clears:0,bossWins:0,wave:0,inventory:[],pity:0
 });
@@ -10,10 +10,12 @@ const integer=(value,fallback,min=0,max=2147483647)=>{
 };
 export function normalizeState(raw){
  const base=freshState();if(!raw||typeof raw!=="object"||Array.isArray(raw))return base;
- const s={...base,...raw,schemaVersion:6};
+ const s={...base,...raw,schemaVersion:7};
  for(const key of ["gems","gold","tickets","essence","xp","clears","bossWins","wave"])s[key]=integer(s[key],base[key]);
  for(const key of ["level","stage"])s[key]=integer(s[key],base[key],1,1000000);
  s.pity=integer(s.pity,0,0,49);
+ const dungeon=raw.dungeon&&typeof raw.dungeon==="object"?raw.dungeon:base.dungeon;
+ s.dungeon={day:typeof dungeon.day==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(dungeon.day)?dungeon.day:"",entries:integer(dungeon.entries,0,0,3),floor:integer(dungeon.floor,1,1,6)};
  const bossIds=new Set(BOSSES.map(boss=>boss.id));s.bossClears=[...new Set((Array.isArray(s.bossClears)?s.bossClears:[]).filter(id=>bossIds.has(id)))];
  const validOwned=new Map();
  if(Array.isArray(s.owned))for(const hero of s.owned){

@@ -42,3 +42,7 @@ O save fica no armazenamento local do navegador; limpar os dados do navegador po
 
 ## Efeitos de chefes
 Golpes devastadores dos chefes aplicam efeitos exclusivos: queimadura do Dragão Ancião, veneno da Matriarca do Vazio e maldição de Orynth. Os efeitos causam dano periódico, expiram após duração definida e a maldição também aumenta o dano recebido.
+
+
+## Controle de inimigos
+Storm aplica congelamento: inimigos comuns perdem a próxima ação, mas chefes resistem. Crimson aplica sangramento que causa dano percentual da vida máxima por turno; contra chefes, o efeito é reduzido para preservar o equilíbrio. Efeitos são temporários e existem apenas durante o encontro.

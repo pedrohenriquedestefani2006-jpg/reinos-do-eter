@@ -16,9 +16,9 @@ Requer Node.js 20+. Execute `npm test` para validar os sistemas e `npm run check
 - CI no GitHub com verificação de sintaxe e testes automatizados.
 
 ## Em desenvolvimento / limitações conhecidas
-- Habilidades ativas e passivas ainda não estão conectadas ao combate.
-- Pets, equipamentos funcionais, brasões, ascensão e sinergias avançadas ainda não implementados.
-- Torre infinita, progressão de chefes e balanceamento ainda precisam de expansão.
+- Habilidades ativas de heróis com efeitos de cura, proteção, enfraquecimento, drenagem e foco; cada uso consome um turno e permite contra-ataque inimigo.
+- Sete mascotes com passivas de combate, desbloqueio e equipamento.
+- Torre com escala por onda e recompensas progressivas; progressão de chefes, equipamentos, brasões, ascensão, sinergias e balanceamento ainda precisam de expansão.
 - O protótipo ainda não possui backend, contas ou multiplayer.
 - Deploy GitHub Pages preparado, mas o repositório ainda precisa ser habilitado pelo proprietário em Settings → Pages → Build and deployment → Source: GitHub Actions. Depois, executar manualmente o workflow “Deploy to GitHub Pages” em Actions. O primeiro deploy automático falhou porque a integração não tem permissão para ativar Pages por API.
 

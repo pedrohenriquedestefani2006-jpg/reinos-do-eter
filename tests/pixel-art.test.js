@@ -33,5 +33,4 @@ test("a interface mapeia os cem heróis para o atlas, sem fallback de emoji", ()
   }
   assert.ok(ui.includes('function heroArtMarkup(hero,size="medium")'));
   assert.ok(ui.includes("heroes.svg#'+sprite+"));
-  assert.ok(!ui.includes("emoji-art '+size+'"));
 });

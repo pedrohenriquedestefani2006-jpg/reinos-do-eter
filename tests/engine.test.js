@@ -291,3 +291,35 @@ test("hero and pet skills also trigger the same scheduled enemy heavy attack",()
  s.pets=["moss"];s.activePet="moss";b=startEncounter(s);b.enemy.hp=b.enemy.maxHp=100000;b.enemy.atk=10;b.teamHp=100;
  usePetSkill(s,b,()=>0);b.petSkillCooldown=0;usePetSkill(s,b,()=>0);b.petSkillCooldown=0;const petThird=usePetSkill(s,b,()=>0);assert.equal(petThird.specialAttack,true);
 });
+
+
+test("boss signature statuses apply on devastating strikes and expire after their duration",()=>{
+ const cases=[["elder-dragon","burn",4,2],["void-matriarch","poison",3,3],["orynth","curse",2,2]];
+ for(const [bossId,type,damage,turns] of cases){
+  const s=freshState();if(bossId!=="elder-dragon")s.bossClears=["elder-dragon",...(bossId==="orynth"?["void-matriarch"]:[])];
+  const b=startEncounter(s,"boss",bossId);b.enemy.hp=b.enemy.maxHp=100000;b.enemy.atk=1;
+  battleTurn(s,b,()=>0);battleTurn(s,b,()=>0);const special=battleTurn(s,b,()=>0);
+  assert.equal(special.specialAttack,true);assert.equal(special.appliedStatus.type,type);assert.equal(b.teamEffects[0].turns,turns);
+  const before=b.teamHp;b.kind="story";battleTurn(s,b,()=>0);assert.ok(Math.abs((before-b.teamHp)-(damage+b.lastEnemyAction.damage))<.02);
+  assert.equal(b.teamEffects[0].turns,turns-1);
+  for(let i=1;i<turns;i++)battleTurn(s,b,()=>0);
+  assert.equal(b.teamEffects.some(effect=>effect.type===type),false);
+ }
+});
+
+test("Orynth curse increases incoming attacks while active and status damage cannot exceed team integrity",()=>{
+ const s=freshState();s.bossClears=["elder-dragon","void-matriarch"];const b=startEncounter(s,"boss","orynth");b.enemy.hp=b.enemy.maxHp=100000;b.enemy.atk=10;
+ b.teamEffects=[{type:"curse",label:"Maldição",damage:2,turns:2}];
+ const cursed=battleTurn(s,b,()=>0);assert.equal(cursed.incoming,Math.round(10*1.15*.75*(1-E.petBonuses(s).damageReduction)*(1-E.teamSynergy(s).damageReduction)*(1-E.teamPassives(s).damageReduction)));
+ b.teamHp=1;b.teamEffects=[{type:"burn",label:"Queimadura",damage:4,turns:2}];
+ const lethal=battleTurn(s,b,()=>0);assert.equal(lethal.statusDamage,1);assert.equal(b.teamHp,0);assert.equal(b.done,true);assert.equal(lethal.won,false);
+});
+
+
+test("rejected skill actions do not consume or tick active status effects",()=>{
+ const s=freshState(),b=startEncounter(s);b.enemy.hp=b.enemy.maxHp=100000;
+ b.teamEffects=[{type:"burn",label:"Queimadura",damage:4,turns:2}];b.skillCooldown=2;
+ assert.throws(()=>E.useHeroSkill(s,b,()=>0),/recarga/);assert.equal(b.teamHp,100);assert.equal(b.teamEffects[0].turns,2);
+ b.skillCooldown=0;b.petSkillCooldown=2;
+ assert.throws(()=>E.usePetSkill(s,b,()=>0),/recarga/);assert.equal(b.teamHp,100);assert.equal(b.teamEffects[0].turns,2);
+});

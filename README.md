@@ -38,3 +38,7 @@ O save fica no armazenamento local do navegador; limpar os dados do navegador po
 
 ## Estrutura
 `src/data.js` catálogo; `src/state.js` persistência e cálculos; `src/engine.js` regras do jogo; `src/main.js` interface; `tests/` testes unitários.
+
+
+## Efeitos de chefes
+Golpes devastadores dos chefes aplicam efeitos exclusivos: queimadura do Dragão Ancião, veneno da Matriarca do Vazio e maldição de Orynth. Os efeitos causam dano periódico, expiram após duração definida e a maldição também aumenta o dano recebido.

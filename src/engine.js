@@ -1,5 +1,6 @@
 import {HEROES,RARITIES,ENEMIES,PETS} from "./data.js";
 import {heroPower,teamPower} from "./state.js";
+
 export function weightedRarity(rng=Math.random){let roll=rng()*100;for(const [name,weight] of RARITIES){roll-=weight;if(roll<0)return name}return "Comum"}
 function rollRarity(s,rng){if((s.pity??0)>=49){const roll=rng()*100;return roll<90?"Mítico":"Secreto"}return weightedRarity(rng)}
 export function summonOne(s,rng=Math.random){const rarity=rollRarity(s,rng);const candidates=HEROES.filter(h=>h.rarity===rarity);if(!candidates.length)throw new Error("Não há heróis cadastrados para esta raridade");const hero=candidates[Math.min(candidates.length-1,Math.floor(rng()*candidates.length))];if(rarity==="Mítico"||rarity==="Secreto")s.pity=0;else s.pity=(s.pity??0)+1;const owned=s.owned.find(h=>h.id===hero.id);if(owned){if(owned.stars<5)owned.stars++;else s.gems+=50;return {hero,duplicate:true,rarity}}s.owned.push({id:hero.id,level:1,stars:0});return {hero,duplicate:false,rarity}}
@@ -8,10 +9,61 @@ export function summonWithTickets(s,count=1,rng=Math.random){if(![1,10].includes
 export function upgradeHero(s,id){const h=s.owned.find(x=>x.id===id);if(!h)throw new Error("Herói não encontrado");const cost=h.level*100;if(s.gold<cost)throw new Error("Ouro insuficiente");s.gold-=cost;h.level++;return cost}
 export function equipHero(s,id){if(!s.owned.some(h=>h.id===id))throw new Error("Herói não desbloqueado");if(s.team.includes(id)){s.team[s.team.indexOf(id)]=null;return false}const slot=s.team.indexOf(null);if(slot<0)throw new Error("Equipe cheia");s.team[slot]=id;return true}
 export function equipBest(s){s.team=s.owned.slice().sort((a,b)=>heroPower(b)-heroPower(a)).slice(0,4).map(h=>h.id);while(s.team.length<4)s.team.push(null)}
-export function startEncounter(s,kind="story"){const idx=Math.max(0,Math.min(ENEMIES.length-1,s.stage-1));const e=ENEMIES[idx];const pet=PETS.find(p=>p.id===s.activePet);return {kind,enemy:{...e,hp:e.hp+Math.max(0,s.stage-1)*65,maxHp:e.hp+Math.max(0,s.stage-1)*65},teamHp:Math.min(100,100+(pet?.startHeal??0)),turn:0,done:false,skillCooldown:0,guard:0,petId:pet?.id??null}}
-export function battleTurn(s,b,rng=Math.random){if(b.done)throw new Error("Batalha encerrada");const power=teamPower(s);if(power<=0)throw new Error("Equipe vazia: equipe ao menos um herói");const pet=PETS.find(p=>p.id===s.activePet);const damage=Math.max(1,Math.round((power*.18+rng()*power*.07)*(1+(pet?.damageBonus??0))));b.enemy.hp=Math.max(0,b.enemy.hp-damage);b.turn++;b.skillCooldown=Math.max(0,(b.skillCooldown??0)-1);let incoming=0;if(b.enemy.hp>0){incoming=Math.max(1,Math.round(b.enemy.atk*(.75+rng()*.5)*(1-(pet?.damageReduction??0))*(1-(b.guard??0))));b.guard=0;b.teamHp=Math.max(0,b.teamHp-incoming)}if(b.enemy.hp===0){b.done=true;return {won:true,damage,incoming}}if(b.teamHp===0){b.done=true;return {won:false,damage,incoming}}return {won:null,damage,incoming}}
-export function claimVictory(s,b){if(!b.done||b.enemy.hp>0)throw new Error("Vitória ainda não confirmada");s.gold+=100+Math.round(teamPower(s)*.1);s.gems+=30;s.xp+=50;s.clears++;if(b.kind==="story")s.stage=Math.min(ENEMIES.length+1,s.stage+1);if(b.kind==="boss")s.bossWins++;while(s.xp>=s.level*100){s.xp-=s.level*100;s.level++;s.gems+=75}}
-
+export function startEncounter(s,kind="story"){
+ const idx=Math.max(0,Math.min(ENEMIES.length-1,(kind==="tower"?s.wave:s.stage)-1)),e=ENEMIES[idx];
+ const pet=PETS.find(p=>p.id===s.activePet),scale=kind==="tower"?Math.max(0,s.wave):Math.max(0,s.stage-1);
+ return {kind,enemy:{...e,hp:e.hp+scale*65,maxHp:e.hp+scale*65,atk:e.atk+Math.floor(scale/2)},teamHp:100,turn:0,done:false,skillCooldown:0,guard:0,damageBoost:0,weaken:0,petId:pet?.id??null,rewardClaimed:false};
+}
+function enemyTurn(s,b,rng=Math.random){
+ if(b.enemy.hp<=0){b.done=true;return 0}
+ const pet=PETS.find(p=>p.id===s.activePet);
+ const attackPower=b.enemy.atk*(b.weaken>0?.75:1);
+ const incoming=Math.max(1,Math.round(attackPower*(.75+rng()*.5)*(1-(pet?.damageReduction??0))*(1-(b.guard??0))));
+ b.guard=0;b.weaken=0;b.teamHp=Math.max(0,b.teamHp-incoming);
+ if(b.teamHp===0)b.done=true;
+ return incoming;
+}
+function advanceTurn(b){b.turn++;b.skillCooldown=Math.max(0,(b.skillCooldown??0)-1)}
+export function battleTurn(s,b,rng=Math.random){
+ if(b.done)throw new Error("Batalha encerrada");
+ const power=teamPower(s);if(power<=0)throw new Error("Equipe vazia: equipe ao menos um herói");
+ const pet=PETS.find(p=>p.id===s.activePet);
+ const damage=Math.max(1,Math.round((power*.18+rng()*power*.07)*(1+(pet?.damageBonus??0))*(1+(b.damageBoost??0))));
+ b.damageBoost=0;b.enemy.hp=Math.max(0,b.enemy.hp-damage);advanceTurn(b);
+ const incoming=b.enemy.hp>0?enemyTurn(s,b,rng):0;
+ if(b.enemy.hp===0)b.done=true;
+ return {won:b.enemy.hp===0?true:b.teamHp===0?false:null,damage,incoming};
+}
+export function claimVictory(s,b){
+ if(!b.done||b.enemy.hp>0)throw new Error("Vitória ainda não confirmada");
+ if(b.rewardClaimed)throw new Error("Recompensa desta batalha já foi resgatada");
+ b.rewardClaimed=true;
+ const multiplier=b.kind==="tower"?1+Math.min(5,s.wave*.05):b.kind==="boss"?2:1;
+ s.gold+=Math.round((100+Math.round(teamPower(s)*.1))*multiplier);
+ s.gems+=b.kind==="boss"?75:30;s.xp+=b.kind==="boss"?100:50;s.clears++;
+ if(b.kind==="story")s.stage=Math.min(ENEMIES.length+1,s.stage+1);
+ if(b.kind==="tower")s.wave++;
+ if(b.kind==="boss")s.bossWins++;
+ while(s.xp>=s.level*100){s.xp-=s.level*100;s.level++;s.gems+=75}
+}
 export function unlockPet(s,id){const pet=PETS.find(p=>p.id===id);if(!pet)throw new Error("Mascote não encontrado");if(s.pets.includes(id))throw new Error("Você já possui este mascote");const cost=pet.rarity==="Comum"?150:pet.rarity==="Incomum"?300:pet.rarity==="Raro"?600:pet.rarity==="Épico"?1200:pet.rarity==="Lendário"?2500:pet.rarity==="Mítico"?5000:10000;if(s.gold<cost)throw new Error("Ouro insuficiente");s.gold-=cost;s.pets.push(id);return cost}
 export function equipPet(s,id){if(!s.pets.includes(id)||!PETS.some(p=>p.id===id))throw new Error("Mascote não desbloqueado");s.activePet=id;return id}
-export function useHeroSkill(s,b){if(b.done)throw new Error("Batalha encerrada");if(!b.enemy||!Number.isFinite(b.enemy.hp))throw new Error("Estado de batalha inválido");if((b.skillCooldown??0)>0)throw new Error("Habilidade em recarga: "+b.skillCooldown+" turno(s)");const id=s.team.find(Boolean),owned=s.owned.find(h=>h.id===id),hero=HEROES.find(h=>h.id===id);if(!owned||!hero)throw new Error("Equipe um herói para usar habilidade");let effect,damage=0;if(hero.role==="Suporte"){const before=b.teamHp;b.teamHp=Math.min(100,b.teamHp+28);effect="cura de "+(b.teamHp-before)+"%";}else if(hero.role==="Defesa"){b.guard=0.55;effect="proteção de 55% contra o próximo ataque";}else{damage=Math.max(1,Math.round((hero.atk+heroPower(owned)*.25)*.72));b.enemy.hp=Math.max(0,b.enemy.hp-damage);effect=damage+" de dano";}b.skillCooldown=3;if(b.enemy.hp===0)b.done=true;return {hero,effect,damage,won:b.enemy.hp===0}}
+export function useHeroSkill(s,b,rng=Math.random){
+ if(b.done)throw new Error("Batalha encerrada");
+ if(!b.enemy||!Number.isFinite(b.enemy.hp)||!Number.isFinite(b.teamHp))throw new Error("Estado de batalha inválido");
+ if((b.skillCooldown??0)>0)throw new Error("Habilidade em recarga: "+b.skillCooldown+" turno(s)");
+ const id=s.team.find(Boolean),owned=s.owned.find(h=>h.id===id),hero=HEROES.find(h=>h.id===id);
+ if(!owned||!hero)throw new Error("Equipe um herói para usar habilidade");
+ const kind=hero.role==="Suporte"?"heal":hero.role==="Defesa"?"guard":hero.skillType??"strike";
+ let effect,damage=0;
+ if(kind==="heal"){const before=b.teamHp;b.teamHp=Math.min(100,b.teamHp+28);effect="cura de "+(b.teamHp-before)+"%"}
+ else if(kind==="guard"){b.guard=.55;effect="proteção de 55% contra o próximo ataque"}
+ else if(kind==="weaken"){b.weaken=1;effect="enfraquece o próximo ataque inimigo em 25%"}
+ else if(kind==="drain"){damage=Math.max(1,Math.round((hero.atk+heroPower(owned)*.25)*.55));b.enemy.hp=Math.max(0,b.enemy.hp-damage);const healed=Math.min(18,Math.ceil(damage*.08));b.teamHp=Math.min(100,b.teamHp+healed);effect=damage+" de dano e "+healed+"% de cura"}
+ else if(kind==="focus"){b.damageBoost=.35;effect="próximo ataque recebe +35% de dano"}
+ else {damage=Math.max(1,Math.round((hero.atk+heroPower(owned)*.25)*.72));b.enemy.hp=Math.max(0,b.enemy.hp-damage);effect=damage+" de dano"}
+ advanceTurn(b);b.skillCooldown=3;
+ const incoming=b.enemy.hp>0?enemyTurn(s,b,rng):0;
+ if(b.enemy.hp===0)b.done=true;
+ return {hero,effect,damage,incoming,won:b.enemy.hp===0,lost:b.teamHp===0};
+}

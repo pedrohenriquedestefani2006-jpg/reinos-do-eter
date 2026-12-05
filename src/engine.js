@@ -16,29 +16,31 @@ export function startEncounter(s,kind="story"){
 }
 function enemyTurn(s,b,rng=Math.random){
  if(b.enemy.hp<=0){b.done=true;return 0}
- const pet=PETS.find(p=>p.id===s.activePet),synergy=teamSynergy(s);
+ const pet=PETS.find(p=>p.id===s.activePet),synergy=teamSynergy(s),passive=teamPassives(s);
  const attackPower=b.enemy.atk*(b.weaken>0?1-(b.petWeaken??.25):1);
- const incoming=Math.max(1,Math.round(attackPower*(.75+rng()*.5)*(1-(pet?.damageReduction??0))*(1-synergy.damageReduction)*(1-(b.guard??0))*(1-(b.petGuard??0))));
+ const incoming=Math.max(1,Math.round(attackPower*(.75+rng()*.5)*(1-(pet?.damageReduction??0))*(1-synergy.damageReduction)*(1-passive.damageReduction)*(1-(b.guard??0))*(1-(b.petGuard??0))));
  b.guard=0;b.petGuard=0;b.weaken=0;b.petWeaken=.25;b.teamHp=Math.max(0,b.teamHp-incoming);
  if(b.teamHp===0)b.done=true;
  return incoming;
 }
 function advanceTurn(b){b.turn++;b.skillCooldown=Math.max(0,(b.skillCooldown??0)-1);b.petSkillCooldown=Math.max(0,(b.petSkillCooldown??0)-1)}
+function restorePassive(s,b){const amount=b.teamHp>0?Math.min(teamPassives(s).regeneration,100-b.teamHp):0;b.teamHp+=amount;return amount;}
 export function battleTurn(s,b,rng=Math.random){
  if(b.done)throw new Error("Batalha encerrada");
  const power=teamPower(s);if(power<=0)throw new Error("Equipe vazia: equipe ao menos um herói");
- const pet=PETS.find(p=>p.id===s.activePet),synergy=teamSynergy(s);
- const damage=Math.max(1,Math.round((power*.18+rng()*power*.07)*(1+(pet?.damageBonus??0)+synergy.damageBonus)*(1+(b.damageBoost??0))));
+ const pet=PETS.find(p=>p.id===s.activePet),synergy=teamSynergy(s),passive=teamPassives(s);
+ const damage=Math.max(1,Math.round((power*.18+rng()*power*.07)*(1+(pet?.damageBonus??0)+synergy.damageBonus+passive.damageBonus)*(1+(b.damageBoost??0))));
  b.damageBoost=0;b.enemy.hp=Math.max(0,b.enemy.hp-damage);advanceTurn(b);
  const incoming=b.enemy.hp>0?enemyTurn(s,b,rng):0;
+ const regenerated=restorePassive(s,b);
  if(b.enemy.hp===0)b.done=true;
- return {won:b.enemy.hp===0?true:b.teamHp===0?false:null,damage,incoming};
+ return {won:b.enemy.hp===0?true:b.teamHp===0?false:null,damage,incoming,regenerated};
 }
 export function claimVictory(s,b){
  if(!b.done||b.enemy.hp>0)throw new Error("Vitória ainda não confirmada");
  if(b.rewardClaimed)throw new Error("Recompensa desta batalha já foi resgatada");
  b.rewardClaimed=true;
- const multiplier=b.kind==="tower"?1+Math.min(5,s.wave*.05):b.kind==="boss"?2:1;
+ const multiplier=(b.kind==="tower"?1+Math.min(5,s.wave*.05):b.kind==="boss"?2:1)*(1+teamPassives(s).rewardBonus);
  s.gold+=Math.round((100+Math.round(teamPower(s)*.1))*multiplier);
  s.gems+=b.kind==="boss"?75:30;s.xp+=b.kind==="boss"?100:50;s.clears++;
  if(b.kind==="story")s.stage=Math.min(ENEMIES.length+1,s.stage+1);
@@ -64,10 +66,27 @@ export function useHeroSkill(s,b,rng=Math.random){
  else {damage=Math.max(1,Math.round((hero.atk+heroPower(owned,s)*.25)*.72));b.enemy.hp=Math.max(0,b.enemy.hp-damage);effect=damage+" de dano"}
  advanceTurn(b);b.skillCooldown=3;
  const incoming=b.enemy.hp>0?enemyTurn(s,b,rng):0;
+ const regenerated=restorePassive(s,b);
  if(b.enemy.hp===0)b.done=true;
- return {hero,effect,damage,incoming,won:b.enemy.hp===0,lost:b.teamHp===0};
+ return {hero,effect,damage,incoming,regenerated,won:b.enemy.hp===0,lost:b.teamHp===0};
 }
 
+export function teamPassives(s){
+ const totals={damageBonus:0,damageReduction:0,regeneration:0,rewardBonus:0,active:[]};
+ for(const id of s.team){
+  const hero=HEROES.find(item=>item.id===id);if(!hero?.passiveType)continue;
+  const power=Number(hero.passivePower)||0;totals.active.push({hero:hero.name,name:hero.passiveName,description:hero.passiveDescription});
+  if(hero.passiveType==="vanguard")totals.damageBonus+=power;
+  else if(hero.passiveType==="bulwark")totals.damageReduction+=power;
+  else if(hero.passiveType==="renewal")totals.regeneration+=Math.max(1,Math.round(power*40))/100;
+  else if(hero.passiveType==="fortune")totals.rewardBonus+=power;
+ }
+ totals.damageBonus=Math.min(.24,totals.damageBonus);
+ totals.damageReduction=Math.min(.18,totals.damageReduction);
+ totals.regeneration=Math.min(6,totals.regeneration);
+ totals.rewardBonus=Math.min(.4,totals.rewardBonus);
+ return totals;
+}
 export function teamSynergy(s){
  const roles={Ataque:0,Defesa:0,Suporte:0};
  for(const id of s.team){const hero=HEROES.find(h=>h.id===id);if(hero&&roles[hero.role]!==undefined)roles[hero.role]++}
@@ -141,6 +160,7 @@ export function usePetSkill(s,b,rng=Math.random){
  }else throw new Error("Habilidade do mascote inválida");
  advanceTurn(b);b.petSkillCooldown=4;
  const incoming=b.enemy.hp>0?enemyTurn(s,b,rng):0;
+ const regenerated=restorePassive(s,b);
  if(b.enemy.hp===0)b.done=true;
- return {pet,effect,damage,incoming,won:b.enemy.hp===0,lost:b.teamHp===0};
+ return {pet,effect,damage,incoming,regenerated,won:b.enemy.hp===0,lost:b.teamHp===0};
 }

@@ -28,7 +28,7 @@ test("cards dos heróis usam os doze sprites e mantêm fallback para os demais",
     assert.ok(atlas.includes('<symbol id="' + spriteId + '"'));
     assert.ok(ui.includes(heroId + ':"' + spriteId + '"'));
   }
-  assert.ok(ui.includes("function heroArtMarkup(hero)"));
+  assert.ok(ui.includes('function heroArtMarkup(hero,size="medium")'));
   assert.ok(ui.includes("heroes.svg#${sprite}"));
   assert.ok(ui.includes('<div class="art">${hero.emoji}</div>'));
 });

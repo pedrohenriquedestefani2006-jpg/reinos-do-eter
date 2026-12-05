@@ -67,7 +67,7 @@ function tickTeamEffects(b){
   b.teamHp=Math.max(0,b.teamHp-damage);total+=damage;effect.turns--;
   if(effect.turns>0)active.push(effect);
  }
- b.teamEffects=active;if(b.teamHp<=0)b.done=true;
+ b.teamEffects=active;if(total>0&&b.teamHp<=0)b.done=true;
  return total;
 }
 function advanceTurn(b){b.turn++;b.skillCooldown=Math.max(0,(b.skillCooldown??0)-1);b.petSkillCooldown=Math.max(0,(b.petSkillCooldown??0)-1)}

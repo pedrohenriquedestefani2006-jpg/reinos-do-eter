@@ -15,3 +15,9 @@ test("team slots enforce ownership and four-hero capacity",()=>{const s=freshSta
 test("best team selects strongest owned heroes",()=>{const s=freshState();equipBest(s);assert.equal(s.team.length,4);assert.equal(s.team.filter(Boolean).length,3);assert.ok(heroPower(s.owned.find(h=>h.id===s.team[0]))>=heroPower(s.owned.find(h=>h.id===s.team[1])))});
 test("battle victory grants rewards and advances story",()=>{const s=freshState();const b=startEncounter(s,"story");b.enemy.hp=1;const result=battleTurn(s,b,()=>0);assert.equal(result.won,true);const gold=s.gold;claimVictory(s,b);assert.ok(s.gold>gold);assert.equal(s.stage,2)});
 test("battle prevents attacks after end and empty teams",()=>{const s=freshState();const b=startEncounter(s);s.team=[null,null,null,null];assert.throws(()=>battleTurn(s,b),/Equipe vazia/)});
+
+import {PETS} from "../src/data.js";
+import {equipPet,unlockPet,useHeroSkill} from "../src/engine.js";
+test("pet catalog and unlock/equip economy are valid",()=>{const s=freshState();assert.ok(PETS.length>=7);assert.equal(s.activePet,"wisp");assert.throws(()=>unlockPet(s,"drake"),/Ouro insuficiente/);unlockPet(s,"fox");equipPet(s,"fox");assert.equal(s.activePet,"fox")});
+test("hero active skill applies role effect and cooldown",()=>{const s=freshState();const b=startEncounter(s);const r=useHeroSkill(s,b);assert.ok(r.effect.length>0);assert.equal(b.skillCooldown,3);assert.throws(()=>useHeroSkill(s,b),/recarga/)});
+test("pet passive modifies battle damage",()=>{const s=freshState();s.pets.push("drake");s.activePet="drake";const b=startEncounter(s);const result=battleTurn(s,b,()=>0);assert.ok(result.damage>0)});

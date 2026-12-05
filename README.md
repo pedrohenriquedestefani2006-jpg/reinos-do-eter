@@ -34,6 +34,7 @@ O backend Supabase está provisionado na região de São Paulo. A página **Onli
 - Cadastro e login por e-mail/senha.
 - Presença global em tempo real.
 - Criação de salas de até quatro jogadores e entrada por código.
+- Incursão cooperativa sincronizada em tempo real: chefe, vida da equipe, rodadas e ações validadas no banco.
 - Envio manual do progresso para a nuvem e recuperação em outro aparelho.
 
 O progresso enviado é associado ao ID da conta. A tabela de saves possui RLS e políticas de propriedade por `auth.uid()`. O navegador recebe apenas a chave pública publishable; nunca coloque `service_role` ou chave secreta no código do site.
@@ -51,7 +52,7 @@ A configuração pública do cliente está em `src/online-config.js`. As migraç
 
 ### Limites atuais do multiplayer
 
-Contas, presença, salas e saves na nuvem já têm implementação. O combate ainda é executado localmente: o Desafio Mundial registra apenas o recorde pessoal no save; ainda não há ranking global, servidor autoritativo de batalha, partidas cooperativas sincronizadas, PvP, chat ou matchmaking. Não considere uma sala criada como uma partida multiplayer funcional.
+Contas, presença, salas, saves na nuvem e uma incursão cooperativa básica já têm implementação. A incursão usa estado autoritativo no banco: o servidor limita a uma ação por jogador por rodada, calcula o dano permitido e resolve a rodada quando todos os integrantes agem. Ela exige pelo menos dois membros e só o anfitrião pode iniciá-la. A campanha, masmorra e o Chefe Mundial continuam com combate local; a incursão ainda não distribui recompensas, não altera progressão e não possui ranking global. PvP, chat e matchmaking também ainda não existem. Não considere uma sala criada como uma partida multiplayer funcional.
 
 ## Segurança e dados
 

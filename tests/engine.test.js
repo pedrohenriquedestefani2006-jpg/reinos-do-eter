@@ -127,6 +127,6 @@ test("tower selects the next enemy on every wave instead of repeating the first"
  s.wave=ENEMIES.length;assert.equal(startEncounter(s,"tower").enemy.name,ENEMIES.at(-1).name)
 });
 test("story rewards scale with chapter progress",()=>{
- const s=freshState();const first=startEncounter(s,"story");first.enemy.hp=0;first.done=true;claimVictory(s,first);const firstGold=s.gold;
- s.gold=0;s.stage=8;const later=startEncounter(s,"story");later.enemy.hp=0;later.done=true;claimVictory(s,later);assert.ok(s.gold>firstGold)
+ const s=freshState();const initialGold=s.gold,first=startEncounter(s,"story");first.enemy.hp=0;first.done=true;claimVictory(s,first);const firstReward=s.gold-initialGold;
+ s.gold=0;s.stage=8;const later=startEncounter(s,"story");later.enemy.hp=0;later.done=true;claimVictory(s,later);assert.ok(s.gold>firstReward)
 });

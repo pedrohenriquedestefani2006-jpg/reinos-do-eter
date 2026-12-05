@@ -18,7 +18,7 @@ Requer Node.js 20+. Execute `npm test` para validar os sistemas e `npm run check
 ## Em desenvolvimento / limitações conhecidas
 - Habilidades ativas de heróis com efeitos de cura, proteção, enfraquecimento, drenagem e foco; cada uso consome um turno e permite contra-ataque inimigo.
 - Sete mascotes com passivas de combate, desbloqueio e equipamento.
-- Torre com escala por onda e recompensas progressivas; progressão de chefes, equipamentos, brasões, ascensão, sinergias e balanceamento ainda precisam de expansão.
+- Torre com escala por onda e recompensas progressivas; equipamentos forjáveis, três espaços por herói e sinergias de equipe por função implementados na v0.5.0. Ascensão, brasões e balanceamento avançado ainda precisam de expansão.
 - O protótipo ainda não possui backend, contas ou multiplayer.
 - Deploy GitHub Pages configurado para publicar automaticamente cada atualização integrada em `main`, além de permitir execução manual pelo GitHub Actions. O proprietário já habilitou a origem GitHub Actions nas configurações do repositório; a publicação precisa ser confirmada no primeiro workflow.
 

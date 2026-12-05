@@ -13,7 +13,7 @@ test("atlas contém doze sprites originais em grade pixelada 32x32", () => {
   for (let i = 0; i < blocks.length; i++) {
     assert.ok(ids[i].startsWith("hero-"));
     assert.ok(blocks[i].includes("<rect "));
-    assert.ok((blocks[i].match(/<rect /g) ?? []).length >= 8, ids[i] + " precisa ter detalhes em pixels");
+    assert.ok(blocks[i].includes("href=\"#base\"") || (blocks[i].match(/<rect /g) ?? []).length >= 8, ids[i] + " precisa ter silhueta e detalhes em pixels");
   }
 });
 

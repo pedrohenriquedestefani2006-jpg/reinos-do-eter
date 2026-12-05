@@ -167,7 +167,7 @@ test("boss victories record unique unlocks and reject unknown boss identifiers",
 });
 test("save normalization preserves only unique known boss clears",()=>{
  const s=normalizeState({bossClears:["elder-dragon","bad","elder-dragon","orynth"]});
- assert.equal(s.schemaVersion,6);assert.deepEqual(s.bossClears,["elder-dragon","orynth"])
+ assert.equal(s.schemaVersion,7);assert.deepEqual(s.bossClears,["elder-dragon","orynth"])
 });
 
 import {dungeonStatus,DUNGEON_DAILY_ENTRIES} from "../src/engine.js";

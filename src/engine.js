@@ -40,9 +40,9 @@ export function startEncounter(s,kind="story",bossId="elder-dragon",dayKey=local
 }
 function enemyTurn(s,b,rng=Math.random){
  if(b.enemy.hp<=0){b.done=true;return 0}
- const pet=PETS.find(p=>p.id===s.activePet),synergy=teamSynergy(s),passive=teamPassives(s);
+ const petBonus=petBonuses(s),synergy=teamSynergy(s),passive=teamPassives(s);
  const attackPower=b.enemy.atk*(b.weaken>0?1-(b.petWeaken??.25):1);
- const incoming=Math.max(1,Math.round(attackPower*(.75+rng()*.5)*(1-(pet?.damageReduction??0))*(1-synergy.damageReduction)*(1-passive.damageReduction)*(1-(b.guard??0))*(1-(b.petGuard??0))));
+ const incoming=Math.max(1,Math.round(attackPower*(.75+rng()*.5)*(1-(petBonus.damageReduction))*(1-synergy.damageReduction)*(1-passive.damageReduction)*(1-(b.guard??0))*(1-(b.petGuard??0))));
  b.guard=0;b.petGuard=0;b.weaken=0;b.petWeaken=.25;b.teamHp=Math.max(0,b.teamHp-incoming);
  if(b.teamHp===0)b.done=true;
  return incoming;
@@ -53,7 +53,7 @@ export function battleTurn(s,b,rng=Math.random){
  if(b.done)throw new Error("Batalha encerrada");
  const power=teamPower(s);if(power<=0)throw new Error("Equipe vazia: equipe ao menos um herói");
  const pet=PETS.find(p=>p.id===s.activePet),synergy=teamSynergy(s),passive=teamPassives(s);
- const damage=Math.max(1,Math.round((power*.18+rng()*power*.07)*(1+(pet?.damageBonus??0)+synergy.damageBonus+passive.damageBonus)*(1+(b.damageBoost??0))));
+ const damage=Math.max(1,Math.round((power*.18+rng()*power*.07)*(1+(petBonus.damageBonus)+synergy.damageBonus+passive.damageBonus)*(1+(b.damageBoost??0))));
  b.damageBoost=0;b.enemy.hp=Math.max(0,b.enemy.hp-damage);advanceTurn(b);
  const incoming=b.enemy.hp>0?enemyTurn(s,b,rng):0;
  const regenerated=restorePassive(s,b);
@@ -69,14 +69,21 @@ export function claimVictory(s,b){
  const progressionBonus=b.kind==="tower"?1+Math.min(5,s.wave*.05):b.kind==="boss"?(bossReward?.goldMultiplier??2):b.kind==="story"?1+Math.max(0,s.stage-1)*.08:b.kind==="dungeon"?1+(b.floor??1)*.12:1;
  const multiplier=progressionBonus*(1+teamPassives(s).rewardBonus);
  s.gold+=Math.round((dungeonFloor?.gold??(100+Math.round(teamPower(s)*.1)))*multiplier);
- s.gems+=b.kind==="boss"?(bossReward?.gems??75):b.kind==="dungeon"?(dungeonFloor?.gems??15):30;s.xp+=b.kind==="boss"?100:b.kind==="dungeon"?35+(b.floor??1)*10:50;s.clears++;
+ s.gems+=b.kind==="boss"?(bossReward?.gems??75):b.kind==="dungeon"?(dungeonFloor?.gems??15):30;s.xp+=b.kind==="boss"?100:b.kind==="dungeon"?35+(b.floor??1)*10:50;if(b.kind==="dungeon")s.petEssence=(s.petEssence??0)+1+(b.floor??1);s.clears++;
  if(b.kind==="story")s.stage=Math.min(ENEMIES.length+1,s.stage+1);
  if(b.kind==="tower")s.wave++;
  if(b.kind==="dungeon")s.dungeon.floor=Math.min(DUNGEON_FLOORS.length+1,(s.dungeon.floor??1)+1);
  if(b.kind==="boss"){s.bossWins++;if(b.bossId&&!s.bossClears.includes(b.bossId))s.bossClears.push(b.bossId);s.essence=(s.essence??0)+(bossReward?.essence??5);}
  while(s.xp>=s.level*100){s.xp-=s.level*100;s.level++;s.gems+=75}
 }
-export function unlockPet(s,id){const pet=PETS.find(p=>p.id===id);if(!pet)throw new Error("Mascote não encontrado");if(s.pets.includes(id))throw new Error("Você já possui este mascote");const cost=pet.rarity==="Comum"?150:pet.rarity==="Incomum"?300:pet.rarity==="Raro"?600:pet.rarity==="Épico"?1200:pet.rarity==="Lendário"?2500:pet.rarity==="Mítico"?5000:10000;if(s.gold<cost)throw new Error("Ouro insuficiente");s.gold-=cost;s.pets.push(id);return cost}
+
+export function petGrowthMultiplier(s,id=s.activePet){const p=s.petProgress?.[id]??{level:1,stars:0};return 1+Math.max(0,p.level-1)*.025+p.stars*.1}
+export function petBonuses(s){const pet=PETS.find(p=>p.id===s.activePet);if(!pet||!s.pets.includes(pet.id))return {damageBonus:0,damageReduction:0};const scale=petGrowthMultiplier(s,pet.id);return {damageBonus:(pet.damageBonus??0)*scale,damageReduction:(pet.damageReduction??0)*scale}}
+export function petLevelCost(s,id=s.activePet){const p=s.petProgress?.[id];if(!p||!s.pets.includes(id))throw new Error("Mascote não desbloqueado");if(p.level>=20)throw new Error("Mascote já está no nível máximo");return 100*p.level}
+export function upgradePet(s,id=s.activePet){const p=s.petProgress?.[id];const cost=petLevelCost(s,id);if(s.gold<cost)throw new Error("Ouro insuficiente: necessário "+cost);s.gold-=cost;p.level++;return {level:p.level,cost}}
+export function petEvolutionCost(s,id=s.activePet){const p=s.petProgress?.[id];if(!p||!s.pets.includes(id))throw new Error("Mascote não desbloqueado");if(p.level<20)throw new Error("O mascote precisa estar no nível 20 para evoluir");if(p.stars>=5)throw new Error("Mascote já está na evolução máxima");return {gold:500*(p.stars+1),essence:5*(p.stars+1)}}
+export function evolvePet(s,id=s.activePet){const p=s.petProgress?.[id],cost=petEvolutionCost(s,id);if(s.gold<cost.gold)throw new Error("Ouro insuficiente: necessário "+cost.gold);if((s.petEssence??0)<cost.essence)throw new Error("Essência de mascote insuficiente: necessário "+cost.essence);s.gold-=cost.gold;s.petEssence-=cost.essence;p.stars++;return {stars:p.stars,...cost}}
+export function unlockPet(s,id){const pet=PETS.find(p=>p.id===id);if(!pet)throw new Error("Mascote não encontrado");if(s.pets.includes(id))throw new Error("Você já possui este mascote");const cost=pet.rarity==="Comum"?150:pet.rarity==="Incomum"?300:pet.rarity==="Raro"?600:pet.rarity==="Épico"?1200:pet.rarity==="Lendário"?2500:pet.rarity==="Mítico"?5000:10000;if(s.gold<cost)throw new Error("Ouro insuficiente");s.gold-=cost;s.pets.push(id);s.petProgress??={};s.petProgress[id]={level:1,stars:0};return cost}
 export function equipPet(s,id){if(!s.pets.includes(id)||!PETS.some(p=>p.id===id))throw new Error("Mascote não desbloqueado");s.activePet=id;return id}
 export function useHeroSkill(s,b,rng=Math.random){
  if(b.done)throw new Error("Batalha encerrada");
@@ -189,7 +196,7 @@ export function usePetSkill(s,b,rng=Math.random){
  if((b.petSkillCooldown??0)>0)throw new Error("Habilidade do mascote em recarga: "+b.petSkillCooldown+" turno(s)");
  const pet=PETS.find(item=>item.id===s.activePet);
  if(!pet||!s.pets.includes(pet.id))throw new Error("Equipe um mascote desbloqueado");
- const power=teamPower(s);if(power<=0)throw new Error("Equipe vazia: equipe ao menos um herói");
+ const growth=petGrowthMultiplier(s,pet.id),skillPower=skillPower*(pet.skillType==="heal"?growth: growth),power=teamPower(s);if(power<=0)throw new Error("Equipe vazia: equipe ao menos um herói");
  let damage=0,effect="";
  if(pet.skillType==="blast"||pet.skillType==="void"){
   damage=Math.max(1,Math.round(power*pet.skillPower));

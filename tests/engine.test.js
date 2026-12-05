@@ -18,6 +18,6 @@ test("battle prevents attacks after end and empty teams",()=>{const s=freshState
 
 import {PETS} from "../src/data.js";
 import {equipPet,unlockPet,useHeroSkill} from "../src/engine.js";
-test("pet catalog and unlock/equip economy are valid",()=>{const s=freshState();assert.ok(PETS.length>=7);assert.equal(s.activePet,"wisp");assert.throws(()=>unlockPet(s,"drake"),/Ouro insuficiente/);unlockPet(s,"fox");equipPet(s,"fox");assert.equal(s.activePet,"fox")});
+test("pet catalog and unlock/equip economy are valid",()=>{const s=freshState();assert.ok(PETS.length>=7);assert.equal(s.activePet,"wisp");assert.throws(()=>unlockPet(s,"drake"),/Ouro insuficiente/);s.gold=700;unlockPet(s,"fox");equipPet(s,"fox");assert.equal(s.activePet,"fox")});
 test("hero active skill applies role effect and cooldown",()=>{const s=freshState();const b=startEncounter(s);const r=useHeroSkill(s,b);assert.ok(r.effect.length>0);assert.equal(b.skillCooldown,3);assert.throws(()=>useHeroSkill(s,b),/recarga/)});
 test("pet passive modifies battle damage",()=>{const s=freshState();s.pets.push("drake");s.activePet="drake";const b=startEncounter(s);const result=battleTurn(s,b,()=>0);assert.ok(result.damage>0)});

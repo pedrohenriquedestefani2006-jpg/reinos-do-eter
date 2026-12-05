@@ -11,7 +11,7 @@ Requer Node.js 20+. Execute `npm test` para validar os sistemas e `npm run check
 - Garantia (*pity*): no máximo 50 invocações sem obter Mítico ou Secreto.
 - Duplicatas evoluem estrelas até cinco; excedentes concedem cristais.
 - Evolução por ouro, formação de equipe de quatro heróis e equipar melhores.
-- Combate por turnos, história, torre e chefe.
+- Combate por turnos com golpes críticos (8% de chance e 1,75× de dano), habilidades, história, torre e chefes.
 - Salvamento local versionado, com validação/normalização de dados antigos e exportação/importação JSON para transferir o progresso entre aparelhos.
 - Santuário de mascotes: sete companheiros com habilidades ativas e passivas, treinamento até nível 20 e evolução até cinco estrelas.
 - Masmorra diária de cinco andares, com recompensas e essência para evolução dos mascotes.

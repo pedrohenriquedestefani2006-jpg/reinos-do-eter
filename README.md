@@ -11,11 +11,15 @@ Requer Node.js 20+. Execute `npm test` para validar os sistemas e `npm run check
 - Garantia (*pity*): no máximo 50 invocações sem obter Mítico ou Secreto.
 - Duplicatas evoluem estrelas até cinco; excedentes concedem cristais.
 - Evolução por ouro, formação de equipe de quatro heróis e equipar melhores.
-- Combate por turnos com golpes críticos (8% de chance e 1,75× de dano), habilidades, história, torre e chefes.
+- Combate por turnos com golpes críticos (8% de chance e 1,75× de dano), habilidades, ataques devastadores telegrafados a cada três turnos e chefes com fase de fúria abaixo de 50% de vida.
 - Salvamento local versionado, com validação/normalização de dados antigos e exportação/importação JSON para transferir o progresso entre aparelhos.
 - Santuário de mascotes: sete companheiros com habilidades ativas e passivas, treinamento até nível 20 e evolução até cinco estrelas.
 - Masmorra diária de cinco andares, com recompensas e essência para evolução dos mascotes.
 - CI no GitHub com verificação de sintaxe e testes automatizados.
+
+## Combate estratégico
+
+Os inimigos anunciam o golpe devastador antes de executá-lo: ele ocorre a cada três ações do jogador e causa 1,6× o dano normal. Chefes entram em fúria ao chegar a 50% de vida, aumentando em 25% o dano dos ataques. Use habilidades de guarda e enfraquecimento no momento certo para sobreviver.
 
 ## Transferir o progresso entre aparelhos
 1. No aparelho de origem, abra **Inventário** e toque em **Exportar Save**.

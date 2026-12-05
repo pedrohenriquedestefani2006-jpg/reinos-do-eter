@@ -69,7 +69,7 @@ export async function syncPlayerSave(saveData){
  if(!saveData||typeof saveData!=="object"||Array.isArray(saveData))throw new Error("Dados de progresso inválidos.");
  const payload=JSON.parse(JSON.stringify(saveData));
  const serialized=JSON.stringify(payload);
- if(serialized.length>240000)throw new Error("O progresso excede o limite seguro de armazenamento.");
+ if(new TextEncoder().encode(serialized).byteLength>240000)throw new Error("O progresso excede o limite seguro de armazenamento.");
  const updatedAt=new Date().toISOString();
  const {error}=await c.from("eter_player_saves").upsert({
   user_id:session.user.id,

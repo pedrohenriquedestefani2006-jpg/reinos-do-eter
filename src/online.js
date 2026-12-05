@@ -1,5 +1,5 @@
 import {SUPABASE_URL,SUPABASE_ANON_KEY} from "./online-config.js";
-let client=null,session=null,globalChannel=null,coopChannel=null;
+let client=null,session=null,globalChannel=null,coopChannel=null,coopRefreshTimer=null;
 let snapshot={configured:false,connected:false,user:null,players:[],rooms:[],room:null,coopBattle:null,error:""};
 const listeners=new Set();
 const emit=()=>listeners.forEach(fn=>{try{fn(getOnlineSnapshot())}catch{}});
@@ -14,7 +14,7 @@ async function getClient(){
   const {createClient}=await import("https://esm.sh/@supabase/supabase-js@2.49.1");
   client=createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
   const {data}=await client.auth.getSession();session=data.session;
-  client.auth.onAuthStateChange((_event,next)=>{session=next;snapshot.user=next?.user??null;if(!next){snapshot.connected=false;snapshot.players=[];snapshot.room=null;if(globalChannel){globalChannel.unsubscribe();globalChannel=null}if(coopChannel){coopChannel.unsubscribe();coopChannel=null}snapshot.coopBattle=null}emit()});
+  client.auth.onAuthStateChange((_event,next)=>{session=next;snapshot.user=next?.user??null;if(!next){snapshot.connected=false;snapshot.players=[];snapshot.room=null;if(globalChannel){globalChannel.unsubscribe();globalChannel=null}if(coopChannel){coopChannel.unsubscribe();coopChannel=null}if(coopRefreshTimer){clearInterval(coopRefreshTimer);coopRefreshTimer=null}snapshot.coopBattle=null}emit()});
  }
  return client;
 }
@@ -58,12 +58,14 @@ export async function restoreMyRoom(){
 }
 async function watchCoopBattle(roomId){
  if(coopChannel){await coopChannel.unsubscribe();coopChannel=null}
+ if(coopRefreshTimer){clearInterval(coopRefreshTimer);coopRefreshTimer=null}
  snapshot.coopBattle=null;
  if(!roomId||!client||!session?.user){emit();return null}
  await refreshCoopBattle(roomId);
  coopChannel=client.channel("eter-coop-battle-"+roomId)
   .on("postgres_changes",{event:"*",schema:"public",table:"eter_coop_battles",filter:"room_id=eq."+roomId},()=>{refreshCoopBattle(roomId).catch(setError)})
   .subscribe(status=>{if(status==="CHANNEL_ERROR"||status==="TIMED_OUT")setError("A conexão em tempo real da raid foi interrompida.")});
+ if(snapshot.coopBattle?.status==="active")coopRefreshTimer=setInterval(()=>refreshCoopBattle(roomId).catch(setError),15000);
  return snapshot.coopBattle;
 }
 export async function refreshCoopBattle(roomId=snapshot.room?.room_id??snapshot.room?.id){
@@ -71,7 +73,9 @@ export async function refreshCoopBattle(roomId=snapshot.room?.room_id??snapshot.
  const c=await getClient();
  const {data,error}=await c.rpc("eter_get_coop_battle",{p_room_id:roomId});
  if(error)throw error;
- snapshot.coopBattle=data??null;emit();return snapshot.coopBattle;
+ snapshot.coopBattle=data??null;
+ if(snapshot.coopBattle?.status!=="active"&&coopRefreshTimer){clearInterval(coopRefreshTimer);coopRefreshTimer=null}
+ emit();return snapshot.coopBattle;
 }
 export async function startCoopBattle(roomId=snapshot.room?.room_id??snapshot.room?.id){
  if(!roomId)throw new Error("Entre em uma sala antes de iniciar a raid.");
@@ -100,7 +104,7 @@ export async function joinRoom(code,displayName){
 }
 export async function leaveRoom(){
  if(!snapshot.room)return;const c=await getClient();const {error}=await c.rpc("eter_leave_room",{p_room_id:snapshot.room.room_id??snapshot.room.id});if(error)throw error;
- snapshot.room=null;if(coopChannel){await coopChannel.unsubscribe();coopChannel=null}snapshot.coopBattle=null;if(globalChannel)await globalChannel.track({user_id:session.user.id,display_name:cleanName(session.user.user_metadata?.display_name??session.user.email?.split("@")[0]),room_id:null,online_at:new Date().toISOString()});
+ snapshot.room=null;if(coopChannel){await coopChannel.unsubscribe();coopChannel=null}if(coopRefreshTimer){clearInterval(coopRefreshTimer);coopRefreshTimer=null}snapshot.coopBattle=null;if(globalChannel)await globalChannel.track({user_id:session.user.id,display_name:cleanName(session.user.user_metadata?.display_name??session.user.email?.split("@")[0]),room_id:null,online_at:new Date().toISOString()});
  await refreshRooms();emit();
 }
 

@@ -329,7 +329,7 @@ test("Storm freezes a normal enemy for exactly one retaliation and bosses resist
  const s=freshState();s.owned.push({id:"storm",level:1,stars:0});s.team=["storm",null,null,null];
  const normal=startEncounter(s);normal.enemy.hp=normal.enemy.maxHp=100000;normal.enemy.atk=10;
  const frozen=useHeroSkill(s,normal,()=>0);
- assert.match(frozen.effect,/Congelamento/);assert.equal(normal.enemyEffects[0].type,"freeze");
+ assert.match(frozen.effect,/Congelamento/);assert.equal(normal.enemyEffects.length,0);
  assert.equal(frozen.incoming,0);assert.equal(normal.lastEnemyAction.frozen,true);
  const bossState=freshState();bossState.owned.push({id:"storm",level:1,stars:0});bossState.team=["storm",null,null,null];
  const boss=startEncounter(bossState,"boss");boss.enemy.hp=boss.enemy.maxHp=100000;boss.enemy.atk=10;
@@ -351,7 +351,7 @@ test("Crimson bleed deals capped percentage damage, expires, and is weaker on bo
 });
 test("enemy bleed can defeat an enemy before the next action without causing extra retaliation",()=>{
  const s=freshState();s.owned.push({id:"crimson",level:1,stars:0});s.team=["crimson",null,null,null];
- const b=startEncounter(s);b.enemy.hp=b.enemy.maxHp=100;b.enemy.atk=1;
+ const b=startEncounter(s);b.enemy.hp=b.enemy.maxHp=10000;b.enemy.atk=1;
  useHeroSkill(s,b,()=>0);b.enemy.hp=2;b.enemyEffects=[{type:"bleed",damage:4,turns:1}];
  const result=battleTurn(s,b,()=>0);assert.equal(result.enemyStatusVictory,true);assert.equal(b.enemy.hp,0);assert.equal(b.done,true);assert.equal(result.incoming,0);
 });

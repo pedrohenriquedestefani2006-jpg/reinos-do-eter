@@ -24,6 +24,7 @@ function enemyTurn(s,b,rng=Math.random){
  return incoming;
 }
 function advanceTurn(b){b.turn++;b.skillCooldown=Math.max(0,(b.skillCooldown??0)-1);b.petSkillCooldown=Math.max(0,(b.petSkillCooldown??0)-1)}
+function restorePassive(s,b){const amount=b.teamHp>0?Math.min(teamPassives(s).regeneration,100-b.teamHp):0;b.teamHp+=amount;return amount;}
 export function battleTurn(s,b,rng=Math.random){
  if(b.done)throw new Error("Batalha encerrada");
  const power=teamPower(s);if(power<=0)throw new Error("Equipe vazia: equipe ao menos um herói");
@@ -31,7 +32,7 @@ export function battleTurn(s,b,rng=Math.random){
  const damage=Math.max(1,Math.round((power*.18+rng()*power*.07)*(1+(pet?.damageBonus??0)+synergy.damageBonus+passive.damageBonus)*(1+(b.damageBoost??0))));
  b.damageBoost=0;b.enemy.hp=Math.max(0,b.enemy.hp-damage);advanceTurn(b);
  const incoming=b.enemy.hp>0?enemyTurn(s,b,rng):0;
- const regenerated=b.teamHp>0?Math.min(passive.regeneration,100-b.teamHp):0;b.teamHp+=regenerated;
+ const regenerated=restorePassive(s,b);
  if(b.enemy.hp===0)b.done=true;
  return {won:b.enemy.hp===0?true:b.teamHp===0?false:null,damage,incoming,regenerated};
 }
@@ -65,8 +66,9 @@ export function useHeroSkill(s,b,rng=Math.random){
  else {damage=Math.max(1,Math.round((hero.atk+heroPower(owned,s)*.25)*.72));b.enemy.hp=Math.max(0,b.enemy.hp-damage);effect=damage+" de dano"}
  advanceTurn(b);b.skillCooldown=3;
  const incoming=b.enemy.hp>0?enemyTurn(s,b,rng):0;
+ const regenerated=restorePassive(s,b);
  if(b.enemy.hp===0)b.done=true;
- return {hero,effect,damage,incoming,won:b.enemy.hp===0,lost:b.teamHp===0};
+ return {hero,effect,damage,incoming,regenerated,won:b.enemy.hp===0,lost:b.teamHp===0};
 }
 
 export function teamPassives(s){
@@ -158,6 +160,7 @@ export function usePetSkill(s,b,rng=Math.random){
  }else throw new Error("Habilidade do mascote inválida");
  advanceTurn(b);b.petSkillCooldown=4;
  const incoming=b.enemy.hp>0?enemyTurn(s,b,rng):0;
+ const regenerated=restorePassive(s,b);
  if(b.enemy.hp===0)b.done=true;
- return {pet,effect,damage,incoming,won:b.enemy.hp===0,lost:b.teamHp===0};
+ return {pet,effect,damage,incoming,regenerated,won:b.enemy.hp===0,lost:b.teamHp===0};
 }

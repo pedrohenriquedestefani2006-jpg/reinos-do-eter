@@ -33,7 +33,7 @@ test("tower scales from the wave and advances exactly once on victory",()=>{cons
 test("weaken effect reduces the next enemy strike and is consumed",()=>{const s=freshState();s.owned.push({id:"lion",level:1,stars:0});s.team=["lion",null,null,null];const b=startEncounter(s);b.enemy.hp=100000;const r=useHeroSkill(s,b,()=>0);assert.ok(r.incoming>0);assert.equal(b.weaken,0)});
 
 test("save normalization clamps invalid values and removes unknown or duplicate heroes",()=>{const s=normalizeState({gems:-4,gold:"broken",level:0,pity:500,owned:[{id:"golem",level:-8,stars:99},{id:"golem",level:3,stars:1},{id:"not-a-hero",level:1,stars:0}],team:["golem","golem","not-a-hero"],pets:["fox","bad-pet","fox"],activePet:"bad-pet"});assert.equal(s.gems,0);assert.equal(s.gold,500);assert.equal(s.level,1);assert.equal(s.pity,49);assert.equal(s.owned.length,1);assert.equal(s.owned[0].level,1);assert.equal(s.owned[0].stars,5);assert.deepEqual(s.team,["golem",null,null,null]);assert.deepEqual(s.pets,["fox"]);assert.equal(s.activePet,"fox")});
-test("save normalization preserves legacy saves and supplies new defaults",()=>{const s=normalizeState({gems:250,owned:[{id:"jade",level:2,stars:1}],team:["jade"]});assert.equal(s.gems,250);assert.equal(s.schemaVersion,8);assert.deepEqual(s.pets,["wisp"]);assert.equal(s.activePet,"wisp");assert.deepEqual(s.team,["jade",null,null,null])});
+test("save normalization preserves legacy saves and supplies new defaults",()=>{const s=normalizeState({gems:250,owned:[{id:"jade",level:2,stars:1}],team:["jade"]});assert.equal(s.gems,250);assert.equal(s.schemaVersion,9);assert.deepEqual(s.pets,["wisp"]);assert.equal(s.activePet,"wisp");assert.deepEqual(s.team,["jade",null,null,null])});
 test("save normalization safely handles non-object payloads",()=>{assert.equal(normalizeState(null).gems,500);assert.equal(normalizeState([]).team.length,4);assert.equal(normalizeState("invalid").owned.length,3)});
 
 test("equipment forging charges gold and blocks duplicate crafting",()=>{const s=freshState();const uid=forgeEquipment(s,"iron-sword");assert.equal(s.gold,320);assert.equal(s.equipment.length,1);assert.throws(()=>forgeEquipment(s,"iron-sword"),/já possui/);assert.ok(uid)});
@@ -85,7 +85,7 @@ test("equipment upgrade validates ownership, funds and max level without partial
 });
 test("equipment save migration clamps enhancement levels and keeps equipped references valid",()=>{
  const s=normalizeState({gold:1000,equipment:[{uid:"gear",itemId:"iron-sword",level:99},{uid:"bad",itemId:"unknown",level:7}],equipped:{golem:{weapon:"gear"}}});
- assert.equal(s.schemaVersion,8);assert.equal(s.equipment.length,1);assert.equal(s.equipment[0].level,20);assert.equal(s.equipped.golem.weapon,"gear")
+ assert.equal(s.schemaVersion,9);assert.equal(s.equipment.length,1);assert.equal(s.equipment[0].level,20);assert.equal(s.equipped.golem.weapon,"gear")
 });
 
 test("all heroes receive a rarity-scaled passive with valid description",()=>{
@@ -169,7 +169,7 @@ test("boss victories record unique unlocks and reject unknown boss identifiers",
 });
 test("save normalization preserves only unique known boss clears",()=>{
  const s=normalizeState({bossClears:["elder-dragon","bad","elder-dragon","orynth"]});
- assert.equal(s.schemaVersion,8);assert.deepEqual(s.bossClears,["elder-dragon","orynth"])
+ assert.equal(s.schemaVersion,9);assert.deepEqual(s.bossClears,["elder-dragon","orynth"])
 });
 
 import {dungeonStatus,DUNGEON_DAILY_ENTRIES} from "../src/engine.js";
@@ -192,7 +192,7 @@ test("dungeon rewards advance one floor and cannot be claimed twice",()=>{
 });
 test("dungeon save migration sanitizes daily counters and floor bounds",()=>{
  const s=normalizeState({dungeon:{day:"2026-12-05",entries:99,floor:99}});
- assert.equal(s.schemaVersion,8);assert.equal(s.dungeon.entries,3);assert.equal(s.dungeon.floor,6);
+ assert.equal(s.schemaVersion,9);assert.equal(s.dungeon.entries,3);assert.equal(s.dungeon.floor,6);
 });
 
 
@@ -230,7 +230,7 @@ test("pet essence is awarded only for successful dungeon clears",()=>{
 });
 test("pet progress normalization removes unknown entries and clamps level and stars",()=>{
  const s=normalizeState({petEssence:-3,pets:["wisp","fox"],petProgress:{wisp:{level:99,stars:99},fox:{level:-2,stars:-1},unknown:{level:8,stars:3}}});
- assert.equal(s.schemaVersion,8);assert.equal(s.petEssence,0);assert.deepEqual(s.petProgress,{wisp:{level:20,stars:5},fox:{level:1,stars:0}});
+ assert.equal(s.schemaVersion,9);assert.equal(s.petEssence,0);assert.deepEqual(s.petProgress,{wisp:{level:20,stars:5},fox:{level:1,stars:0}});
 });
 
 test("pet skill scaling respects combat caps at maximum level and evolution",()=>{
@@ -354,4 +354,47 @@ test("enemy bleed can defeat an enemy before the next action without causing ext
  const b=startEncounter(s);b.enemy.hp=b.enemy.maxHp=10000;b.enemy.atk=1;
  useHeroSkill(s,b,()=>0);b.enemy.hp=2;b.enemyEffects=[{type:"bleed",damage:4,turns:1}];
  const result=battleTurn(s,b,()=>0);assert.equal(result.enemyStatusVictory,true);assert.equal(b.enemy.hp,0);assert.equal(b.done,true);assert.equal(result.incoming,0);
+});
+
+
+test("World Boss records three daily attempts, damage score and one-time rewards",()=>{
+ const s=freshState(),day="2026-12-05",gold=s.gold,gems=s.gems;
+ let b=startEncounter(s,"worldBoss",undefined,day);
+ assert.equal(b.kind,"worldBoss");assert.ok(b.enemy.maxHp>=1800);
+ assert.equal(E.worldBossStatus(s,day).remaining,2);
+ b.enemy.hp-=200;
+ const reward=E.claimWorldBossAttempt(s,b);
+ assert.equal(reward.damage,200);assert.equal(s.worldBoss.bestDamage,200);assert.equal(s.worldBoss.totalDamage,200);
+ assert.equal(s.gold,gold+reward.gold);assert.equal(s.gems,gems+reward.gems);
+ assert.throws(()=>E.claimWorldBossAttempt(s,b),/já foi resgatada/);
+ b=startEncounter(s,"worldBoss",undefined,day);E.claimWorldBossAttempt(s,b);
+ b=startEncounter(s,"worldBoss",undefined,day);E.claimWorldBossAttempt(s,b);
+ assert.equal(E.worldBossStatus(s,day).remaining,0);
+ assert.throws(()=>startEncounter(s,"worldBoss",undefined,day),/tentativas/);
+ assert.equal(E.worldBossStatus(s,"2026-12-06").remaining,E.WORLD_BOSS_DAILY_ATTEMPTS);
+});
+
+test("World Boss victory grants top-tier rewards and increments daily defeats",()=>{
+ const s=freshState(),day="2026-12-05";
+ const b=startEncounter(s,"worldBoss",undefined,day);b.enemy.hp=0;b.done=true;
+ const reward=E.claimWorldBossAttempt(s,b);
+ assert.equal(reward.ratio,1);assert.equal(reward.essence,2);assert.equal(reward.petEssence,1);
+ assert.equal(s.worldBoss.defeats,1);assert.equal(s.worldBoss.bestDamage,b.enemy.maxHp);
+});
+
+test("World Boss enters rage and applies corruption on its telegraphed strike",()=>{
+ const s=freshState(),day="2026-12-05";
+ const b=startEncounter(s,"worldBoss",undefined,day);b.enemy.hp=b.enemy.maxHp*.49;b.enemy.atk=10;
+ battleTurn(s,b,()=>0);battleTurn(s,b,()=>0);const result=battleTurn(s,b,()=>0);
+ assert.equal(result.enraged,true);assert.equal(result.specialAttack,true);
+ assert.equal(result.appliedStatus.type,"corruption");assert.equal(b.teamEffects[0].turns,3);
+});
+
+test("World Boss rejects freeze control and daily score normalization clamps invalid data",()=>{
+ const s=freshState();s.owned.push({id:"storm",level:1,stars:0});s.team=["storm",null,null,null];
+ const b=startEncounter(s,"worldBoss",undefined,"2026-12-05");b.enemy.hp=b.enemy.maxHp=100000;b.enemy.atk=10;
+ const result=E.useHeroSkill(s,b,()=>0);
+ assert.ok(result.incoming>0);assert.equal(result.controlResisted,true);assert.equal(b.enemyEffects.length,0);
+ const normalized=normalizeState({worldBoss:{day:"invalid",attempts:99,bestDamage:-5,totalDamage:20,defeats:3}});
+ assert.equal(normalized.schemaVersion,9);assert.deepEqual(normalized.worldBoss,{day:"",attempts:3,bestDamage:0,totalDamage:20,defeats:3});
 });

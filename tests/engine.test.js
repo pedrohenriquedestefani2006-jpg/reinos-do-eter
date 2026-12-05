@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {freshState,heroPower,teamPower} from "../src/state.js";
+import {freshState,heroPower,teamPower,normalizeState} from "../src/state.js";
 import {HEROES,ENEMIES} from "../src/data.js";
 import {weightedRarity,summon,summonOne,summonWithTickets,upgradeHero,equipHero,equipBest,startEncounter,battleTurn,claimVictory} from "../src/engine.js";
 test("catalog contains one hundred unique heroes across seven rarities",()=>{assert.equal(HEROES.length,100);assert.equal(new Set(HEROES.map(h=>h.id)).size,100);assert.deepEqual(new Set(HEROES.map(h=>h.rarity)),new Set(["Comum","Incomum","Raro","Épico","Lendário","Mítico","Secreto"]))});
@@ -29,3 +29,7 @@ test("guard skill reduces the same-turn retaliation",()=>{const s=freshState();s
 test("victory rewards can only be claimed once",()=>{const s=freshState();const b=startEncounter(s);b.enemy.hp=1;assert.equal(battleTurn(s,b,()=>0).won,true);claimVictory(s,b);const gold=s.gold;assert.throws(()=>claimVictory(s,b),/já foi resgatada/);assert.equal(s.gold,gold)});
 test("tower scales from the wave and advances exactly once on victory",()=>{const s=freshState();s.wave=5;const b=startEncounter(s,"tower");assert.ok(b.enemy.hp>ENEMIES[0].hp);b.enemy.hp=0;b.done=true;claimVictory(s,b);assert.equal(s.wave,6);assert.throws(()=>claimVictory(s,b),/já foi resgatada/)});
 test("weaken effect reduces the next enemy strike and is consumed",()=>{const s=freshState();s.owned.push({id:"lion",level:1,stars:0});s.team=["lion",null,null,null];const b=startEncounter(s);b.enemy.hp=100000;const r=useHeroSkill(s,b,()=>0);assert.ok(r.incoming>0);assert.equal(b.weaken,0)});
+
+test("save normalization clamps invalid values and removes unknown or duplicate heroes",()=>{const s=normalizeState({gems:-4,gold:"broken",level:0,pity:500,owned:[{id:"golem",level:-8,stars:99},{id:"golem",level:3,stars:1},{id:"not-a-hero",level:1,stars:0}],team:["golem","golem","not-a-hero"],pets:["fox","bad-pet","fox"],activePet:"bad-pet"});assert.equal(s.gems,0);assert.equal(s.gold,500);assert.equal(s.level,1);assert.equal(s.pity,49);assert.equal(s.owned.length,1);assert.equal(s.owned[0].level,1);assert.equal(s.owned[0].stars,5);assert.deepEqual(s.team,["golem",null,null,null]);assert.deepEqual(s.pets,["fox"]);assert.equal(s.activePet,"fox")});
+test("save normalization preserves legacy saves and supplies new defaults",()=>{const s=normalizeState({gems:250,owned:[{id:"jade",level:2,stars:1}],team:["jade"]});assert.equal(s.gems,250);assert.equal(s.schemaVersion,2);assert.deepEqual(s.pets,["wisp"]);assert.equal(s.activePet,"wisp");assert.deepEqual(s.team,["jade",null,null,null])});
+test("save normalization safely handles non-object payloads",()=>{assert.equal(normalizeState(null).gems,500);assert.equal(normalizeState([]).team.length,4);assert.equal(normalizeState("invalid").owned.length,3)});

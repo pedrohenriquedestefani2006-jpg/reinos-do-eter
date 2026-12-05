@@ -12,7 +12,7 @@ Requer Node.js 20+. Execute `npm test` para validar os sistemas e `npm run check
 - Duplicatas evoluem estrelas até cinco; excedentes concedem cristais.
 - Evolução por ouro, formação de equipe de quatro heróis e equipar melhores.
 - Combate por turnos, história, torre e chefe.
-- Salvamento local com normalização de dados e exportação JSON.
+- Salvamento local versionado, com validação/normalização de dados antigos e exportação JSON.
 - CI no GitHub com verificação de sintaxe e testes automatizados.
 
 ## Em desenvolvimento / limitações conhecidas
@@ -20,7 +20,7 @@ Requer Node.js 20+. Execute `npm test` para validar os sistemas e `npm run check
 - Sete mascotes com passivas de combate, desbloqueio e equipamento.
 - Torre com escala por onda e recompensas progressivas; progressão de chefes, equipamentos, brasões, ascensão, sinergias e balanceamento ainda precisam de expansão.
 - O protótipo ainda não possui backend, contas ou multiplayer.
-- Deploy GitHub Pages preparado, mas o repositório ainda precisa ser habilitado pelo proprietário em Settings → Pages → Build and deployment → Source: GitHub Actions. Depois, executar manualmente o workflow “Deploy to GitHub Pages” em Actions. O primeiro deploy automático falhou porque a integração não tem permissão para ativar Pages por API.
+- Deploy GitHub Pages configurado para publicar automaticamente cada atualização integrada em `main`, além de permitir execução manual pelo GitHub Actions. O proprietário já habilitou a origem GitHub Actions nas configurações do repositório; a publicação precisa ser confirmada no primeiro workflow.
 
 ## Estrutura
 `src/data.js` catálogo; `src/state.js` persistência e cálculos; `src/engine.js` regras do jogo; `src/main.js` interface; `tests/` testes unitários.

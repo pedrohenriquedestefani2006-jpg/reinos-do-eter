@@ -42,3 +42,18 @@ test("cooperative raid API exposes server-backed start, refresh and action calls
  assert.equal(typeof refreshCoopBattle,"function");
  assert.equal(typeof submitCoopAction,"function");
 });
+
+test("cooperative raid migration snapshots the party and resolves inactive turns",async()=>{
+ const {readFile}=await import("node:fs/promises");
+ const sql=await readFile(new URL("../supabase/migrations/20261205225100_snapshot_coop_participants_and_resolve_idle_rounds.sql",import.meta.url),"utf8");
+ assert.match(sql,/create table public\.eter_coop_participants/i);
+ assert.match(sql,/interval '60 seconds'/i);
+ assert.match(sql,/values\(b\.id,b\.round_number,p\.user_id,'guard',0\)/i);
+ assert.match(sql,/primary key \(battle_id,user_id\)/i);
+});
+test("cooperative raid polling is cleaned up when the raid ends or room is left",async()=>{
+ const {readFile}=await import("node:fs/promises");
+ const source=await readFile(new URL("../src/online.js",import.meta.url),"utf8");
+ assert.match(source,/setInterval\(\(\)=>refreshCoopBattle\(roomId\)\.catch\(setError\),15000\)/);
+ assert.match(source,/clearInterval\(coopRefreshTimer\)/);
+});

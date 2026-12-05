@@ -15,7 +15,7 @@ export function normalizeState(raw){
  for(const key of ["level","stage"])s[key]=integer(s[key],base[key],1,1000000);
  s.pity=integer(s.pity,0,0,49);
  const dungeon=raw.dungeon&&typeof raw.dungeon==="object"?raw.dungeon:base.dungeon;
- s.dungeon={day:typeof dungeon.day==="string"&&/^\\d{4}-\\d{2}-\\d{2}$/.test(dungeon.day)?dungeon.day:"",entries:integer(dungeon.entries,0,0,3),floor:integer(dungeon.floor,1,1,6)};
+ s.dungeon={day:typeof dungeon.day==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(dungeon.day)?dungeon.day:"",entries:integer(dungeon.entries,0,0,3),floor:integer(dungeon.floor,1,1,6)};
  const bossIds=new Set(BOSSES.map(boss=>boss.id));s.bossClears=[...new Set((Array.isArray(s.bossClears)?s.bossClears:[]).filter(id=>bossIds.has(id)))];
  const validOwned=new Map();
  if(Array.isArray(s.owned))for(const hero of s.owned){

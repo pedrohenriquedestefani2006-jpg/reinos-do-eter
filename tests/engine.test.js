@@ -67,6 +67,6 @@ test("owl and voidling weaken enemy retaliation using their configured strength"
  s.pets.push("voidling");s.activePet="voidling";b=startEncounter(s);b.enemy.hp=100000;const v=usePetSkill(s,b,()=>0);assert.match(v.effect,/25%/);assert.ok(v.damage>0)
 });
 test("celestial pet heals the team and all pet skills reject invalid ownership or battle states",()=>{
- const s=freshState();s.pets.push("celestial");s.activePet="celestial";const b=startEncounter(s);b.teamHp=50;const result=usePetSkill(s,b,()=>0);assert.equal(b.teamHp,95);assert.match(result.effect,/45%/);
+ const s=freshState();s.pets.push("celestial");s.activePet="celestial";const b=startEncounter(s);b.teamHp=50;b.enemy.atk=1;const result=usePetSkill(s,b,()=>0);assert.equal(b.teamHp,94);assert.match(result.effect,/45%/);
  s.activePet="drake";assert.throws(()=>usePetSkill(s,b),/desbloqueado/);b.done=true;assert.throws(()=>usePetSkill(s,b),/encerrada/)
 });

@@ -169,3 +169,26 @@ test("save normalization preserves only unique known boss clears",()=>{
  const s=normalizeState({bossClears:["elder-dragon","bad","elder-dragon","orynth"]});
  assert.equal(s.schemaVersion,6);assert.deepEqual(s.bossClears,["elder-dragon","orynth"])
 });
+
+import {dungeonStatus,DUNGEON_DAILY_ENTRIES} from "../src/engine.js";
+test("dungeon has five sequential floors, daily entry limits and persistent progression",()=>{
+ const s=freshState();let status=dungeonStatus(s,"2026-12-05");assert.equal(status.remaining,DUNGEON_DAILY_ENTRIES);assert.equal(status.floor,1);
+ for(let floor=1;floor<=5;floor++){
+  const b=startEncounter(s,"dungeon");assert.equal(b.floor,floor);assert.equal(b.enemy.name,["Cripta dos Ecos","Galeria das Lâminas","Santuário Partido","Ninho do Devorador","Coração do Abismo"][floor-1]);
+  b.enemy.hp=0;b.done=true;claimVictory(s,b);assert.equal(s.dungeon.floor,floor+1);
+ }
+ assert.equal(dungeonStatus(s).completed,true);assert.throws(()=>startEncounter(s,"dungeon"),/concluída/);
+});
+test("dungeon daily entries reset by day and cannot be consumed when exhausted",()=>{
+ const s=freshState();for(let i=0;i<DUNGEON_DAILY_ENTRIES;i++)startEncounter(s,"dungeon");
+ assert.equal(dungeonStatus(s).remaining,0);assert.throws(()=>startEncounter(s,"dungeon"),/esgotadas/);
+ assert.equal(dungeonStatus(s,"2026-12-06").remaining,DUNGEON_DAILY_ENTRIES);
+});
+test("dungeon rewards advance one floor and cannot be claimed twice",()=>{
+ const s=freshState(),b=startEncounter(s,"dungeon"),gold=s.gold,gems=s.gems;b.enemy.hp=0;b.done=true;claimVictory(s,b);
+ assert.equal(s.dungeon.floor,2);assert.ok(s.gold>gold);assert.ok(s.gems>gems);assert.throws(()=>claimVictory(s,b),/já foi resgatada/);
+});
+test("dungeon save migration sanitizes daily counters and floor bounds",()=>{
+ const s=normalizeState({dungeon:{day:"2026-12-05",entries:99,floor:99}});
+ assert.equal(s.schemaVersion,7);assert.equal(s.dungeon.entries,3);assert.equal(s.dungeon.floor,6);
+});

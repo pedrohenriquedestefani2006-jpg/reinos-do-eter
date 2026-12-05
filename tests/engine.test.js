@@ -20,7 +20,7 @@ import {PETS} from "../src/data.js";
 import {equipPet,unlockPet,useHeroSkill,usePetSkill,forgeEquipment,equipEquipment,unequipEquipment,teamSynergy,teamPassives,ascendHero,upgradeEquipment,equipmentUpgradeCost} from "../src/engine.js";
 test("pet catalog and unlock/equip economy are valid",()=>{const s=freshState();assert.ok(PETS.length>=7);assert.equal(s.activePet,"wisp");assert.throws(()=>unlockPet(s,"drake"),/Ouro insuficiente/);s.gold=700;unlockPet(s,"fox");equipPet(s,"fox");assert.equal(s.activePet,"fox")});
 test("hero active skill applies role effect and cooldown",()=>{const s=freshState();const b=startEncounter(s);const r=useHeroSkill(s,b);assert.ok(r.effect.length>0);assert.equal(b.skillCooldown,3);assert.throws(()=>useHeroSkill(s,b),/recarga/)});
-test("pet passives apply the exact advertised damage and defense modifiers",()=>{const s=freshState();s.pets.push("drake");s.activePet="drake";const b=startEncounter(s);b.enemy.hp=b.enemy.maxHp=10000;b.enemy.atk=1000;const result=battleTurn(s,b,()=>0);assert.equal(result.damage,Math.round(teamPower(s)*.18*1.14));s.activePet="moss";const b2=startEncounter(s);b2.enemy.hp=b2.enemy.maxHp=10000;b2.enemy.atk=1000;const result2=battleTurn(s,b2,()=>0);assert.ok(result2.incoming<result.incoming)});
+test("pet passives apply the exact advertised damage and defense modifiers",()=>{const s=freshState();s.pets.push("drake");s.activePet="drake";const b=startEncounter(s);b.enemy.hp=b.enemy.maxHp=10000;b.enemy.atk=1000;const result=battleTurn(s,b,()=>0);assert.equal(result.damage,Math.round(teamPower(s)*.18*1.14));s.pets.push("moss");s.activePet="moss";const b2=startEncounter(s);b2.enemy.hp=b2.enemy.maxHp=10000;b2.enemy.atk=1000;const result2=battleTurn(s,b2,()=>0);assert.ok(result2.incoming<result.incoming)});
 test("oracle owl has both advertised combat bonuses",()=>{const owl=PETS.find(p=>p.id==="owl");assert.equal(owl.damageBonus,.03);assert.equal(owl.damageReduction,.03)});
 test("battle initializes skill cooldown and guard state",()=>{const b=startEncounter(freshState());assert.equal(b.skillCooldown,0);assert.equal(b.guard,0)});
 
@@ -83,7 +83,7 @@ test("equipment upgrade validates ownership, funds and max level without partial
 });
 test("equipment save migration clamps enhancement levels and keeps equipped references valid",()=>{
  const s=normalizeState({gold:1000,equipment:[{uid:"gear",itemId:"iron-sword",level:99},{uid:"bad",itemId:"unknown",level:7}],equipped:{golem:{weapon:"gear"}}});
- assert.equal(s.schemaVersion,7);assert.equal(s.equipment.length,1);assert.equal(s.equipment[0].level,20);assert.equal(s.equipped.golem.weapon,"gear")
+ assert.equal(s.schemaVersion,8);assert.equal(s.equipment.length,1);assert.equal(s.equipment[0].level,20);assert.equal(s.equipped.golem.weapon,"gear")
 });
 
 test("all heroes receive a rarity-scaled passive with valid description",()=>{
@@ -167,7 +167,7 @@ test("boss victories record unique unlocks and reject unknown boss identifiers",
 });
 test("save normalization preserves only unique known boss clears",()=>{
  const s=normalizeState({bossClears:["elder-dragon","bad","elder-dragon","orynth"]});
- assert.equal(s.schemaVersion,7);assert.deepEqual(s.bossClears,["elder-dragon","orynth"])
+ assert.equal(s.schemaVersion,8);assert.deepEqual(s.bossClears,["elder-dragon","orynth"])
 });
 
 import {dungeonStatus,DUNGEON_DAILY_ENTRIES} from "../src/engine.js";
@@ -190,7 +190,7 @@ test("dungeon rewards advance one floor and cannot be claimed twice",()=>{
 });
 test("dungeon save migration sanitizes daily counters and floor bounds",()=>{
  const s=normalizeState({dungeon:{day:"2026-12-05",entries:99,floor:99}});
- assert.equal(s.schemaVersion,7);assert.equal(s.dungeon.entries,3);assert.equal(s.dungeon.floor,6);
+ assert.equal(s.schemaVersion,8);assert.equal(s.dungeon.entries,3);assert.equal(s.dungeon.floor,6);
 });
 
 

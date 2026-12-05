@@ -49,7 +49,7 @@ test("save normalization clamps ascension and essence",()=>{const s=normalizeSta
 
 test("each of the seven pets has a distinct configured active skill",()=>{
  assert.equal(PETS.length,7);
- assert.equal(new Set(PETS.map(p=>p.skillType)).size,6);
+ assert.equal(new Set(PETS.map(p=>p.skillType)).size,7);
  for(const pet of PETS){assert.ok(pet.skillName);assert.ok(pet.skillDescription);assert.ok(pet.skillType)}
 });
 test("pet blast skills deal their configured power-scaled damage and consume a turn",()=>{
@@ -252,4 +252,15 @@ test("pet growth keeps offensive skill scaling while capping support effects",()
  const base=teamPower(s),b=startEncounter(s);b.enemy.hp=b.enemy.maxHp=100000;
  const result=usePetSkill(s,b,()=>0);
  assert.equal(result.damage,Math.round(base*1.1*1.975));
+});
+
+test("drake siphon skill deals damage and restores team integrity with a hard cap",()=>{
+ const s=freshState();s.pets.push("drake");s.activePet="drake";s.petProgress.drake={level:20,stars:5};
+ const b=startEncounter(s);b.enemy.hp=b.enemy.maxHp=100000;b.enemy.atk=1;b.teamHp=20;
+ const result=usePetSkill(s,b,()=>0);
+ assert.ok(result.damage>0);assert.equal(b.teamHp,55+result.regenerated);
+ assert.match(result.effect,/de dano e recuperou 35%/);
+ const next=startEncounter(s);next.enemy.hp=next.enemy.maxHp=100000;next.enemy.atk=1;next.teamHp=90;
+ const second=usePetSkill(s,next,()=>0);
+ assert.match(second.effect,/recuperou 10%/);assert.equal(next.teamHp,100+second.regenerated);
 });

@@ -56,7 +56,7 @@ export function useHeroSkill(s,b,rng=Math.random){
  if(!owned||!hero)throw new Error("Equipe um herói para usar habilidade");
  const kind=hero.role==="Suporte"?"heal":hero.role==="Defesa"?"guard":hero.skillType??"strike";
  let effect,damage=0;
- if(kind==="heal"){const before=b.teamHp;b.teamHp=Math.min(100,b.teamHp+28);effect="cura de "+(b.teamHp-before)+"%"}
+ if(kind==="heal"){const before=b.teamHp;b.teamHp=Math.min(100,b.teamHp+Math.round(28*(1+teamSynergy(s).healingBonus)));effect="cura de "+(b.teamHp-before)+"%"}
  else if(kind==="guard"){b.guard=.55;effect="proteção de 55% contra o próximo ataque"}
  else if(kind==="weaken"){b.weaken=1;effect="enfraquece o próximo ataque inimigo em 25%"}
  else if(kind==="drain"){damage=Math.max(1,Math.round((hero.atk+heroPower(owned,s)*.25)*.55));b.enemy.hp=Math.max(0,b.enemy.hp-damage);const healed=Math.min(18,Math.ceil(damage*.08));b.teamHp=Math.min(100,b.teamHp+healed);effect=damage+" de dano e "+healed+"% de cura"}

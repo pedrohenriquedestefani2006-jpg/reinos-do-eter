@@ -52,7 +52,7 @@ A configuração pública do cliente está em `src/online-config.js`. As migraç
 
 ### Limites atuais do multiplayer
 
-Contas, presença, salas, saves na nuvem e uma incursão cooperativa básica já têm implementação. A incursão usa estado autoritativo no banco: o servidor limita a uma ação por jogador por rodada, calcula o dano permitido e resolve a rodada quando todos os integrantes agem. Ela exige pelo menos dois membros e só o anfitrião pode iniciá-la. A campanha, masmorra e o Chefe Mundial continuam com combate local; a incursão ainda não distribui recompensas, não altera progressão e não possui ranking global. PvP, chat e matchmaking também ainda não existem. Não considere uma sala criada como uma partida multiplayer funcional.
+Contas, presença, salas, saves na nuvem e uma incursão cooperativa básica já têm implementação. A incursão usa estado autoritativo no banco: o servidor limita a uma ação por jogador por rodada, calcula o dano permitido, ajusta a vida do chefe ao tamanho do grupo e resolve a rodada quando todos os integrantes agem. A defesa reduz o contra-ataque quando parte da equipe escolhe proteger. Ela exige pelo menos dois membros e só o anfitrião pode iniciá-la. A campanha, masmorra e o Chefe Mundial continuam com combate local; a incursão ainda não distribui recompensas, não altera progressão e não possui ranking global. PvP, chat e matchmaking também ainda não existem. Não considere uma sala criada como uma partida multiplayer funcional.
 
 ## Segurança e dados
 

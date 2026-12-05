@@ -20,7 +20,7 @@ Requer Node.js 20+. Execute `npm test` para validar os sistemas e `npm run check
 - Pets, equipamentos funcionais, brasões, ascensão e sinergias avançadas ainda não implementados.
 - Torre infinita, progressão de chefes e balanceamento ainda precisam de expansão.
 - O protótipo ainda não possui backend, contas ou multiplayer.
-- Deploy público ainda não foi configurado; a branch de desenvolvimento não é a versão final.
+- Deploy GitHub Pages preparado, mas o repositório ainda precisa ser habilitado pelo proprietário em Settings → Pages → Build and deployment → Source: GitHub Actions. Depois, executar manualmente o workflow “Deploy to GitHub Pages” em Actions. O primeiro deploy automático falhou porque a integração não tem permissão para ativar Pages por API.
 
 ## Estrutura
 `src/data.js` catálogo; `src/state.js` persistência e cálculos; `src/engine.js` regras do jogo; `src/main.js` interface; `tests/` testes unitários.

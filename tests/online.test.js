@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {onlineConfigured,getOnlineSnapshot,onOnlineChange,syncPlayerSave,loadPlayerSave,roomPresenceId,restoreMyRoom} from "../src/online.js";
+import {onlineConfigured,getOnlineSnapshot,onOnlineChange,syncPlayerSave,loadPlayerSave,roomPresenceId,restoreMyRoom,startCoopBattle,refreshCoopBattle,submitCoopAction} from "../src/online.js";
 import {SUPABASE_URL,SUPABASE_ANON_KEY} from "../src/online-config.js";
 
 test("online client has a valid public Supabase configuration",()=>{
@@ -15,6 +15,7 @@ test("configured backend starts disconnected until a real session and Realtime s
  assert.equal(state.user,null);
  assert.deepEqual(state.players,[]);
  assert.equal(state.room,null);
+ assert.equal(state.coopBattle,null);
 });
 test("online state subscriptions return a safe unsubscribe function",()=>{
  let called=false;
@@ -34,4 +35,10 @@ test("room presence uses the room id returned by RPC after reconnect",()=>{
  assert.equal(roomPresenceId({room_id:"room-123",room_code:"ABC123"}),"room-123");
  assert.equal(roomPresenceId({id:"legacy-room"}),"legacy-room");
  assert.equal(roomPresenceId(null),null);
+});
+
+test("cooperative raid API exposes server-backed start, refresh and action calls",()=>{
+ assert.equal(typeof startCoopBattle,"function");
+ assert.equal(typeof refreshCoopBattle,"function");
+ assert.equal(typeof submitCoopAction,"function");
 });

@@ -90,7 +90,7 @@ export async function submitCoopAction(action){
 }
 export async function createRoom(displayName){
  const c=await getClient();const {data,error}=await c.rpc("eter_create_room",{p_display_name:cleanName(displayName)});if(error)throw error;
- snapshot.room=Array.isArray(data)?data[0]:data;await refreshRooms();
+ snapshot.room=Array.isArray(data)?data[0]:data;await refreshRooms();await watchCoopBattle(snapshot.room.room_id??snapshot.room.id);
  if(globalChannel)await globalChannel.track({user_id:session.user.id,display_name:cleanName(displayName),room_id:snapshot.room.room_id,online_at:new Date().toISOString()});emit();return snapshot.room;
 }
 export async function joinRoom(code,displayName){

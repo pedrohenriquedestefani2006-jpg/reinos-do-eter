@@ -83,7 +83,7 @@ test("equipment upgrade validates ownership, funds and max level without partial
 });
 test("equipment save migration clamps enhancement levels and keeps equipped references valid",()=>{
  const s=normalizeState({gold:1000,equipment:[{uid:"gear",itemId:"iron-sword",level:99},{uid:"bad",itemId:"unknown",level:7}],equipped:{golem:{weapon:"gear"}}});
- assert.equal(s.schemaVersion,5);assert.equal(s.equipment.length,1);assert.equal(s.equipment[0].level,20);assert.equal(s.equipped.golem.weapon,"gear")
+ assert.equal(s.schemaVersion,6);assert.equal(s.equipment.length,1);assert.equal(s.equipment[0].level,20);assert.equal(s.equipped.golem.weapon,"gear")
 });
 
 test("all heroes receive a rarity-scaled passive with valid description",()=>{
@@ -155,9 +155,9 @@ test("execute skill gains its conditional bonus against a weakened enemy",()=>{
 test("boss roster has three sequentially unlocked encounters with unique rewards",()=>{
  const s=freshState();assert.equal(BOSSES.length,3);assert.throws(()=>startEncounter(s,"boss","void-matriarch"),/primeiro/);
  const first=startEncounter(s,"boss");assert.equal(first.bossId,"elder-dragon");first.enemy.hp=0;first.done=true;claimVictory(s,first);
- assert.ok(s.bossClears.includes("elder-dragon"));assert.equal(s.essence,5);assert.equal(s.gems,575);
+ assert.ok(s.bossClears.includes("elder-dragon"));assert.equal(s.essence,5);assert.equal(s.gems,650);
  const second=startEncounter(s,"boss","void-matriarch");assert.equal(second.enemy.name,"Matriarca do Vazio");second.enemy.hp=0;second.done=true;claimVictory(s,second);
- assert.ok(s.bossClears.includes("void-matriarch"));assert.equal(s.essence,13);assert.equal(s.gems,685);
+ assert.ok(s.bossClears.includes("void-matriarch"));assert.equal(s.essence,13);assert.equal(s.gems,760);
  const third=startEncounter(s,"boss","orynth");assert.equal(third.enemy.name,"Orynth, Último dos Deuses")
 });
 test("boss victories record unique unlocks and reject unknown boss identifiers",()=>{

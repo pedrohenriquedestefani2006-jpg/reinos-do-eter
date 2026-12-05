@@ -81,6 +81,18 @@ export function forgeEquipment(s,itemId){
  s.gold-=def.cost;const uid=itemId+"-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7);
  s.equipment.push({uid,itemId,level:1});return uid;
 }
+export function equipmentUpgradeCost(s,uid){
+ const item=s.equipment.find(gear=>gear.uid===uid);if(!item)throw new Error("Equipamento não está no inventário");
+ const def=EQUIPMENT.find(gear=>gear.id===item.itemId);if(!def)throw new Error("Equipamento inválido");
+ if(item.level>=20)throw new Error("Equipamento já está no nível máximo");
+ return Math.max(1,Math.round(def.cost*(.65+(item.level-1)*.35)));
+}
+export function upgradeEquipment(s,uid){
+ const item=s.equipment.find(gear=>gear.uid===uid);if(!item)throw new Error("Equipamento não está no inventário");
+ const cost=equipmentUpgradeCost(s,uid);
+ if(s.gold<cost)throw new Error("Ouro insuficiente: necessário "+cost);
+ s.gold-=cost;item.level++;return {level:item.level,cost,item};
+}
 export function equipEquipment(s,heroId,uid){
  if(!s.owned.some(hero=>hero.id===heroId))throw new Error("Herói não desbloqueado");
  const item=s.equipment.find(gear=>gear.uid===uid);if(!item)throw new Error("Equipamento não está no inventário");

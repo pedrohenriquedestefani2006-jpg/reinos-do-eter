@@ -177,7 +177,7 @@ test("dungeon has five sequential floors, daily entry limits and persistent prog
   const b=startEncounter(s,"dungeon",undefined,"2026-12-0"+(Math.ceil(floor/3)+4));assert.equal(b.floor,floor);assert.equal(b.enemy.name,["Cripta dos Ecos","Galeria das Lâminas","Santuário Partido","Ninho do Devorador","Coração do Abismo"][floor-1]);
   b.enemy.hp=0;b.done=true;claimVictory(s,b);assert.equal(s.dungeon.floor,floor+1);
  }
- assert.equal(dungeonStatus(s).completed,true);assert.throws(()=>startEncounter(s,"dungeon"),/concluída/);
+ assert.equal(dungeonStatus(s,"2026-12-06").completed,true);assert.throws(()=>startEncounter(s,"dungeon",undefined,"2026-12-06"),/concluída/);
 });
 test("dungeon daily entries reset by day and cannot be consumed when exhausted",()=>{
  const s=freshState();for(let i=0;i<DUNGEON_DAILY_ENTRIES;i++)startEncounter(s,"dungeon");

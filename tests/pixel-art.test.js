@@ -1,34 +1,36 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
+import {HEROES} from "../src/data.js";
 
 const atlas = await readFile(new URL("../assets/sprites/heroes.svg", import.meta.url), "utf8");
 const ui = await readFile(new URL("../src/main.js", import.meta.url), "utf8");
 
-test("atlas contém doze sprites originais em grade pixelada 32x32", () => {
-  const blocks = atlas.split("<symbol ").slice(1).map(block => block.slice(0, block.indexOf("</symbol>")));
-  const ids = blocks.map(block => block.split('id="')[1].split('"')[0]);
-  assert.equal(ids.length, 12);
-  assert.equal(new Set(ids).size, 12);
-  for (let i = 0; i < blocks.length; i++) {
-    assert.ok(ids[i].startsWith("hero-"));
-    assert.ok(blocks[i].includes("<rect "));
-    assert.ok(blocks[i].includes("href=\"#base\"") || (blocks[i].match(/<rect /g) ?? []).length >= 8, ids[i] + " precisa ter silhueta e detalhes em pixels");
+test("atlas contém sprites pixel art para todos os cem heróis", () => {
+  const ids = [...atlas.matchAll(/<symbol id="([^"]+)"/g)].map(match => match[1]);
+  assert.equal(HEROES.length, 100);
+  assert.equal(ids.length, 100);
+  assert.equal(new Set(ids).size, 100);
+  for (const hero of HEROES) {
+    const sprite = "hero-" + hero.id;
+    assert.ok(ids.includes(sprite), "sprite ausente para " + hero.name);
+    const symbol = atlas.slice(atlas.indexOf('<symbol id="' + sprite + '"'), atlas.indexOf("</symbol>", atlas.indexOf('<symbol id="' + sprite + '"')));
+    assert.ok((symbol.match(/<rect /g) ?? []).length >= 8 || symbol.includes('href="#base"'), sprite + " precisa ter silhueta e detalhes em pixels");
   }
 });
 
-test("cards dos heróis usam os doze sprites e mantêm fallback para os demais", () => {
+test("a interface mapeia os cem heróis para o atlas, sem fallback de emoji", () => {
   const mapStart = ui.indexOf("const HERO_SPRITES={");
-  assert.notEqual(mapStart, -1, "mapa de sprites não encontrado na interface");
+  assert.notEqual(mapStart, -1);
   const mapEnd = ui.indexOf("};", mapStart);
   const mapText = ui.slice(mapStart, mapEnd);
-  const mappings = mapText.split("{")[1].split(",").map(pair => pair.split(":").map(part => part.replaceAll('"', "").trim()));
-  assert.equal(mappings.length, 12);
-  for (const [heroId, spriteId] of mappings) {
+  const mappings = [...mapText.matchAll(/(?:"([a-z0-9-]+)"|([a-z0-9-]+)):"(hero-[a-z0-9-]+)"/g)];
+  assert.equal(mappings.length, 100);
+  for (const [, quotedId, plainId, spriteId] of mappings) {
+    const heroId = quotedId || plainId;
     assert.ok(atlas.includes('<symbol id="' + spriteId + '"'));
-    assert.ok(ui.includes(heroId + ':"' + spriteId + '"'));
+    assert.ok(HEROES.some(hero => hero.id === heroId));
   }
   assert.ok(ui.includes('function heroArtMarkup(hero,size="medium")'));
   assert.ok(ui.includes("heroes.svg#'+sprite+"));
-  assert.ok(ui.includes("hero.emoji+'</div>"));
 });

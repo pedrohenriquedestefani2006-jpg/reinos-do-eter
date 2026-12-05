@@ -25,7 +25,7 @@ export const PETS=[
 {id:"wisp",name:"Fagulha Etérea",emoji:"✨",rarity:"Comum",atk:4,hp:8,damageBonus:0.04,damageReduction:0,passive:"Aumenta o dano da equipe em 4%."},
 {id:"moss",name:"Limo Guardião",emoji:"🐢",rarity:"Incomum",atk:2,hp:22,damageBonus:0,damageReduction:0.05,passive:"Reduz o dano recebido em 5%."},
 {id:"fox",name:"Raposa Astral",emoji:"🦊",rarity:"Raro",atk:12,hp:10,damageBonus:0.08,damageReduction:0,passive:"Aumenta o dano da equipe em 8%."},
-{id:"owl",name:"Coruja Oracular",emoji:"🦉",rarity:"Épico",atk:8,hp:18,damageBonus:0.03,damageReduction:0.03,startHeal:3,passive:"Recupera 3% da integridade ao iniciar uma batalha."},
+{id:"owl",name:"Coruja Oracular",emoji:"🦉",rarity:"Épico",atk:8,hp:18,damageBonus:0.03,damageReduction:0.03,passive:"Aumenta o dano e reduz o dano recebido em 3%."},
 {id:"drake",name:"Draco Rubro",emoji:"🐲",rarity:"Lendário",atk:22,hp:14,damageBonus:0.14,damageReduction:0,passive:"Aumenta o dano da equipe em 14%."},
 {id:"celestial",name:"Cervo Celestial",emoji:"🦌",rarity:"Mítico",atk:14,hp:30,damageBonus:0,damageReduction:0.12,passive:"Reduz o dano recebido em 12%."},
 {id:"voidling",name:"Filhote do Vazio",emoji:"👾",rarity:"Secreto",atk:30,hp:24,damageBonus:0.18,damageReduction:0.05,passive:"Aumenta o dano em 18% e reduz dano recebido em 5%."}

@@ -323,3 +323,35 @@ test("rejected skill actions do not consume or tick active status effects",()=>{
  b.skillCooldown=0;b.petSkillCooldown=2;
  assert.throws(()=>E.usePetSkill(s,b,()=>0),/recarga/);assert.equal(b.teamHp,100);assert.equal(b.teamEffects[0].turns,2);
 });
+
+ 
+test("Storm freezes a normal enemy for exactly one retaliation and bosses resist control",()=>{
+ const s=freshState();s.owned.push({id:"storm",level:1,stars:0});s.team=["storm",null,null,null];
+ const normal=startEncounter(s);normal.enemy.hp=normal.enemy.maxHp=100000;normal.enemy.atk=10;
+ const frozen=useHeroSkill(s,normal,()=>0);
+ assert.match(frozen.effect,/Congelamento/);assert.equal(normal.enemyEffects[0].type,"freeze");
+ assert.equal(frozen.incoming,0);assert.equal(normal.lastEnemyAction.frozen,true);
+ const bossState=freshState();bossState.owned.push({id:"storm",level:1,stars:0});bossState.team=["storm",null,null,null];
+ const boss=startEncounter(bossState,"boss");boss.enemy.hp=boss.enemy.maxHp=100000;boss.enemy.atk=10;
+ const resisted=useHeroSkill(bossState,boss,()=>0);
+ assert.ok(resisted.incoming>0);assert.equal(boss.enemyEffects.length,0);assert.equal(boss.lastEnemyAction.controlResisted,true);
+});
+test("Crimson bleed deals capped percentage damage, expires, and is weaker on bosses",()=>{
+ const s=freshState();s.owned.push({id:"crimson",level:1,stars:0});s.team=["crimson",null,null,null];
+ const normal=startEncounter(s);normal.enemy.hp=normal.enemy.maxHp=100000;normal.enemy.atk=1;
+ const applied=useHeroSkill(s,normal,()=>0);assert.match(applied.effect,/Sangramento/);
+ assert.equal(normal.enemyEffects[0].turns,3);assert.equal(normal.enemyEffects[0].damage,4);
+ const before=normal.enemy.hp;const tick=battleTurn(s,normal,()=>0);
+ assert.equal(tick.enemyStatusDamage,4000);assert.equal(normal.enemy.hp,before-tick.damage-4000);
+ for(let i=0;i<2;i++)battleTurn(s,normal,()=>0);
+ assert.equal(normal.enemyEffects.length,0);
+ const bossState=freshState();bossState.owned.push({id:"crimson",level:1,stars:0});bossState.team=["crimson",null,null,null];
+ const boss=startEncounter(bossState,"boss");boss.enemy.hp=boss.enemy.maxHp=100000;boss.enemy.atk=1;
+ useHeroSkill(bossState,boss,()=>0);assert.equal(boss.enemyEffects[0].damage,2);assert.equal(boss.enemyEffects[0].turns,2);
+});
+test("enemy bleed can defeat an enemy before the next action without causing extra retaliation",()=>{
+ const s=freshState();s.owned.push({id:"crimson",level:1,stars:0});s.team=["crimson",null,null,null];
+ const b=startEncounter(s);b.enemy.hp=b.enemy.maxHp=100;b.enemy.atk=100000;
+ useHeroSkill(s,b,()=>0);b.enemy.hp=2;b.enemyEffects=[{type:"bleed",damage:4,turns:1}];
+ const result=battleTurn(s,b,()=>0);assert.equal(result.enemyStatusVictory,true);assert.equal(b.enemy.hp,0);assert.equal(b.done,true);assert.equal(result.incoming,0);
+});

@@ -16,9 +16,9 @@ export function startEncounter(s,kind="story"){
 }
 function enemyTurn(s,b,rng=Math.random){
  if(b.enemy.hp<=0){b.done=true;return 0}
- const pet=PETS.find(p=>p.id===s.activePet);
+ const pet=PETS.find(p=>p.id===s.activePet),synergy=teamSynergy(s);
  const attackPower=b.enemy.atk*(b.weaken>0?.75:1);
- const incoming=Math.max(1,Math.round(attackPower*(.75+rng()*.5)*(1-(pet?.damageReduction??0))*(1-(b.guard??0))));
+ const incoming=Math.max(1,Math.round(attackPower*(.75+rng()*.5)*(1-(pet?.damageReduction??0))*(1-synergy.damageReduction)*(1-(b.guard??0))));
  b.guard=0;b.weaken=0;b.teamHp=Math.max(0,b.teamHp-incoming);
  if(b.teamHp===0)b.done=true;
  return incoming;
@@ -27,8 +27,8 @@ function advanceTurn(b){b.turn++;b.skillCooldown=Math.max(0,(b.skillCooldown??0)
 export function battleTurn(s,b,rng=Math.random){
  if(b.done)throw new Error("Batalha encerrada");
  const power=teamPower(s);if(power<=0)throw new Error("Equipe vazia: equipe ao menos um herói");
- const pet=PETS.find(p=>p.id===s.activePet);
- const damage=Math.max(1,Math.round((power*.18+rng()*power*.07)*(1+(pet?.damageBonus??0))*(1+(b.damageBoost??0))));
+ const pet=PETS.find(p=>p.id===s.activePet),synergy=teamSynergy(s);
+ const damage=Math.max(1,Math.round((power*.18+rng()*power*.07)*(1+(pet?.damageBonus??0)+synergy.damageBonus)*(1+(b.damageBoost??0))));
  b.damageBoost=0;b.enemy.hp=Math.max(0,b.enemy.hp-damage);advanceTurn(b);
  const incoming=b.enemy.hp>0?enemyTurn(s,b,rng):0;
  if(b.enemy.hp===0)b.done=true;

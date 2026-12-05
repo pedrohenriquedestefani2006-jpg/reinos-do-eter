@@ -31,3 +31,14 @@ export const PETS=[
 {id:"celestial",name:"Cervo Celestial",emoji:"🦌",rarity:"Mítico",atk:14,hp:30,damageBonus:0,damageReduction:0.12,passive:"Reduz o dano recebido em 12%."},
 {id:"voidling",name:"Filhote do Vazio",emoji:"👾",rarity:"Secreto",atk:30,hp:24,damageBonus:0.18,damageReduction:0.05,passive:"Aumenta o dano em 18% e reduz dano recebido em 5%."}
 ];
+export const EQUIPMENT=[
+{id:"iron-sword",name:"Lâmina de Ferro",slot:"weapon",rarity:"Comum",atk:12,hp:0,cost:180,emoji:"⚔️",description:"+12 ATQ"},
+{id:"ember-blade",name:"Espada das Brasas",slot:"weapon",rarity:"Raro",atk:28,hp:0,cost:650,emoji:"🔥",description:"+28 ATQ"},
+{id:"astral-edge",name:"Fio Astral",slot:"weapon",rarity:"Épico",atk:48,hp:0,cost:1400,emoji:"✨",description:"+48 ATQ"},
+{id:"traveler-mail",name:"Cota do Viajante",slot:"armor",rarity:"Comum",atk:0,hp:35,cost:180,emoji:"🛡️",description:"+35 PV"},
+{id:"bastion-plate",name:"Armadura do Bastião",slot:"armor",rarity:"Raro",atk:0,hp:85,cost:650,emoji:"🏰",description:"+85 PV"},
+{id:"celestial-aegis",name:"Égide Celestial",slot:"armor",rarity:"Épico",atk:0,hp:140,cost:1400,emoji:"💠",description:"+140 PV"},
+{id:"lucky-charm",name:"Amuleto da Fortuna",slot:"relic",rarity:"Incomum",atk:8,hp:18,cost:350,emoji:"🍀",description:"+8 ATQ · +18 PV"},
+{id:"moon-sigil",name:"Selo Lunar",slot:"relic",rarity:"Raro",atk:18,hp:35,cost:850,emoji:"🌙",description:"+18 ATQ · +35 PV"},
+{id:"void-core",name:"Núcleo do Vazio",slot:"relic",rarity:"Lendário",atk:38,hp:65,cost:2200,emoji:"🔮",description:"+38 ATQ · +65 PV"}
+];

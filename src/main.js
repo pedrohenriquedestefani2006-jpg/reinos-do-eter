@@ -22,14 +22,14 @@ function renderOnline(){
    html+="<div class=\"notice\"><b>Sua sala:</b> "+escapeOnline(room.room_code||room.code||"")+" · "+partyCount+"/"+(room.max_players||4)+" jogadores <button data-online=\"leave\">SAIR DA SALA</button></div>";
    html+="<div class=\"online-account coop-panel\"><h2>⚔️ Incursão cooperativa · Colosso da Fenda</h2>";
    if(!battle){
-    html+="<p class=\"muted\">Partida sincronizada pelo servidor. O líder da sala inicia a incursão quando houver pelo menos dois jogadores conectados. Cada integrante escolhe uma ação por rodada.</p><button class=\"gold wide\" data-online=\"start-raid\" "+(partyCount<2?"disabled":"")+">INICIAR INCURSÃO · "+partyCount+"/2</button>";
+    html+="<p class=\"muted\">Partida sincronizada pelo servidor. Os participantes são fixados quando a incursão começa. Cada integrante escolhe uma ação por rodada; se alguém ficar ausente por 60 segundos, o servidor registra defesa automática.</p><button class=\"gold wide\" data-online=\"start-raid\" "+(partyCount<2?"disabled":"")+">INICIAR INCURSÃO · "+partyCount+"/2</button>";
    }else{
     const status=battle.status==="active"?"Em andamento":battle.status==="victory"?"Vitória da equipe":"Derrota da equipe";
     const acted=battle.my_action;
     html+="<div class=\"notice\"><b>"+status+"</b> · Rodada "+battle.round_number+"<br>Colosso: "+battle.boss_hp+"/"+battle.boss_max_hp+" PV<div class=\"bar\"><i style=\"width:"+Math.max(0,Math.min(100,100*battle.boss_hp/battle.boss_max_hp))+"%\"></i></div>Integridade da equipe: "+battle.party_hp+"%<br>Ações recebidas: "+battle.actions_received+"/"+battle.player_count+"</div>";
     if(battle.status==="active"){
      if(!acted)html+="<p>Escolha sua ação nesta rodada:</p><div class=\"row\"><button class=\"gold\" data-online-raid-action=\"strike\">⚔️ ATACAR · 160 DANO</button><button data-online-raid-action=\"guard\">🛡️ DEFENDER</button></div>";
-     else html+="<p class=\"muted\">Ação registrada: "+(acted==="strike"?"Ataque":"Defesa")+". Aguardando os outros jogadores...</p>";
+     else html+="<p class=\"muted\">Ação registrada: "+(acted==="strike"?"Ataque":"Defesa")+". Aguardando os outros jogadores; ausências são resolvidas automaticamente após 60 segundos...</p>";
     }else html+="<p class=\"muted\">Incursão encerrada. Esta versão registra o resultado no servidor; recompensas e ranking ainda serão implementados após a validação de progressão.</p>";
     html+="<button data-online=\"raid-refresh\">ATUALIZAR ESTADO DA INCURSÃO</button>";
    }

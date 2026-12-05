@@ -33,7 +33,25 @@ HEROES.forEach((hero,index)=>{
  hero.passiveDescription=passive.type==="vanguard"?passive.description+" +"+Math.round(hero.passivePower*100)+"%":passive.type==="bulwark"?passive.description+" "+Math.round(hero.passivePower*100)+"%":passive.type==="renewal"?passive.description+" "+Math.max(1,Math.round(hero.passivePower*40))+"% por turno":"+"+Math.round(hero.passivePower*100)+"% de ouro nas vitórias";
 });
 export const RARITIES=[["Comum",48],["Incomum",25],["Raro",15],["Épico",8],["Lendário",3],["Mítico",.9],["Secreto",.1]];
-export const ENEMIES=[{name:"Lobo do Crepúsculo",emoji:"🐺",hp:100,atk:9},{name:"Cavaleiro Oco",emoji:"🛡️",hp:180,atk:15},{name:"Bruxa das Cinzas",emoji:"🧙",hp:280,atk:22},{name:"Dragão de Wisteria",emoji:"🐉",hp:480,atk:30}];
+export const CHAPTERS=[
+ {name:"As Brumas de Wisteria",subtitle:"O santuário esquecido",description:"Uma névoa antiga cobre as aldeias. Descubra quem despertou os guardiões adormecidos."},
+ {name:"O Reino das Cinzas",subtitle:"A coroa em chamas",description:"Atravesse fortalezas destruídas e enfrente os generais que servem à chama eterna."},
+ {name:"O Abismo do Éter",subtitle:"O último selo",description:"A realidade se rompe. Reúna sua equipe para enfrentar as entidades além do véu."}
+];
+export const ENEMIES=[
+ {name:"Lobo do Crepúsculo",emoji:"🐺",hp:100,atk:9},
+ {name:"Cavaleiro Oco",emoji:"🛡️",hp:200,atk:14},
+ {name:"Bruxa das Cinzas",emoji:"🧙",hp:330,atk:20},
+ {name:"Dragão de Wisteria",emoji:"🐉",hp:500,atk:27},
+ {name:"Sentinela das Cinzas",emoji:"🔥",hp:700,atk:35},
+ {name:"Aracnídea Carmesim",emoji:"🕷️",hp:930,atk:44},
+ {name:"Colosso de Cristal",emoji:"💎",hp:1200,atk:54},
+ {name:"Guardião Abissal",emoji:"🦑",hp:1500,atk:65},
+ {name:"Rainha das Geadas",emoji:"❄️",hp:1850,atk:77},
+ {name:"Leviatã Sombrio",emoji:"🌊",hp:2250,atk:90},
+ {name:"Arauto do Vazio",emoji:"👁️",hp:2700,atk:104},
+ {name:"Orynth, Último dos Deuses",emoji:"🌌",hp:3200,atk:120}
+];
 
 export const PETS=[
 {id:"wisp",name:"Fagulha Etérea",emoji:"✨",rarity:"Comum",atk:4,hp:8,damageBonus:0.04,damageReduction:0,skillName:"Chama Etérea",skillType:"blast",skillPower:1.1,skillDescription:"Dispara uma chama que causa 110% do poder da equipe.",passive:"Aumenta o dano da equipe em 4%."},

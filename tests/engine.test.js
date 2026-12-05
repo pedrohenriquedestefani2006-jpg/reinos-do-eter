@@ -108,7 +108,7 @@ test("renewal passive restores integrity after retaliation and fortune increases
 });
 
 test("renewal passive regenerates after hero and pet abilities too",()=>{
- const s=freshState();s.owned=[{id:"eclipse",level:1}];s.team=["eclipse",null,null,null];
+ const s=freshState();s.owned=[{id:"eclipse",level:1,stars:0}];s.team=["eclipse",null,null,null];
  const p=teamPassives(s);let b=startEncounter(s);b.enemy.hp=b.enemy.maxHp=100000;b.enemy.atk=1;b.teamHp=50;
  const heroResult=useHeroSkill(s,b,()=>0);assert.equal(heroResult.regenerated,p.regeneration,JSON.stringify({p,hero:HEROES.find(h=>h.id==="eclipse"),heroResult,teamHp:b.teamHp}));
  s.pets.push("moss");s.activePet="moss";b=startEncounter(s);b.enemy.hp=100000;b.enemy.atk=1;b.teamHp=50;

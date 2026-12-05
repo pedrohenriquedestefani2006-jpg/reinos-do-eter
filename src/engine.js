@@ -117,7 +117,7 @@ export function battleTurn(s,b,rng=Math.random){
  const incoming=b.enemy.hp>0?enemyTurn(s,b,rng):0;
  const regenerated=restorePassive(s,b);
  if(b.enemy.hp===0)b.done=true;
- return {won:b.enemy.hp===0?true:b.teamHp===0?false:null,damage,incoming,regenerated,critical,specialAttack:!!b.lastEnemyAction?.special,enraged:!!b.lastEnemyAction?.enraged,appliedStatus:b.lastEnemyAction?.appliedStatus??null,statusDamage,enemyStatusDamage,frozen:!!b.lastEnemyAction?.frozen,controlResisted:!!(b.kind==="boss"&&b.lastEnemyAction?.special===false&&b.enemyEffects?.some(effect=>effect.type==="freeze"))};
+ return {won:b.enemy.hp===0?true:b.teamHp===0?false:null,damage,incoming,regenerated,critical,specialAttack:!!b.lastEnemyAction?.special,enraged:!!b.lastEnemyAction?.enraged,appliedStatus:b.lastEnemyAction?.appliedStatus??null,statusDamage,enemyStatusDamage,frozen:!!b.lastEnemyAction?.frozen,controlResisted:!!b.lastEnemyAction?.controlResisted};
 }
 export function claimVictory(s,b){
  if(!b.done||b.enemy.hp>0)throw new Error("Vitória ainda não confirmada");

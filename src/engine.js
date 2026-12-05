@@ -1,4 +1,4 @@
-import {HEROES,RARITIES,ENEMIES,PETS} from "./data.js";
+import {HEROES,RARITIES,ENEMIES,PETS,EQUIPMENT} from "./data.js";
 import {heroPower,teamPower} from "./state.js";
 
 export function weightedRarity(rng=Math.random){let roll=rng()*100;for(const [name,weight] of RARITIES){roll-=weight;if(roll<0)return name}return "Comum"}
@@ -8,7 +8,7 @@ export function summon(s,count=1,rng=Math.random){if(![1,10].includes(count))thr
 export function summonWithTickets(s,count=1,rng=Math.random){if(![1,10].includes(count))throw new Error("Quantidade de invocações inválida");if((s.tickets??0)<count)throw new Error("Tickets insuficientes");s.tickets-=count;return Array.from({length:count},()=>summonOne(s,rng))}
 export function upgradeHero(s,id){const h=s.owned.find(x=>x.id===id);if(!h)throw new Error("Herói não encontrado");const cost=h.level*100;if(s.gold<cost)throw new Error("Ouro insuficiente");s.gold-=cost;h.level++;return cost}
 export function equipHero(s,id){if(!s.owned.some(h=>h.id===id))throw new Error("Herói não desbloqueado");if(s.team.includes(id)){s.team[s.team.indexOf(id)]=null;return false}const slot=s.team.indexOf(null);if(slot<0)throw new Error("Equipe cheia");s.team[slot]=id;return true}
-export function equipBest(s){s.team=s.owned.slice().sort((a,b)=>heroPower(b)-heroPower(a)).slice(0,4).map(h=>h.id);while(s.team.length<4)s.team.push(null)}
+export function equipBest(s){s.team=s.owned.slice().sort((a,b)=>heroPower(b,s)-heroPower(a,s)).slice(0,4).map(h=>h.id);while(s.team.length<4)s.team.push(null)}
 export function startEncounter(s,kind="story"){
  const idx=Math.max(0,Math.min(ENEMIES.length-1,(kind==="tower"?s.wave:s.stage)-1)),e=ENEMIES[idx];
  const pet=PETS.find(p=>p.id===s.activePet),scale=kind==="tower"?Math.max(0,s.wave):Math.max(0,s.stage-1);
@@ -16,9 +16,9 @@ export function startEncounter(s,kind="story"){
 }
 function enemyTurn(s,b,rng=Math.random){
  if(b.enemy.hp<=0){b.done=true;return 0}
- const pet=PETS.find(p=>p.id===s.activePet);
+ const pet=PETS.find(p=>p.id===s.activePet),synergy=teamSynergy(s);
  const attackPower=b.enemy.atk*(b.weaken>0?.75:1);
- const incoming=Math.max(1,Math.round(attackPower*(.75+rng()*.5)*(1-(pet?.damageReduction??0))*(1-(b.guard??0))));
+ const incoming=Math.max(1,Math.round(attackPower*(.75+rng()*.5)*(1-(pet?.damageReduction??0))*(1-synergy.damageReduction)*(1-(b.guard??0))));
  b.guard=0;b.weaken=0;b.teamHp=Math.max(0,b.teamHp-incoming);
  if(b.teamHp===0)b.done=true;
  return incoming;
@@ -27,8 +27,8 @@ function advanceTurn(b){b.turn++;b.skillCooldown=Math.max(0,(b.skillCooldown??0)
 export function battleTurn(s,b,rng=Math.random){
  if(b.done)throw new Error("Batalha encerrada");
  const power=teamPower(s);if(power<=0)throw new Error("Equipe vazia: equipe ao menos um herói");
- const pet=PETS.find(p=>p.id===s.activePet);
- const damage=Math.max(1,Math.round((power*.18+rng()*power*.07)*(1+(pet?.damageBonus??0))*(1+(b.damageBoost??0))));
+ const pet=PETS.find(p=>p.id===s.activePet),synergy=teamSynergy(s);
+ const damage=Math.max(1,Math.round((power*.18+rng()*power*.07)*(1+(pet?.damageBonus??0)+synergy.damageBonus)*(1+(b.damageBoost??0))));
  b.damageBoost=0;b.enemy.hp=Math.max(0,b.enemy.hp-damage);advanceTurn(b);
  const incoming=b.enemy.hp>0?enemyTurn(s,b,rng):0;
  if(b.enemy.hp===0)b.done=true;
@@ -56,14 +56,41 @@ export function useHeroSkill(s,b,rng=Math.random){
  if(!owned||!hero)throw new Error("Equipe um herói para usar habilidade");
  const kind=hero.role==="Suporte"?"heal":hero.role==="Defesa"?"guard":hero.skillType??"strike";
  let effect,damage=0;
- if(kind==="heal"){const before=b.teamHp;b.teamHp=Math.min(100,b.teamHp+28);effect="cura de "+(b.teamHp-before)+"%"}
+ if(kind==="heal"){const before=b.teamHp;b.teamHp=Math.min(100,b.teamHp+Math.round(28*(1+teamSynergy(s).healingBonus)));effect="cura de "+(b.teamHp-before)+"%"}
  else if(kind==="guard"){b.guard=.55;effect="proteção de 55% contra o próximo ataque"}
  else if(kind==="weaken"){b.weaken=1;effect="enfraquece o próximo ataque inimigo em 25%"}
- else if(kind==="drain"){damage=Math.max(1,Math.round((hero.atk+heroPower(owned)*.25)*.55));b.enemy.hp=Math.max(0,b.enemy.hp-damage);const healed=Math.min(18,Math.ceil(damage*.08));b.teamHp=Math.min(100,b.teamHp+healed);effect=damage+" de dano e "+healed+"% de cura"}
+ else if(kind==="drain"){damage=Math.max(1,Math.round((hero.atk+heroPower(owned,s)*.25)*.55));b.enemy.hp=Math.max(0,b.enemy.hp-damage);const healed=Math.min(18,Math.ceil(damage*.08));b.teamHp=Math.min(100,b.teamHp+healed);effect=damage+" de dano e "+healed+"% de cura"}
  else if(kind==="focus"){b.damageBoost=.35;effect="próximo ataque recebe +35% de dano"}
- else {damage=Math.max(1,Math.round((hero.atk+heroPower(owned)*.25)*.72));b.enemy.hp=Math.max(0,b.enemy.hp-damage);effect=damage+" de dano"}
+ else {damage=Math.max(1,Math.round((hero.atk+heroPower(owned,s)*.25)*.72));b.enemy.hp=Math.max(0,b.enemy.hp-damage);effect=damage+" de dano"}
  advanceTurn(b);b.skillCooldown=3;
  const incoming=b.enemy.hp>0?enemyTurn(s,b,rng):0;
  if(b.enemy.hp===0)b.done=true;
  return {hero,effect,damage,incoming,won:b.enemy.hp===0,lost:b.teamHp===0};
+}
+
+export function teamSynergy(s){
+ const roles={Ataque:0,Defesa:0,Suporte:0};
+ for(const id of s.team){const hero=HEROES.find(h=>h.id===id);if(hero&&roles[hero.role]!==undefined)roles[hero.role]++}
+ return {roles,damageBonus:roles.Ataque>=2?.08:0,damageReduction:roles.Defesa>=2?.08:0,healingBonus:roles.Suporte>=2?.15:0,
+ label:[roles.Ataque>=2?"Vanguarda (+8% dano)":null,roles.Defesa>=2?"Fortaleza (-8% dano recebido)":null,roles.Suporte>=2?"Conclave (+15% cura)":null].filter(Boolean)};
+}
+export function forgeEquipment(s,itemId){
+ const def=EQUIPMENT.find(item=>item.id===itemId);if(!def)throw new Error("Equipamento não encontrado");
+ if(s.equipment.some(item=>item.itemId===itemId))throw new Error("Você já possui este equipamento");
+ if(s.gold<def.cost)throw new Error("Ouro insuficiente");
+ s.gold-=def.cost;const uid=itemId+"-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7);
+ s.equipment.push({uid,itemId,level:1});return uid;
+}
+export function equipEquipment(s,heroId,uid){
+ if(!s.owned.some(hero=>hero.id===heroId))throw new Error("Herói não desbloqueado");
+ const item=s.equipment.find(gear=>gear.uid===uid);if(!item)throw new Error("Equipamento não está no inventário");
+ const def=EQUIPMENT.find(gear=>gear.id===item.itemId);if(!def)throw new Error("Equipamento inválido");
+ if(!s.equipped[heroId])s.equipped[heroId]={};
+ for(const slots of Object.values(s.equipped)){if(slots[def.slot]===uid)delete slots[def.slot]}
+ s.equipped[heroId][def.slot]=uid;return def;
+}
+export function unequipEquipment(s,heroId,slot){
+ if(!["weapon","armor","relic"].includes(slot))throw new Error("Espaço inválido");
+ if(!s.equipped[heroId]?.[slot])throw new Error("Nenhum item equipado nesse espaço");
+ const uid=s.equipped[heroId][slot];delete s.equipped[heroId][slot];return uid;
 }

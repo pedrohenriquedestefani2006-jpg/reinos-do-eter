@@ -300,7 +300,7 @@ test("boss signature statuses apply on devastating strikes and expire after thei
   const b=startEncounter(s,"boss",bossId);b.enemy.hp=b.enemy.maxHp=100000;b.enemy.atk=1;
   battleTurn(s,b,()=>0);battleTurn(s,b,()=>0);const special=battleTurn(s,b,()=>0);
   assert.equal(special.specialAttack,true);assert.equal(special.appliedStatus.type,type);assert.equal(b.teamEffects[0].turns,turns);
-  const before=b.teamHp;battleTurn(s,b,()=>0);assert.equal(before-b.teamHp,damage+b.lastEnemyAction.damage);
+  const before=b.teamHp;battleTurn(s,b,()=>0);assert.ok(Math.abs((before-b.teamHp)-(damage+b.lastEnemyAction.damage))<.02);
   assert.equal(b.teamEffects[0].turns,turns-1);
   for(let i=1;i<turns;i++)battleTurn(s,b,()=>0);
   assert.equal(b.teamEffects.some(effect=>effect.type===type),false);

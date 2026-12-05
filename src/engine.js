@@ -206,7 +206,7 @@ export function usePetSkill(s,b,rng=Math.random){
  }else if(pet.skillType==="siphon"){
   damage=Math.max(1,Math.round(power*skillPower));
   b.enemy.hp=Math.max(0,b.enemy.hp-damage);
-  const before=b.teamHp,healing=Math.min(35,12*growth);
+  const before=b.teamHp,healing=Math.min(35,18*growth);
   b.teamHp=Math.min(100,b.teamHp+healing);
   effect=damage+" de dano e recuperou "+(b.teamHp-before)+"% de integridade";
  }else if(pet.skillType==="guard"){

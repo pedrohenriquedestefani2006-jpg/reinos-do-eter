@@ -314,3 +314,12 @@ test("Orynth curse increases incoming attacks while active and status damage can
  b.teamHp=1;b.teamEffects=[{type:"burn",label:"Queimadura",damage:4,turns:2}];
  const lethal=battleTurn(s,b,()=>0);assert.equal(lethal.statusDamage,1);assert.equal(b.teamHp,0);assert.equal(b.done,true);assert.equal(lethal.won,false);
 });
+
+
+test("rejected skill actions do not consume or tick active status effects",()=>{
+ const s=freshState(),b=startEncounter(s);b.enemy.hp=b.enemy.maxHp=100000;
+ b.teamEffects=[{type:"burn",label:"Queimadura",damage:4,turns:2}];b.skillCooldown=2;
+ assert.throws(()=>E.useHeroSkill(s,b,()=>0),/recarga/);assert.equal(b.teamHp,100);assert.equal(b.teamEffects[0].turns,2);
+ b.skillCooldown=0;b.petSkillCooldown=2;
+ assert.throws(()=>E.usePetSkill(s,b,()=>0),/recarga/);assert.equal(b.teamHp,100);assert.equal(b.teamEffects[0].turns,2);
+});

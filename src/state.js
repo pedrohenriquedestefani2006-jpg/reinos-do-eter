@@ -1,7 +1,7 @@
 import {HEROES,PETS,EQUIPMENT,BOSSES} from "./data.js";
 
 export const freshState=()=>({
- schemaVersion:7,dungeon:{day:"",entries:0,floor:1},bossClears:[],pets:["wisp"],activePet:"wisp",gems:500,gold:500,tickets:5,essence:0,level:1,xp:0,
+ schemaVersion:8,dungeon:{day:"",entries:0,floor:1},bossClears:[],pets:["wisp"],activePet:"wisp",petEssence:0,petProgress:{wisp:{level:1,stars:0}},gems:500,gold:500,tickets:5,essence:0,level:1,xp:0,
  owned:[{id:"golem",level:1,stars:0},{id:"crimson",level:1,stars:0},{id:"jade",level:1,stars:0}],
  equipment:[],equipped:{},team:["golem","crimson","jade",null],stage:1,clears:0,bossWins:0,wave:0,inventory:[],pity:0
 });
@@ -10,8 +10,8 @@ const integer=(value,fallback,min=0,max=2147483647)=>{
 };
 export function normalizeState(raw){
  const base=freshState();if(!raw||typeof raw!=="object"||Array.isArray(raw))return base;
- const s={...base,...raw,schemaVersion:7};
- for(const key of ["gems","gold","tickets","essence","xp","clears","bossWins","wave"])s[key]=integer(s[key],base[key]);
+ const s={...base,...raw,schemaVersion:8};
+ for(const key of ["gems","gold","tickets","essence","petEssence","xp","clears","bossWins","wave"])s[key]=integer(s[key],base[key]);
  for(const key of ["level","stage"])s[key]=integer(s[key],base[key],1,1000000);
  s.pity=integer(s.pity,0,0,49);
  const dungeon=raw.dungeon&&typeof raw.dungeon==="object"?raw.dungeon:base.dungeon;
@@ -30,6 +30,9 @@ export function normalizeState(raw){
  const petIds=new Set(PETS.map(pet=>pet.id));
  s.pets=[...new Set((Array.isArray(s.pets)?s.pets:base.pets).filter(id=>petIds.has(id)))];
  if(!s.pets.length)s.pets=["wisp"];
+ const petProgress={};
+ for(const id of s.pets){const p=raw.petProgress&&typeof raw.petProgress==="object"?raw.petProgress[id]:null;petProgress[id]={level:integer(p?.level,1,1,20),stars:integer(p?.stars,0,0,5)};}
+ s.petProgress=petProgress;
  if(!petIds.has(s.activePet)||!s.pets.includes(s.activePet))s.activePet=s.pets[0];
  s.inventory=Array.isArray(s.inventory)?s.inventory:[];
  const validGear=new Set(EQUIPMENT.map(item=>item.id));

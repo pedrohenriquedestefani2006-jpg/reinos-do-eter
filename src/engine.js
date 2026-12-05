@@ -59,14 +59,33 @@ export function useHeroSkill(s,b,rng=Math.random){
  if((b.skillCooldown??0)>0)throw new Error("Habilidade em recarga: "+b.skillCooldown+" turno(s)");
  const id=s.team.find(Boolean),owned=s.owned.find(h=>h.id===id),hero=HEROES.find(h=>h.id===id);
  if(!owned||!hero)throw new Error("Equipe um herói para usar habilidade");
- const kind=hero.role==="Suporte"?"heal":hero.role==="Defesa"?"guard":hero.skillType??"strike";
+ const kind=hero.skillType??"strike",power=hero.skillPower??.7;
  let effect,damage=0;
- if(kind==="heal"){const before=b.teamHp;b.teamHp=Math.min(100,b.teamHp+Math.round(28*(1+teamSynergy(s).healingBonus)));effect="cura de "+(b.teamHp-before)+"%"}
- else if(kind==="guard"){b.guard=.55;effect="proteção de 55% contra o próximo ataque"}
- else if(kind==="weaken"){b.weaken=1;effect="enfraquece o próximo ataque inimigo em 25%"}
- else if(kind==="drain"){damage=Math.max(1,Math.round((hero.atk+heroPower(owned,s)*.25)*.55));b.enemy.hp=Math.max(0,b.enemy.hp-damage);const healed=Math.min(18,Math.ceil(damage*.08));b.teamHp=Math.min(100,b.teamHp+healed);effect=damage+" de dano e "+healed+"% de cura"}
- else if(kind==="focus"){b.damageBoost=.35;effect="próximo ataque recebe +35% de dano"}
- else {damage=Math.max(1,Math.round((hero.atk+heroPower(owned,s)*.25)*.72));b.enemy.hp=Math.max(0,b.enemy.hp-damage);effect=damage+" de dano"}
+ if(kind==="heal"){
+  const before=b.teamHp,amount=Math.round(16+power*18);
+  b.teamHp=Math.min(100,b.teamHp+Math.round(amount*(1+teamSynergy(s).healingBonus)));
+  effect="cura de "+(b.teamHp-before)+"%";
+ }else if(kind==="guard"){
+  const reduction=Math.min(.72,.35+power*.3);b.guard=reduction;
+  effect="barreira reduz o próximo golpe em "+Math.round(reduction*100)+"%";
+ }else if(kind==="weaken"){
+  const reduction=Math.min(.6,.2+power*.3);b.weaken=1;b.petWeaken=reduction;
+  effect="enfraquece o próximo ataque inimigo em "+Math.round(reduction*100)+"%";
+ }else if(kind==="drain"){
+  damage=Math.max(1,Math.round((hero.atk+heroPower(owned,s)*.25)*(.35+power*.25)));
+  b.enemy.hp=Math.max(0,b.enemy.hp-damage);
+  const healed=Math.min(22,Math.ceil(damage*.08));b.teamHp=Math.min(100,b.teamHp+healed);
+  effect=damage+" de dano e "+healed+"% de cura";
+ }else if(kind==="focus"){
+  b.damageBoost=Math.min(.85,.25+power*.5);effect="próximo ataque recebe +"+Math.round(b.damageBoost*100)+"% de dano";
+ }else if(kind==="execute"){
+  const base=.5+power*.4,multiplier=base*(b.enemy.hp<=b.enemy.maxHp*.3?1.5:1);
+  damage=Math.max(1,Math.round((hero.atk+heroPower(owned,s)*.25)*multiplier));
+  b.enemy.hp=Math.max(0,b.enemy.hp-damage);effect=damage+" de dano"+(multiplier>base?" · execução fortalecida":"");
+ }else{
+  damage=Math.max(1,Math.round((hero.atk+heroPower(owned,s)*.25)*(.45+power*.35)));
+  b.enemy.hp=Math.max(0,b.enemy.hp-damage);effect=damage+" de dano";
+ }
  advanceTurn(b);b.skillCooldown=3;
  const incoming=b.enemy.hp>0?enemyTurn(s,b,rng):0;
  const regenerated=restorePassive(s,b);

@@ -26,7 +26,8 @@ test("online state subscriptions return a safe unsubscribe function",()=>{
 
 test("cloud save API exposes explicit upload and restore operations",()=>{
  assert.equal(typeof syncPlayerSave,"function");
- assert.equal(typeof loadPlayerSave,"function");\n assert.equal(typeof restoreMyRoom,"function");
+ assert.equal(typeof loadPlayerSave,"function");
+ assert.equal(typeof restoreMyRoom,"function");
 });
 
 test("room presence uses the room id returned by RPC after reconnect",()=>{

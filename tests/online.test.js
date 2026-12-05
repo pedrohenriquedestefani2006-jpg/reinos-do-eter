@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {onlineConfigured,getOnlineSnapshot,onOnlineChange,syncPlayerSave,loadPlayerSave} from "../src/online.js";
+import {onlineConfigured,getOnlineSnapshot,onOnlineChange,syncPlayerSave,loadPlayerSave,roomPresenceId,restoreMyRoom} from "../src/online.js";
 import {SUPABASE_URL,SUPABASE_ANON_KEY} from "../src/online-config.js";
 
 test("online client has a valid public Supabase configuration",()=>{
@@ -27,4 +27,11 @@ test("online state subscriptions return a safe unsubscribe function",()=>{
 test("cloud save API exposes explicit upload and restore operations",()=>{
  assert.equal(typeof syncPlayerSave,"function");
  assert.equal(typeof loadPlayerSave,"function");
+ assert.equal(typeof restoreMyRoom,"function");
+});
+
+test("room presence uses the room id returned by RPC after reconnect",()=>{
+ assert.equal(roomPresenceId({room_id:"room-123",room_code:"ABC123"}),"room-123");
+ assert.equal(roomPresenceId({id:"legacy-room"}),"legacy-room");
+ assert.equal(roomPresenceId(null),null);
 });

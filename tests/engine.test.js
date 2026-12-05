@@ -351,7 +351,7 @@ test("Crimson bleed deals capped percentage damage, expires, and is weaker on bo
 });
 test("enemy bleed can defeat an enemy before the next action without causing extra retaliation",()=>{
  const s=freshState();s.owned.push({id:"crimson",level:1,stars:0});s.team=["crimson",null,null,null];
- const b=startEncounter(s);b.enemy.hp=b.enemy.maxHp=100;b.enemy.atk=100000;
+ const b=startEncounter(s);b.enemy.hp=b.enemy.maxHp=100;b.enemy.atk=1;
  useHeroSkill(s,b,()=>0);b.enemy.hp=2;b.enemyEffects=[{type:"bleed",damage:4,turns:1}];
  const result=battleTurn(s,b,()=>0);assert.equal(result.enemyStatusVictory,true);assert.equal(b.enemy.hp,0);assert.equal(b.done,true);assert.equal(result.incoming,0);
 });

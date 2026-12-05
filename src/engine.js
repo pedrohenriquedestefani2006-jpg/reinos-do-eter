@@ -1,4 +1,4 @@
-import {HEROES,RARITIES,ENEMIES,PETS,EQUIPMENT,BOSSES} from "./data.js";
+import {HEROES,RARITIES,ENEMIES,PETS,EQUIPMENT,BOSSES,WORLD_BOSS} from "./data.js";
 import {heroPower,teamPower} from "./state.js";
 
 export function weightedRarity(rng=Math.random){let roll=rng()*100;for(const [name,weight] of RARITIES){roll-=weight;if(roll<0)return name}return "Comum"}
@@ -18,8 +18,24 @@ const DUNGEON_FLOORS=[
 ];
 export const DUNGEON_DAILY_ENTRIES=3;
 function localDayKey(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")}
+export const WORLD_BOSS_DAILY_ATTEMPTS=3;
+export function worldBossStatus(s,dayKey=localDayKey()){
+ const current=s.worldBoss&&s.worldBoss.day===dayKey?s.worldBoss:{day:dayKey,attempts:0,bestDamage:0,totalDamage:0,defeats:0};
+ return {day:dayKey,attempts:current.attempts,remaining:Math.max(0,WORLD_BOSS_DAILY_ATTEMPTS-current.attempts),bestDamage:current.bestDamage,totalDamage:current.totalDamage,defeats:current.defeats,maxAttempts:WORLD_BOSS_DAILY_ATTEMPTS};
+}
 export function dungeonStatus(s,dayKey=localDayKey()){const d=s.dungeon&&s.dungeon.day===dayKey?s.dungeon:{day:dayKey,entries:0,floor:s.dungeon?.floor??1};return {day:d.day,entries:d.entries,floor:d.floor,remaining:Math.max(0,DUNGEON_DAILY_ENTRIES-d.entries),completed:d.floor>DUNGEON_FLOORS.length,maxFloors:DUNGEON_FLOORS.length}}
 export function startEncounter(s,kind="story",bossId="elder-dragon",dayKey=localDayKey()){
+ if(kind==="worldBoss"){
+  const status=worldBossStatus(s,dayKey);
+  if(status.remaining<=0)throw new Error("Suas três tentativas do Chefe Mundial já foram usadas hoje.");
+  const power=teamPower(s);if(power<=0)throw new Error("Equipe vazia: equipe ao menos um herói");
+  const hp=Math.max(1800,Math.round(power*WORLD_BOSS.hpMultiplier));
+  const atk=Math.max(8,Math.round(power*WORLD_BOSS.attackMultiplier));
+  s.worldBoss={day:status.day,attempts:status.attempts+1,bestDamage:status.bestDamage,totalDamage:status.totalDamage,defeats:status.defeats};
+  const pet=PETS.find(p=>p.id===s.activePet);
+  return {kind,bossId:WORLD_BOSS.id,worldBossDay:status.day,enemy:{name:WORLD_BOSS.name,emoji:WORLD_BOSS.emoji,hp,maxHp:hp,atk},teamHp:100,turn:0,done:false,enraged:false,enemyIntent:"normal",lastEnemyAction:null,teamEffects:[],enemyEffects:[],skillCooldown:0,petSkillCooldown:0,guard:0,petGuard:0,damageBoost:0,weaken:0,petId:pet?.id??null,rewardClaimed:false};
+ }
+
  if(kind==="dungeon"){
   const status=dungeonStatus(s,dayKey);if(status.remaining<=0)throw new Error("Entradas diárias esgotadas. Volte amanhã.");if(status.completed)throw new Error("Masmorra concluída. Aguarde a próxima rotação.");
   const floor=DUNGEON_FLOORS[status.floor-1];s.dungeon={day:status.day,entries:status.entries+1,floor:status.floor};
@@ -43,7 +59,7 @@ function enemyTurn(s,b,rng=Math.random){
  const freeze=(b.enemyEffects??[]).find(effect=>effect.type==="freeze"&&effect.turns>0);
  if(freeze){
   b.enemyEffects=b.enemyEffects.filter(effect=>effect!==freeze);
-  if(b.kind!=="boss"){
+  if(b.kind!=="boss"&&b.kind!=="worldBoss"){
    b.guard=0;b.petGuard=0;b.weaken=0;b.petWeaken=.25;
    b.lastEnemyAction={special:false,enraged:false,damage:0,frozen:true};
    b.enemyIntent=(b.turn+1)%3===0?"heavy":"normal";
@@ -52,21 +68,21 @@ function enemyTurn(s,b,rng=Math.random){
   freeze.turns=0;b.enemyEffects=b.enemyEffects.filter(effect=>effect.turns>0);
  }
  const petBonus=petBonuses(s),synergy=teamSynergy(s),passive=teamPassives(s);
- if(b.kind==="boss"&&!b.enraged&&b.enemy.hp<=b.enemy.maxHp*.5)b.enraged=true;
+ if((b.kind==="boss"||b.kind==="worldBoss")&&!b.enraged&&b.enemy.hp<=b.enemy.maxHp*.5)b.enraged=true;
  const special=b.turn>0&&b.turn%3===0;
- const phaseMultiplier=b.kind==="boss"&&b.enraged?1.25:1;
+ const phaseMultiplier=(b.kind==="boss"||b.kind==="worldBoss")&&b.enraged?1.25:1;
  const specialMultiplier=special?1.6:1;
  const attackPower=b.enemy.atk*(b.weaken>0?1-(b.petWeaken??.25):1)*phaseMultiplier*specialMultiplier;
  const cursed=(b.teamEffects??[]).some(effect=>effect.type==="curse"&&effect.turns>0);
  const incoming=Math.max(1,Math.round(attackPower*(cursed?1.15:1)*(.75+rng()*.5)*(1-(petBonus.damageReduction))*(1-synergy.damageReduction)*(1-passive.damageReduction)*(1-(b.guard??0))*(1-(b.petGuard??0))));
  b.guard=0;b.petGuard=0;b.weaken=0;b.petWeaken=.25;b.teamHp=Math.max(0,b.teamHp-incoming);
  let appliedStatus=null;
- if(special&&b.kind==="boss"){
-  const signatures={"elder-dragon":{type:"burn",label:"Queimadura",damage:4,turns:2,description:"chamas queimam 4% da integridade por turno"},"void-matriarch":{type:"poison",label:"Veneno",damage:3,turns:3,description:"veneno causa 3% de dano por turno"},"orynth":{type:"curse",label:"Maldição",damage:2,turns:2,description:"maldição causa 2% por turno e aumenta dano recebido em 15%"}};
+ if(special&&(b.kind==="boss"||b.kind==="worldBoss")){
+  const signatures={"elder-dragon":{type:"burn",label:"Queimadura",damage:4,turns:2,description:"chamas queimam 4% da integridade por turno"},"void-matriarch":{type:"poison",label:"Veneno",damage:3,turns:3,description:"veneno causa 3% de dano por turno"},"orynth":{type:"curse",label:"Maldição",damage:2,turns:2,description:"maldição causa 2% por turno e aumenta dano recebido em 15%"},"rift-colossus":{type:"corruption",label:"Corrupção",damage:2,turns:3,description:"corrupção drena 2% da integridade por turno"}};
   const signature=signatures[b.bossId];
   if(signature){b.teamEffects??=[];const existing=b.teamEffects.find(effect=>effect.type===signature.type);if(existing){existing.turns=Math.max(existing.turns,signature.turns);existing.damage=signature.damage}else b.teamEffects.push({...signature});appliedStatus={...signature};}
  }
- b.lastEnemyAction={special,enraged:b.kind==="boss"&&b.enraged,damage:incoming,appliedStatus,controlResisted:!!freeze};
+ b.lastEnemyAction={special,enraged:(b.kind==="boss"||b.kind==="worldBoss")&&b.enraged,damage:incoming,appliedStatus,controlResisted:!!freeze};
  b.enemyIntent=(b.turn+1)%3===0?"heavy":"normal";
  if(b.teamHp===0)b.done=true;
  return incoming;
@@ -119,6 +135,23 @@ export function battleTurn(s,b,rng=Math.random){
  if(b.enemy.hp===0)b.done=true;
  return {won:b.enemy.hp===0?true:b.teamHp===0?false:null,damage,incoming,regenerated,critical,specialAttack:!!b.lastEnemyAction?.special,enraged:!!b.lastEnemyAction?.enraged,appliedStatus:b.lastEnemyAction?.appliedStatus??null,statusDamage,enemyStatusDamage,frozen:!!b.lastEnemyAction?.frozen,controlResisted:!!b.lastEnemyAction?.controlResisted};
 }
+export function claimWorldBossAttempt(s,b){
+ if(b?.kind!=="worldBoss")throw new Error("Encontro não é um Chefe Mundial");
+ if(b.rewardClaimed)throw new Error("Recompensa desta tentativa já foi resgatada");
+ const day=b.worldBossDay??localDayKey();
+ const record=s.worldBoss&&s.worldBoss.day===day?s.worldBoss:null;
+ if(!record||record.attempts<1)throw new Error("Tentativa do Chefe Mundial não registrada");
+ const maxHp=Math.max(1,b.enemy.maxHp),damage=Math.max(0,Math.min(maxHp,maxHp-b.enemy.hp)),ratio=damage/maxHp;
+ const gold=Math.round(80+damage*.04),gems=Math.round(5+ratio*30);
+ const essence=ratio>=.75?2:ratio>=.4?1:0,petEssence=ratio>=.35?1:0;
+ s.gold+=gold;s.gems+=gems;s.essence=(s.essence??0)+essence;s.petEssence=(s.petEssence??0)+petEssence;
+ s.xp=(s.xp??0)+Math.round(25+ratio*50);
+ s.worldBoss={...record,bestDamage:Math.max(record.bestDamage,damage),totalDamage:record.totalDamage+damage,defeats:record.defeats+(b.enemy.hp<=0?1:0)};
+ while(s.xp>=s.level*100){s.xp-=s.level*100;s.level++;s.gems+=75}
+ b.rewardClaimed=true;b.done=true;
+ return {damage,ratio,gold,gems,essence,petEssence,remaining:Math.max(0,WORLD_BOSS_DAILY_ATTEMPTS-record.attempts),defeated:b.enemy.hp<=0};
+}
+
 export function claimVictory(s,b){
  if(!b.done||b.enemy.hp>0)throw new Error("Vitória ainda não confirmada");
  if(b.rewardClaimed)throw new Error("Recompensa desta batalha já foi resgatada");

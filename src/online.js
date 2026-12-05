@@ -61,3 +61,37 @@ export async function leaveRoom(){
  snapshot.room=null;if(globalChannel)await globalChannel.track({user_id:session.user.id,display_name:cleanName(session.user.user_metadata?.display_name??session.user.email?.split("@")[0]),room_id:null,online_at:new Date().toISOString()});
  await refreshRooms();emit();
 }
+
+
+export async function syncPlayerSave(saveData){
+ const c=await getClient();
+ if(!session?.user)throw new Error("Entre na sua conta para salvar o progresso na nuvem.");
+ if(!saveData||typeof saveData!=="object"||Array.isArray(saveData))throw new Error("Dados de progresso inválidos.");
+ const payload=JSON.parse(JSON.stringify(saveData));
+ const serialized=JSON.stringify(payload);
+ if(serialized.length>240000)throw new Error("O progresso excede o limite seguro de armazenamento.");
+ const updatedAt=new Date().toISOString();
+ const {error}=await c.from("eter_player_saves").upsert({
+  user_id:session.user.id,
+  save_data:payload,
+  schema_version:Number.isInteger(payload.schemaVersion)?payload.schemaVersion:1,
+  updated_at:updatedAt
+ },{onConflict:"user_id"});
+ if(error)throw error;
+ snapshot.error="";
+ emit();
+ return {updatedAt};
+}
+
+export async function loadPlayerSave(){
+ const c=await getClient();
+ if(!session?.user)throw new Error("Entre na sua conta para carregar o progresso da nuvem.");
+ const {data,error}=await c.from("eter_player_saves")
+  .select("save_data,schema_version,updated_at")
+  .eq("user_id",session.user.id)
+  .maybeSingle();
+ if(error)throw error;
+ if(!data)return null;
+ if(!data.save_data||typeof data.save_data!=="object"||Array.isArray(data.save_data))throw new Error("O save da nuvem está inválido.");
+ return {saveData:data.save_data,schemaVersion:data.schema_version,updatedAt:data.updated_at};
+}

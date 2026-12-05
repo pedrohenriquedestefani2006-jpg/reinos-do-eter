@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {freshState,heroPower,teamPower} from "../src/state.js";
-import {HEROES} from "../src/data.js";
+import {HEROES,ENEMIES} from "../src/data.js";
 import {weightedRarity,summon,summonOne,summonWithTickets,upgradeHero,equipHero,equipBest,startEncounter,battleTurn,claimVictory} from "../src/engine.js";
 test("catalog contains one hundred unique heroes across seven rarities",()=>{assert.equal(HEROES.length,100);assert.equal(new Set(HEROES.map(h=>h.id)).size,100);assert.deepEqual(new Set(HEROES.map(h=>h.rarity)),new Set(["Comum","Incomum","Raro","Épico","Lendário","Mítico","Secreto"]))});
 test("fresh state starts with valid resources and team",()=>{const s=freshState();assert.equal(s.gems,500);assert.equal(s.team.length,4);assert.ok(teamPower(s)>0)});
@@ -23,3 +23,9 @@ test("hero active skill applies role effect and cooldown",()=>{const s=freshStat
 test("pet passives apply the exact advertised damage and defense modifiers",()=>{const s=freshState();s.pets.push("drake");s.activePet="drake";const b=startEncounter(s);b.enemy.hp=b.enemy.maxHp=10000;const result=battleTurn(s,b,()=>0);assert.equal(result.damage,Math.round(teamPower(s)*.18*1.14));s.activePet="moss";const b2=startEncounter(s);b2.enemy.hp=b2.enemy.maxHp=10000;const result2=battleTurn(s,b2,()=>0);assert.ok(result2.incoming<result.incoming)});
 test("oracle owl has both advertised combat bonuses",()=>{const owl=PETS.find(p=>p.id==="owl");assert.equal(owl.damageBonus,.03);assert.equal(owl.damageReduction,.03)});
 test("battle initializes skill cooldown and guard state",()=>{const b=startEncounter(freshState());assert.equal(b.skillCooldown,0);assert.equal(b.guard,0)});
+
+test("hero skill consumes a turn and the enemy retaliates",()=>{const s=freshState();const b=startEncounter(s);const before=b.teamHp;const r=useHeroSkill(s,b,()=>0);assert.equal(b.turn,1);assert.ok(r.incoming>0);assert.equal(b.teamHp,before-r.incoming);assert.equal(b.skillCooldown,3)});
+test("guard skill reduces the same-turn retaliation",()=>{const s=freshState();s.team=["jade",null,null,null];const b=startEncounter(s);const r=useHeroSkill(s,b,()=>0);assert.equal(r.hero.id,"jade");assert.equal(r.incoming,Math.round(b.enemy.atk*.75*.45));assert.equal(b.guard,0)});
+test("victory rewards can only be claimed once",()=>{const s=freshState();const b=startEncounter(s);b.enemy.hp=1;assert.equal(battleTurn(s,b,()=>0).won,true);claimVictory(s,b);const gold=s.gold;assert.throws(()=>claimVictory(s,b),/já foi resgatada/);assert.equal(s.gold,gold)});
+test("tower scales from the wave and advances exactly once on victory",()=>{const s=freshState();s.wave=5;const b=startEncounter(s,"tower");assert.ok(b.enemy.hp>ENEMIES[0].hp);b.enemy.hp=0;b.done=true;claimVictory(s,b);assert.equal(s.wave,6);assert.throws(()=>claimVictory(s,b),/já foi resgatada/)});
+test("weaken effect reduces the next enemy strike and is consumed",()=>{const s=freshState();s.owned.push({id:"lion",level:1,stars:0});s.team=["lion",null,null,null];const b=startEncounter(s);b.enemy.hp=100000;const r=useHeroSkill(s,b,()=>0);assert.ok(r.incoming>0);assert.equal(b.weaken,0)});

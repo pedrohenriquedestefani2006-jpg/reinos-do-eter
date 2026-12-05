@@ -1,1 +1,13 @@
-{"name":"reinos-do-eter","version":"0.1.0","private":true,"type":"module","scripts":{"test":"node --test","check":"node --check src/main.js && node --check src/engine.js && node --check src/state.js && node --check src/data.js"},"engines":{"node":">=20"}}
+{
+  "name": "reinos-do-eter",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "check": "node --check src/main.js && node --check src/engine.js && node --check src/state.js && node --check src/data.js && node --check src/online.js && node --check src/online-config.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

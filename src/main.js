@@ -42,6 +42,43 @@ function renderHome(){
  '<article class="mode-card mode-boss"><div class="mode-art boss-art"><span>☠</span><b>COLOSSO</b></div><div class="mode-content"><span>04 · CHEFES</span><h3>DESAFIOS DO ÉTER</h3><p>'+bossStatus.remaining+' tentativas mundiais restantes hoje.</p><button data-go="boss">VER CHEFES ›</button></div></article></div>'+
  '<div class="home-footer"><span>✦ DICA DO GUARDIÃO</span> Heróis repetidos aumentam estrelas. Combine funções para ativar sinergias e avance até a Torre do Infinito.</div></section>';
 }
+function renderSummon(){
+ const featured=HEROES.find(hero=>hero.id==="phoenix");
+ const chances=[["Comum","48%"],["Incomum","25%"],["Raro","15%"],["Épico","8%"],["Lendário","3%"],["Mítico","0,9%"],["Secreto","0,1%"]];
+ const chanceMarkup=chances.map(pair=>'<div class="chance-card"><span>'+pair[0]+'</span><b>'+pair[1]+'</b></div>').join("");
+ return '<section class="panel rpg-panel summon-panel"><div class="system-heading"><div><div class="eyebrow">PORTAL ENTRE DIMENSÕES</div><h1>INVOCAR GUARDIÕES</h1><p>O poder do Éter responde à sua vontade. Recrute novos aliados para sua equipe.</p></div><div class="system-score"><small>CRISTAIS DISPONÍVEIS</small><strong>💎 '+state.gems.toLocaleString("pt-BR")+'</strong><span>🎟 '+state.tickets+' TICKETS DE INVOCAÇÃO</span></div></div>'+
+ '<div class="summon-feature"><div class="summon-feature-copy"><span class="eyebrow">DESTAQUE DO PORTAL · RARIDADE SECRETA</span><h2>FÊNIX CELESTIAL</h2><p>Um guardião que renasce das chamas do Éter. A maior raridade do catálogo aguarda além do véu.</p><div class="feature-tags"><span>✦ SECRETO</span><span>SUPORTE</span><span>RENASCIMENTO</span></div><div class="pity-block"><div><b>GARANTIA MÍTICA OU SUPERIOR</b><span>'+state.pity+'/50</span></div><div class="bar pity-bar"><i style="width:'+Math.min(100,state.pity/50*100)+'%"></i></div><small>'+Math.max(0,50-state.pity)+' invocações até a garantia</small></div></div>'+heroArtMarkup(featured,"feature-portrait")+'</div>'+
+ '<div class="summon-controls"><article class="summon-choice"><div class="summon-choice-art">✧</div><div><small>INVocação RÁPIDA</small><h3>INVOCAR ×1</h3><p>100 💎 · 1 guardião aleatório</p></div><button class="blue-button" data-summon="1">INVOCAR ×1</button></article><article class="summon-choice premium"><div class="summon-choice-art">✦</div><div><small>MELHOR CUSTO-BENEFÍCIO</small><h3>INVOCAR ×10</h3><p>900 💎 · 10 guardiões aleatórios</p></div><button class="gold-button" data-summon="10">INVOCAR ×10</button></article></div>'+
+ '<div class="ticket-row"><div><b>INVOCAR COM TICKETS</b><small>Você possui '+state.tickets+' tickets</small></div><button class="blue-button" data-ticket-summon="1" '+(state.tickets<1?"disabled":"")+' >USAR 1 TICKET</button></div>'+
+ '<div class="section-heading compact"><div><span class="eyebrow">PROBABILIDADES BASE</span><h2>RARIDADES DO PORTAL</h2></div><span class="section-note">DUPLICATAS CONVERTEM EM ESTRELAS</span></div><div class="chance-grid">'+chanceMarkup+'</div>'+
+ '<div id="results" class="notice">O portal aguarda sua escolha. Cada invocação aumenta o contador de garantia.</div></section>';
+}
+function renderPets(){
+ const active=PETS.find(p=>p.id===state.activePet)||PETS[0];
+ const progress=state.petProgress?.[active.id]||{level:1,stars:0};
+ const scale=E.petGrowthMultiplier(state,active.id);
+ const cards=PETS.map(p=>{
+  const owned=state.pets.includes(p.id);
+  const cost=p.rarity==="Comum"?150:p.rarity==="Incomum"?300:p.rarity==="Raro"?600:p.rarity==="Épico"?1200:p.rarity==="Lendário"?2500:p.rarity==="Mítico"?5000:10000;
+  const pr=state.petProgress?.[p.id]||{level:1,stars:0};
+  const levelCost=owned&&pr.level<20?E.petLevelCost(state,p.id):null;
+  const evoCost=owned&&pr.level>=20&&pr.stars<5?E.petEvolutionCost(state,p.id):null;
+  const growth=owned?E.petGrowthMultiplier(state,p.id):1;
+  let actions="";
+  if(owned){
+   actions='<div class="pet-stars">'+"★".repeat(pr.stars)+"☆".repeat(5-pr.stars)+'</div><button class="blue-button wide" data-pet-equip="'+p.id+'">'+(state.activePet===p.id?"MASCOTE ATIVO":"EQUIPAR")+'</button>';
+   if(levelCost) actions+='<button class="small-button wide" data-pet-level="'+p.id+'">TREINAR · '+levelCost+' 🪙</button>';
+   if(evoCost) actions+='<button class="gold-button wide" data-pet-evolve="'+p.id+'">EVOLUIR · '+evoCost.gold+' 🪙 + '+evoCost.essence+' ✧</button>';
+  }else{
+   actions='<button class="gold-button wide" data-pet-unlock="'+p.id+'">DESBLOQUEAR · '+cost+' 🪙</button>';
+  }
+  return '<article class="pet-card '+(owned?"owned":"locked")+(state.activePet===p.id?" active-pet":"")+'"><div class="pet-card-top"><span class="rarity '+p.rarity+'">'+p.rarity+'</span><span>'+(owned?"NÍVEL "+pr.level:"BLOQUEADO")+'</span></div>'+petArtMarkup(p,"pet-card-art")+'<b>'+p.name+'</b><small>'+p.skillName+'</small><p>'+p.passive+'</p><div class="pet-metrics"><span>⚔ +'+Math.round((p.damageBonus??0)*growth*100)+'%</span><span>🛡 -'+Math.round((p.damageReduction??0)*growth*100)+'%</span></div>'+actions+'</article>';
+ }).join("");
+ return '<section class="panel rpg-panel pets-panel"><div class="system-heading"><div><div class="eyebrow">SANTUÁRIO DOS COMPANHEIROS</div><h1>MASCOTES DO ÉTER</h1><p>Companheiros leais que fortalecem seu grupo com habilidades ativas e passivas.</p></div><div class="system-score"><small>ESSÊNCIA DE MASCOTE</small><strong>✧ '+(state.petEssence??0)+'</strong><span>ATIVO · '+active.name.toUpperCase()+'</span></div></div>'+
+ '<div class="system-tabs"><button class="tab active">COMPANHEIROS</button><button class="tab">TREINAMENTO</button><button class="tab">EVOLUÇÃO</button><span class="tab-spacer"></span><span class="owned-count">'+state.pets.length+' / '+PETS.length+' DESBLOQUEADOS</span></div>'+
+ '<div class="pet-feature">'+petArtMarkup(active,"feature-pet")+'<div><span class="eyebrow">MASCOTE EQUIPADO</span><h2>'+active.name+'</h2><p>'+active.passive+'</p><div class="feature-tags"><span>'+active.rarity.toUpperCase()+'</span><span>NÍVEL '+progress.level+'/20</span><span>'+"★".repeat(progress.stars)+"☆".repeat(5-progress.stars)+'</span></div><div class="pet-feature-stats"><b>+'+Math.round((active.damageBonus??0)*scale*100)+'% DANO</b><b>-'+Math.round((active.damageReduction??0)*scale*100)+'% DANO RECEBIDO</b></div><p class="muted"><strong>HABILIDADE:</strong> '+active.skillName+' — '+active.skillDescription+'</p></div></div>'+
+ '<div class="section-heading compact"><div><span class="eyebrow">COLEÇÃO</span><h2>CATÁLOGO DE MASCOTES</h2></div><span class="section-note">TREINE ATÉ NÍVEL 20 · EVOLUA ATÉ 5 ESTRELAS</span></div><div class="pet-grid">'+cards+'</div></section>';
+}
 function escapeOnline(value){return String(value??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/\x27/g,"&#39;")}
 function renderOnline(){
  const players=onlineSnapshot.players||[],rooms=onlineSnapshot.rooms||[],me=onlineSnapshot.user,room=onlineSnapshot.room,battle=onlineSnapshot.coopBattle;

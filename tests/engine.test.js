@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {freshState,heroPower,teamPower,normalizeState} from "../src/state.js";
-import {HEROES,ENEMIES,EQUIPMENT} from "../src/data.js";
+import {HEROES,ENEMIES,EQUIPMENT,CHAPTERS} from "../src/data.js";
 import {weightedRarity,summon,summonOne,summonWithTickets,upgradeHero,equipHero,equipBest,startEncounter,battleTurn,claimVictory} from "../src/engine.js";
 test("catalog contains one hundred unique heroes across seven rarities",()=>{assert.equal(HEROES.length,100);assert.equal(new Set(HEROES.map(h=>h.id)).size,100);assert.deepEqual(new Set(HEROES.map(h=>h.rarity)),new Set(["Comum","Incomum","Raro","Épico","Lendário","Mítico","Secreto"]))});
 test("fresh state starts with valid resources and team",()=>{const s=freshState();assert.equal(s.gems,500);assert.equal(s.team.length,4);assert.ok(teamPower(s)>0)});
@@ -113,4 +113,20 @@ test("renewal passive regenerates after hero and pet abilities too",()=>{
  const heroResult=useHeroSkill(s,b,()=>0);assert.equal(heroResult.regenerated,p.regeneration);
  s.pets.push("moss");s.activePet="moss";b=startEncounter(s);b.enemy.hp=100000;b.enemy.atk=1;b.teamHp=50;
  const petResult=usePetSkill(s,b,()=>0);assert.equal(petResult.regenerated,p.regeneration)
+});
+
+test("story campaign contains twelve ordered stages across three chapters",()=>{
+ assert.equal(ENEMIES.length,12);assert.equal(CHAPTERS.length,3);assert.equal(ENEMIES[0].name,"Lobo do Crepúsculo");assert.equal(ENEMIES[11].name,"Orynth, Último dos Deuses")
+});
+test("story advances one unique enemy per victory and stops after the final stage",()=>{
+ const s=freshState();for(let stage=1;stage<=ENEMIES.length;stage++){s.stage=stage;const b=startEncounter(s,"story");assert.equal(b.enemy.name,ENEMIES[stage-1].name);b.enemy.hp=0;b.done=true;claimVictory(s,b);assert.equal(s.stage,stage+1)}
+ assert.throws(()=>startEncounter(s,"story"),/concluída/)
+});
+test("tower selects the next enemy on every wave instead of repeating the first",()=>{
+ const s=freshState();for(let wave=0;wave<ENEMIES.length;wave++){s.wave=wave;const b=startEncounter(s,"tower");assert.equal(b.enemy.name,ENEMIES[wave].name)}
+ s.wave=ENEMIES.length;assert.equal(startEncounter(s,"tower").enemy.name,ENEMIES.at(-1).name)
+});
+test("story rewards scale with chapter progress",()=>{
+ const s=freshState();const initialGold=s.gold,first=startEncounter(s,"story");first.enemy.hp=0;first.done=true;claimVictory(s,first);const firstReward=s.gold-initialGold;
+ s.gold=0;s.stage=8;const later=startEncounter(s,"story");later.enemy.hp=0;later.done=true;claimVictory(s,later);assert.ok(s.gold>firstReward)
 });

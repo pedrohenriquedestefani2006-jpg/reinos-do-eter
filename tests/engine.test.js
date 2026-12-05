@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {freshState,heroPower,teamPower,normalizeState} from "../src/state.js";
-import {HEROES,ENEMIES,EQUIPMENT,CHAPTERS} from "../src/data.js";
+import {HEROES,ENEMIES,EQUIPMENT,CHAPTERS,BOSSES} from "../src/data.js";
 import {weightedRarity,summon,summonOne,summonWithTickets,upgradeHero,equipHero,equipBest,startEncounter,battleTurn,claimVictory} from "../src/engine.js";
 test("catalog contains one hundred unique heroes across seven rarities",()=>{assert.equal(HEROES.length,100);assert.equal(new Set(HEROES.map(h=>h.id)).size,100);assert.deepEqual(new Set(HEROES.map(h=>h.rarity)),new Set(["Comum","Incomum","Raro","Épico","Lendário","Mítico","Secreto"]))});
 test("fresh state starts with valid resources and team",()=>{const s=freshState();assert.equal(s.gems,500);assert.equal(s.team.length,4);assert.ok(teamPower(s)>0)});
@@ -31,7 +31,7 @@ test("tower scales from the wave and advances exactly once on victory",()=>{cons
 test("weaken effect reduces the next enemy strike and is consumed",()=>{const s=freshState();s.owned.push({id:"lion",level:1,stars:0});s.team=["lion",null,null,null];const b=startEncounter(s);b.enemy.hp=100000;const r=useHeroSkill(s,b,()=>0);assert.ok(r.incoming>0);assert.equal(b.weaken,0)});
 
 test("save normalization clamps invalid values and removes unknown or duplicate heroes",()=>{const s=normalizeState({gems:-4,gold:"broken",level:0,pity:500,owned:[{id:"golem",level:-8,stars:99},{id:"golem",level:3,stars:1},{id:"not-a-hero",level:1,stars:0}],team:["golem","golem","not-a-hero"],pets:["fox","bad-pet","fox"],activePet:"bad-pet"});assert.equal(s.gems,0);assert.equal(s.gold,500);assert.equal(s.level,1);assert.equal(s.pity,49);assert.equal(s.owned.length,1);assert.equal(s.owned[0].level,1);assert.equal(s.owned[0].stars,5);assert.deepEqual(s.team,["golem",null,null,null]);assert.deepEqual(s.pets,["fox"]);assert.equal(s.activePet,"fox")});
-test("save normalization preserves legacy saves and supplies new defaults",()=>{const s=normalizeState({gems:250,owned:[{id:"jade",level:2,stars:1}],team:["jade"]});assert.equal(s.gems,250);assert.equal(s.schemaVersion,5);assert.deepEqual(s.pets,["wisp"]);assert.equal(s.activePet,"wisp");assert.deepEqual(s.team,["jade",null,null,null])});
+test("save normalization preserves legacy saves and supplies new defaults",()=>{const s=normalizeState({gems:250,owned:[{id:"jade",level:2,stars:1}],team:["jade"]});assert.equal(s.gems,250);assert.equal(s.schemaVersion,6);assert.deepEqual(s.pets,["wisp"]);assert.equal(s.activePet,"wisp");assert.deepEqual(s.team,["jade",null,null,null])});
 test("save normalization safely handles non-object payloads",()=>{assert.equal(normalizeState(null).gems,500);assert.equal(normalizeState([]).team.length,4);assert.equal(normalizeState("invalid").owned.length,3)});
 
 test("equipment forging charges gold and blocks duplicate crafting",()=>{const s=freshState();const uid=forgeEquipment(s,"iron-sword");assert.equal(s.gold,320);assert.equal(s.equipment.length,1);assert.throws(()=>forgeEquipment(s,"iron-sword"),/já possui/);assert.ok(uid)});
@@ -83,7 +83,7 @@ test("equipment upgrade validates ownership, funds and max level without partial
 });
 test("equipment save migration clamps enhancement levels and keeps equipped references valid",()=>{
  const s=normalizeState({gold:1000,equipment:[{uid:"gear",itemId:"iron-sword",level:99},{uid:"bad",itemId:"unknown",level:7}],equipped:{golem:{weapon:"gear"}}});
- assert.equal(s.schemaVersion,5);assert.equal(s.equipment.length,1);assert.equal(s.equipment[0].level,20);assert.equal(s.equipped.golem.weapon,"gear")
+ assert.equal(s.schemaVersion,6);assert.equal(s.equipment.length,1);assert.equal(s.equipment[0].level,20);assert.equal(s.equipped.golem.weapon,"gear")
 });
 
 test("all heroes receive a rarity-scaled passive with valid description",()=>{
@@ -150,4 +150,22 @@ test("hero active skills execute seven distinct mechanics",()=>{
 test("execute skill gains its conditional bonus against a weakened enemy",()=>{
  const hero=HEROES.find(h=>h.skillType==="execute"),s=freshState();if(!s.owned.some(h=>h.id===hero.id))s.owned.push({id:hero.id,level:1,stars:0});s.team=[hero.id,null,null,null];
  const b=startEncounter(s);b.enemy.hp=b.enemy.maxHp*.2;const result=useHeroSkill(s,b,()=>0);assert.match(result.effect,/execução fortalecida/)
+});
+
+test("boss roster has three sequentially unlocked encounters with unique rewards",()=>{
+ const s=freshState();assert.equal(BOSSES.length,3);assert.throws(()=>startEncounter(s,"boss","void-matriarch"),/primeiro/);
+ const first=startEncounter(s,"boss");assert.equal(first.bossId,"elder-dragon");first.enemy.hp=0;first.done=true;claimVictory(s,first);
+ assert.ok(s.bossClears.includes("elder-dragon"));assert.equal(s.essence,5);assert.equal(s.gems,650);
+ const second=startEncounter(s,"boss","void-matriarch");assert.equal(second.enemy.name,"Matriarca do Vazio");second.enemy.hp=0;second.done=true;claimVictory(s,second);
+ assert.ok(s.bossClears.includes("void-matriarch"));assert.equal(s.essence,13);assert.equal(s.gems,760);
+ const third=startEncounter(s,"boss","orynth");assert.equal(third.enemy.name,"Orynth, Último dos Deuses")
+});
+test("boss victories record unique unlocks and reject unknown boss identifiers",()=>{
+ const s=freshState();assert.throws(()=>startEncounter(s,"boss","unknown"),/não encontrado/);
+ const b=startEncounter(s,"boss");b.enemy.hp=0;b.done=true;claimVictory(s,b);assert.deepEqual(s.bossClears,["elder-dragon"]);
+ const repeat=startEncounter(s,"boss");repeat.enemy.hp=0;repeat.done=true;claimVictory(s,repeat);assert.deepEqual(s.bossClears,["elder-dragon"]);assert.equal(s.bossWins,2)
+});
+test("save normalization preserves only unique known boss clears",()=>{
+ const s=normalizeState({bossClears:["elder-dragon","bad","elder-dragon","orynth"]});
+ assert.equal(s.schemaVersion,6);assert.deepEqual(s.bossClears,["elder-dragon","orynth"])
 });

@@ -76,3 +76,9 @@ export const EQUIPMENT=[
 {id:"moon-sigil",name:"Selo Lunar",slot:"relic",rarity:"Raro",atk:18,hp:35,cost:850,emoji:"🌙",description:"+18 ATQ · +35 PV"},
 {id:"void-core",name:"Núcleo do Vazio",slot:"relic",rarity:"Lendário",atk:38,hp:65,cost:2200,emoji:"🔮",description:"+38 ATQ · +65 PV"}
 ];
+
+export const BOSSES=[
+ {id:"elder-dragon",name:"Dragão Ancião",emoji:"🐉",hp:1500,atk:42,goldMultiplier:2.2,gems:75,essence:5,description:"O antigo soberano das chamas protege o primeiro selo."},
+ {id:"void-matriarch",name:"Matriarca do Vazio",emoji:"🕷️",hp:2600,atk:62,goldMultiplier:2.8,gems:110,essence:8,description:"Uma entidade que tece pesadelos entre as dimensões."},
+ {id:"orynth",name:"Orynth, Último dos Deuses",emoji:"🌌",hp:4200,atk:88,goldMultiplier:3.5,gems:160,essence:12,description:"A divindade esquecida que ameaça apagar os reinos."}
+];

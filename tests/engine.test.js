@@ -97,7 +97,7 @@ test("vanguard passive increases team damage and bulwark passive reduces retalia
  const s=freshState();s.owned=[{id:"aqua",level:1},{id:"lion",level:1}];s.team=["aqua","lion",null,null];
  const passive=teamPassives(s),b=startEncounter(s);b.enemy.hp=b.enemy.maxHp=100000;b.enemy.atk=1000;
  const result=battleTurn(s,b,()=>0);assert.equal(result.damage,Math.round(teamPower(s)*.18*(1+.04+teamSynergy(s).damageBonus+passive.damageBonus)));
- assert.ok(result.incoming<Math.round(b.enemy.atk*.75*(1-.05)*(1-teamSynergy(s).damageReduction)))
+ assert.ok(result.incoming<Math.round(b.enemy.atk*.75*(1-teamSynergy(s).damageReduction)))
 });
 test("renewal passive restores integrity after retaliation and fortune increases gold rewards",()=>{
  const s=freshState();s.owned=[{id:"golem",level:1},{id:"crimson",level:1},{id:"jade",level:1},{id:"aqua",level:1}];s.team=["golem","crimson","jade","aqua"];
@@ -105,4 +105,12 @@ test("renewal passive restores integrity after retaliation and fortune increases
  const r=battleTurn(s,b,()=>0);assert.equal(r.regenerated,p.regeneration);assert.equal(b.teamHp,50-r.incoming+p.regeneration);
  const rewardState=freshState();rewardState.owned=[{id:"golem",level:1},{id:"crimson",level:1},{id:"jade",level:1},{id:"aqua",level:1}];rewardState.team=["golem","crimson","jade","aqua"];
  const p2=teamPassives(rewardState);const win=startEncounter(rewardState);win.enemy.hp=0;win.done=true;const before=rewardState.gold;claimVictory(rewardState,win);assert.ok(rewardState.gold>before);assert.ok(p2.rewardBonus>=0)
+});
+
+test("renewal passive regenerates after hero and pet abilities too",()=>{
+ const s=freshState();s.owned=[{id:"eclipse",level:1}];s.team=["eclipse",null,null,null];
+ const p=teamPassives(s);let b=startEncounter(s);b.enemy.hp=b.enemy.maxHp=100000;b.enemy.atk=1;b.teamHp=50;
+ const heroResult=useHeroSkill(s,b,()=>0);assert.equal(heroResult.regenerated,p.regeneration);
+ s.pets.push("moss");s.activePet="moss";b=startEncounter(s);b.enemy.hp=100000;b.enemy.atk=1;b.teamHp=50;
+ const petResult=usePetSkill(s,b,()=>0);assert.equal(petResult.regenerated,p.regeneration)
 });

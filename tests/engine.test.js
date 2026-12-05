@@ -24,7 +24,7 @@ test("pet passives apply the exact advertised damage and defense modifiers",()=>
 test("oracle owl has both advertised combat bonuses",()=>{const owl=PETS.find(p=>p.id==="owl");assert.equal(owl.damageBonus,.03);assert.equal(owl.damageReduction,.03)});
 test("battle initializes skill cooldown and guard state",()=>{const b=startEncounter(freshState());assert.equal(b.skillCooldown,0);assert.equal(b.guard,0)});
 
-test("hero skill consumes a turn and the enemy retaliates",()=>{const s=freshState();const b=startEncounter(s);const before=b.teamHp;const r=useHeroSkill(s,b,()=>0);assert.equal(b.turn,1);assert.ok(r.incoming>0);assert.equal(b.teamHp,before-r.incoming);assert.equal(b.skillCooldown,3)});
+test("hero skill consumes a turn and the enemy retaliates",()=>{const s=freshState();const b=startEncounter(s);const before=b.teamHp;const r=useHeroSkill(s,b,()=>0);assert.equal(b.turn,1);assert.ok(r.incoming>0);assert.equal(b.teamHp,before-r.incoming+r.regenerated);assert.equal(b.skillCooldown,3)});
 test("guard skill reduces the same-turn retaliation",()=>{const s=freshState();s.team=["jade",null,null,null];const b=startEncounter(s);const r=useHeroSkill(s,b,()=>0);assert.equal(r.hero.id,"jade");assert.equal(r.incoming,Math.round(b.enemy.atk*.75*.45*.92));assert.equal(b.guard,0)});
 test("victory rewards can only be claimed once",()=>{const s=freshState();const b=startEncounter(s);b.enemy.hp=1;assert.equal(battleTurn(s,b,()=>0).won,true);claimVictory(s,b);const gold=s.gold;assert.throws(()=>claimVictory(s,b),/já foi resgatada/);assert.equal(s.gold,gold)});
 test("tower scales from the wave and advances exactly once on victory",()=>{const s=freshState();s.wave=5;const b=startEncounter(s,"tower");assert.ok(b.enemy.hp>ENEMIES[0].hp);b.enemy.hp=0;b.done=true;claimVictory(s,b);assert.equal(s.wave,6);assert.throws(()=>claimVictory(s,b),/já foi resgatada/)});
@@ -67,7 +67,7 @@ test("owl and voidling weaken enemy retaliation using their configured strength"
  s.pets.push("voidling");s.activePet="voidling";b=startEncounter(s);b.enemy.hp=100000;const v=usePetSkill(s,b,()=>0);assert.match(v.effect,/25%/);assert.ok(v.damage>0)
 });
 test("celestial pet heals the team and all pet skills reject invalid ownership or battle states",()=>{
- const s=freshState();s.pets.push("celestial");s.activePet="celestial";const b=startEncounter(s);b.teamHp=50;b.enemy.atk=1;const result=usePetSkill(s,b,()=>0);assert.equal(b.teamHp,94);assert.match(result.effect,/45%/);
+ const s=freshState();s.pets.push("celestial");s.activePet="celestial";const b=startEncounter(s);b.teamHp=50;b.enemy.atk=1;const result=usePetSkill(s,b,()=>0);assert.equal(b.teamHp,94+result.regenerated);assert.match(result.effect,/45%/);
  s.activePet="drake";b.petSkillCooldown=0;assert.throws(()=>usePetSkill(s,b),/desbloqueado/);b.done=true;assert.throws(()=>usePetSkill(s,b),/encerrada/)
 });
 
@@ -103,8 +103,8 @@ test("renewal passive restores integrity after retaliation and fortune increases
  const s=freshState();s.owned=[{id:"golem",level:1},{id:"crimson",level:1},{id:"jade",level:1},{id:"aqua",level:1}];s.team=["golem","crimson","jade","aqua"];
  const p=teamPassives(s),b=startEncounter(s);b.enemy.hp=b.enemy.maxHp=100000;b.enemy.atk=1;b.teamHp=50;
  const r=battleTurn(s,b,()=>0);assert.equal(r.regenerated,p.regeneration);assert.equal(b.teamHp,50-r.incoming+p.regeneration);
- const rewardState=freshState();rewardState.owned=[{id:"golem",level:1},{id:"crimson",level:1},{id:"jade",level:1},{id:"aqua",level:1}];rewardState.team=["golem","crimson","jade","aqua"];
- const p2=teamPassives(rewardState);const win=startEncounter(rewardState);win.enemy.hp=0;win.done=true;const before=rewardState.gold;claimVictory(rewardState,win);assert.ok(rewardState.gold>before);assert.ok(p2.rewardBonus>=0)
+ const rewardState=freshState();rewardState.owned=[{id:"seraph",level:1}];rewardState.team=["seraph",null,null,null];
+ const p2=teamPassives(rewardState);const win=startEncounter(rewardState);win.enemy.hp=0;win.done=true;const before=rewardState.gold;claimVictory(rewardState,win);assert.ok(p2.rewardBonus>0);assert.equal(rewardState.gold,before+Math.round((100+Math.round(teamPower(rewardState)*.1))*(1+p2.rewardBonus)))
 });
 
 test("renewal passive regenerates after hero and pet abilities too",()=>{

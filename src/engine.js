@@ -76,8 +76,8 @@ export const CRITICAL_HIT_CHANCE=.08;
 export const CRITICAL_HIT_MULTIPLIER=1.75;
 export function battleTurn(s,b,rng=Math.random){
  if(b.done)throw new Error("Batalha encerrada");
- const statusDamage=tickTeamEffects(b);if(b.done)return {won:false,damage:0,incoming:0,regenerated:0,critical:false,statusDamage,statusDefeat:true};
  const power=teamPower(s);if(power<=0)throw new Error("Equipe vazia: equipe ao menos um herói");
+ const statusDamage=tickTeamEffects(b);if(b.done)return {won:false,damage:0,incoming:0,regenerated:0,critical:false,statusDamage,statusDefeat:true};
  const petBonus=petBonuses(s),synergy=teamSynergy(s),passive=teamPassives(s);
  const baseDamage=(power*.18+rng()*power*.07)*(1+petBonus.damageBonus+synergy.damageBonus+passive.damageBonus)*(1+(b.damageBoost??0));
   const critical=rng()>1-CRITICAL_HIT_CHANCE;
@@ -120,6 +120,7 @@ export function useHeroSkill(s,b,rng=Math.random){
  if((b.skillCooldown??0)>0)throw new Error("Habilidade em recarga: "+b.skillCooldown+" turno(s)");
  const id=s.team.find(Boolean),owned=s.owned.find(h=>h.id===id),hero=HEROES.find(h=>h.id===id);
  if(!owned||!hero)throw new Error("Equipe um herói para usar habilidade");
+ const statusDamage=tickTeamEffects(b);if(b.done)return {hero:null,effect:"efeitos de status derrotaram a equipe",damage:0,incoming:0,regenerated:0,won:false,lost:true,statusDamage,statusDefeat:true};
  const kind=hero.skillType??"strike",power=hero.skillPower??.7;
  let effect,damage=0;
  if(kind==="heal"){
@@ -227,6 +228,7 @@ export function usePetSkill(s,b,rng=Math.random){
  const pet=PETS.find(item=>item.id===s.activePet);
  if(!pet||!s.pets.includes(pet.id))throw new Error("Equipe um mascote desbloqueado");
  const growth=petGrowthMultiplier(s,pet.id),skillPower=pet.skillPower*growth,power=teamPower(s);if(power<=0)throw new Error("Equipe vazia: equipe ao menos um herói");
+ const statusDamage=tickTeamEffects(b);if(b.done)return {pet:null,effect:"efeitos de status derrotaram a equipe",damage:0,incoming:0,regenerated:0,won:false,lost:true,statusDamage,statusDefeat:true};
  let damage=0,effect="";
  if(pet.skillType==="blast"||pet.skillType==="void"){
   damage=Math.max(1,Math.round(power*skillPower));

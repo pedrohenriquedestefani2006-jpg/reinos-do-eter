@@ -24,7 +24,7 @@ Abra o endereço informado pelo servidor estático. Não abra `index.html` via `
 - Campanha com 12 etapas em três capítulos, Torre do Infinito e quatro chefes em progressão.
 - Sete mascotes com habilidades e passivas, treinamento e evolução.
 - Forja de equipamentos, três espaços por herói e sinergias por função.
-- Masmorra de cinco andares, três tentativas diárias e recompensas próprias.
+- Masmorra de cinco andares, três tentativas diárias e recompensas próprias.\n- Desafio Mundial contra o Colosso da Fenda, com três tentativas diárias, recorde pessoal de dano e recompensas proporcionais ao desempenho.
 - Save local versionado, normalização de dados, exportação e importação JSON.
 
 ## Contas e recursos online
@@ -51,7 +51,7 @@ A configuração pública do cliente está em `src/online-config.js`. As migraç
 
 ### Limites atuais do multiplayer
 
-Contas, presença, salas e saves na nuvem já têm implementação. O combate ainda é executado localmente: ainda não há servidor autoritativo de batalha, partidas cooperativas sincronizadas, PvP, chat ou matchmaking. Não considere uma sala criada como uma partida multiplayer funcional.
+Contas, presença, salas e saves na nuvem já têm implementação. O combate ainda é executado localmente: o Desafio Mundial registra apenas o recorde pessoal no save; ainda não há ranking global, servidor autoritativo de batalha, partidas cooperativas sincronizadas, PvP, chat ou matchmaking. Não considere uma sala criada como uma partida multiplayer funcional.
 
 ## Segurança e dados
 

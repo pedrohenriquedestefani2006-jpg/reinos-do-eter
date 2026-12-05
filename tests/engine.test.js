@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {freshState,heroPower,teamPower,normalizeState} from "../src/state.js";
-import {HEROES,ENEMIES} from "../src/data.js";
+import {HEROES,ENEMIES,EQUIPMENT} from "../src/data.js";
 import {weightedRarity,summon,summonOne,summonWithTickets,upgradeHero,equipHero,equipBest,startEncounter,battleTurn,claimVictory} from "../src/engine.js";
 test("catalog contains one hundred unique heroes across seven rarities",()=>{assert.equal(HEROES.length,100);assert.equal(new Set(HEROES.map(h=>h.id)).size,100);assert.deepEqual(new Set(HEROES.map(h=>h.rarity)),new Set(["Comum","Incomum","Raro","Épico","Lendário","Mítico","Secreto"]))});
 test("fresh state starts with valid resources and team",()=>{const s=freshState();assert.equal(s.gems,500);assert.equal(s.team.length,4);assert.ok(teamPower(s)>0)});
@@ -17,7 +17,7 @@ test("battle victory grants rewards and advances story",()=>{const s=freshState(
 test("battle prevents attacks after end and empty teams",()=>{const s=freshState();const b=startEncounter(s);s.team=[null,null,null,null];assert.throws(()=>battleTurn(s,b),/Equipe vazia/)});
 
 import {PETS} from "../src/data.js";
-import {equipPet,unlockPet,useHeroSkill,usePetSkill,forgeEquipment,equipEquipment,unequipEquipment,teamSynergy,ascendHero} from "../src/engine.js";
+import {equipPet,unlockPet,useHeroSkill,usePetSkill,forgeEquipment,equipEquipment,unequipEquipment,teamSynergy,ascendHero,upgradeEquipment,equipmentUpgradeCost} from "../src/engine.js";
 test("pet catalog and unlock/equip economy are valid",()=>{const s=freshState();assert.ok(PETS.length>=7);assert.equal(s.activePet,"wisp");assert.throws(()=>unlockPet(s,"drake"),/Ouro insuficiente/);s.gold=700;unlockPet(s,"fox");equipPet(s,"fox");assert.equal(s.activePet,"fox")});
 test("hero active skill applies role effect and cooldown",()=>{const s=freshState();const b=startEncounter(s);const r=useHeroSkill(s,b);assert.ok(r.effect.length>0);assert.equal(b.skillCooldown,3);assert.throws(()=>useHeroSkill(s,b),/recarga/)});
 test("pet passives apply the exact advertised damage and defense modifiers",()=>{const s=freshState();s.pets.push("drake");s.activePet="drake";const b=startEncounter(s);b.enemy.hp=b.enemy.maxHp=10000;b.enemy.atk=1000;const result=battleTurn(s,b,()=>0);assert.equal(result.damage,Math.round(teamPower(s)*.18*1.14));s.activePet="moss";const b2=startEncounter(s);b2.enemy.hp=b2.enemy.maxHp=10000;b2.enemy.atk=1000;const result2=battleTurn(s,b2,()=>0);assert.ok(result2.incoming<result.incoming)});
@@ -31,7 +31,7 @@ test("tower scales from the wave and advances exactly once on victory",()=>{cons
 test("weaken effect reduces the next enemy strike and is consumed",()=>{const s=freshState();s.owned.push({id:"lion",level:1,stars:0});s.team=["lion",null,null,null];const b=startEncounter(s);b.enemy.hp=100000;const r=useHeroSkill(s,b,()=>0);assert.ok(r.incoming>0);assert.equal(b.weaken,0)});
 
 test("save normalization clamps invalid values and removes unknown or duplicate heroes",()=>{const s=normalizeState({gems:-4,gold:"broken",level:0,pity:500,owned:[{id:"golem",level:-8,stars:99},{id:"golem",level:3,stars:1},{id:"not-a-hero",level:1,stars:0}],team:["golem","golem","not-a-hero"],pets:["fox","bad-pet","fox"],activePet:"bad-pet"});assert.equal(s.gems,0);assert.equal(s.gold,500);assert.equal(s.level,1);assert.equal(s.pity,49);assert.equal(s.owned.length,1);assert.equal(s.owned[0].level,1);assert.equal(s.owned[0].stars,5);assert.deepEqual(s.team,["golem",null,null,null]);assert.deepEqual(s.pets,["fox"]);assert.equal(s.activePet,"fox")});
-test("save normalization preserves legacy saves and supplies new defaults",()=>{const s=normalizeState({gems:250,owned:[{id:"jade",level:2,stars:1}],team:["jade"]});assert.equal(s.gems,250);assert.equal(s.schemaVersion,4);assert.deepEqual(s.pets,["wisp"]);assert.equal(s.activePet,"wisp");assert.deepEqual(s.team,["jade",null,null,null])});
+test("save normalization preserves legacy saves and supplies new defaults",()=>{const s=normalizeState({gems:250,owned:[{id:"jade",level:2,stars:1}],team:["jade"]});assert.equal(s.gems,250);assert.equal(s.schemaVersion,5);assert.deepEqual(s.pets,["wisp"]);assert.equal(s.activePet,"wisp");assert.deepEqual(s.team,["jade",null,null,null])});
 test("save normalization safely handles non-object payloads",()=>{assert.equal(normalizeState(null).gems,500);assert.equal(normalizeState([]).team.length,4);assert.equal(normalizeState("invalid").owned.length,3)});
 
 test("equipment forging charges gold and blocks duplicate crafting",()=>{const s=freshState();const uid=forgeEquipment(s,"iron-sword");assert.equal(s.gold,320);assert.equal(s.equipment.length,1);assert.throws(()=>forgeEquipment(s,"iron-sword"),/já possui/);assert.ok(uid)});
@@ -69,4 +69,19 @@ test("owl and voidling weaken enemy retaliation using their configured strength"
 test("celestial pet heals the team and all pet skills reject invalid ownership or battle states",()=>{
  const s=freshState();s.pets.push("celestial");s.activePet="celestial";const b=startEncounter(s);b.teamHp=50;b.enemy.atk=1;const result=usePetSkill(s,b,()=>0);assert.equal(b.teamHp,94);assert.match(result.effect,/45%/);
  s.activePet="drake";b.petSkillCooldown=0;assert.throws(()=>usePetSkill(s,b),/desbloqueado/);b.done=true;assert.throws(()=>usePetSkill(s,b),/encerrada/)
+});
+
+test("equipment enhancement increases stats progressively without destroying the item",()=>{
+ const s=freshState();s.gold=10000;const uid=forgeEquipment(s,"iron-sword");equipEquipment(s,"golem",uid);
+ const before=heroPower(s.owned[0],s),gold=s.gold;const cost=equipmentUpgradeCost(s,uid);
+ const result=upgradeEquipment(s,uid);assert.equal(result.level,2);assert.equal(s.equipment[0].uid,uid);assert.equal(s.equipment[0].itemId,"iron-sword");assert.equal(s.gold,gold-cost);assert.ok(heroPower(s.owned[0],s)>before)
+});
+test("equipment upgrade validates ownership, funds and max level without partial spending",()=>{
+ const s=freshState();assert.throws(()=>equipmentUpgradeCost(s,"missing"),/inventário/);assert.throws(()=>upgradeEquipment(s,"missing"),/inventário/);
+ const uid=forgeEquipment(s,"iron-sword");s.gold=0;const gold=s.gold;assert.throws(()=>upgradeEquipment(s,uid),/Ouro insuficiente/);assert.equal(s.gold,gold);assert.equal(s.equipment[0].level,1);
+ s.gold=100000;for(let i=0;i<19;i++)upgradeEquipment(s,uid);assert.equal(s.equipment[0].level,20);assert.throws(()=>upgradeEquipment(s,uid),/máximo/);assert.equal(s.equipment[0].level,20)
+});
+test("equipment save migration clamps enhancement levels and keeps equipped references valid",()=>{
+ const s=normalizeState({gold:1000,equipment:[{uid:"gear",itemId:"iron-sword",level:99},{uid:"bad",itemId:"unknown",level:7}],equipped:{golem:{weapon:"gear"}}});
+ assert.equal(s.schemaVersion,5);assert.equal(s.equipment.length,1);assert.equal(s.equipment[0].level,20);assert.equal(s.equipped.golem.weapon,"gear")
 });

@@ -1,7 +1,7 @@
 import {HEROES,PETS,EQUIPMENT} from "./data.js";
 
 export const freshState=()=>({
- schemaVersion:4,pets:["wisp"],activePet:"wisp",gems:500,gold:500,tickets:5,essence:0,level:1,xp:0,
+ schemaVersion:5,pets:["wisp"],activePet:"wisp",gems:500,gold:500,tickets:5,essence:0,level:1,xp:0,
  owned:[{id:"golem",level:1,stars:0},{id:"crimson",level:1,stars:0},{id:"jade",level:1,stars:0}],
  equipment:[],equipped:{},team:["golem","crimson","jade",null],stage:1,clears:0,bossWins:0,wave:0,inventory:[],pity:0
 });
@@ -10,7 +10,7 @@ const integer=(value,fallback,min=0,max=2147483647)=>{
 };
 export function normalizeState(raw){
  const base=freshState();if(!raw||typeof raw!=="object"||Array.isArray(raw))return base;
- const s={...base,...raw,schemaVersion:4};
+ const s={...base,...raw,schemaVersion:5};
  for(const key of ["gems","gold","tickets","essence","xp","clears","bossWins","wave"])s[key]=integer(s[key],base[key]);
  for(const key of ["level","stage"])s[key]=integer(s[key],base[key],1,1000000);
  s.pity=integer(s.pity,0,0,49);
@@ -52,7 +52,7 @@ export function saveState(s){localStorage.setItem("eter-save-v1",JSON.stringify(
 export function heroPower(hero,state){
  const base=HEROES.find(h=>h.id===hero.id);if(!base)return 0;
  const gear=state?.equipped?.[hero.id]??{};
- const bonus=Object.values(gear).map(uid=>state.equipment.find(item=>item.uid===uid)).filter(Boolean).reduce((sum,item)=>{const def=EQUIPMENT.find(x=>x.id===item.itemId);return sum+(def?def.atk+def.hp:0)},0);
+ const bonus=Object.values(gear).map(uid=>state.equipment.find(item=>item.uid===uid)).filter(Boolean).reduce((sum,item)=>{const def=EQUIPMENT.find(x=>x.id===item.itemId);return sum+(def?(def.atk+def.hp)*(1+Math.max(0,item.level-1)*.12):0)},0);
  return Math.round((base.atk+base.hp+bonus)*(1+(hero.level-1)*.12)*(1+hero.stars*.18)*(1+(hero.ascension??0)*.12));
 }
 export function teamPower(s){return s.team.reduce((total,id)=>{const hero=s.owned.find(item=>item.id===id);return total+(hero?heroPower(hero,s):0)},0)}

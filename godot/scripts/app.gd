@@ -258,8 +258,10 @@ func _resolve_action(result: Dictionary, action_name: String) -> void:
 		if reward.has("error"):
 			status_message = str(reward["error"])
 		else:
-			game_state.save_game()
-			status_message = "VITÓRIA! +%d cristais · +%d ouro · +%d XP. Próxima onda liberada." % [reward["gems"], reward["gold"], reward["xp"]]
+			if game_state.save_game():
+				status_message = "VITÓRIA! +%d cristais · +%d ouro · +%d XP. Progresso salvo." % [reward["gems"], reward["gold"], reward["xp"]]
+			else:
+				status_message = "VITÓRIA! Recompensas na sessão atual, mas o save falhou. Não feche o jogo antes de tentar novamente."
 		battle.clear()
 		_update_resources()
 		_show_tower()

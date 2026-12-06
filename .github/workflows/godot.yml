@@ -26,5 +26,7 @@ jobs:
           "$GODOT_BIN" --version
       - name: Import and parse native project
         run: "$GODOT_BIN --headless --editor --path godot --quit"
+      - name: Start native scene headlessly
+        run: "$GODOT_BIN --headless --path godot --quit-after 3"
       - name: Run Tower regression suite
         run: "$GODOT_BIN --headless --path godot --script res://tests/tower_regression.gd"

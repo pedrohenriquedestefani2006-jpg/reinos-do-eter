@@ -106,9 +106,11 @@ static func _enemy_turn(state: Dictionary, battle: Dictionary, roll: float) -> i
 	incoming_power *= 1.0 - float(synergy["damage_reduction"])
 	incoming_power *= 1.0 - float(battle["guard"])
 	incoming_power *= 1.0 - float(battle["pet_guard"])
+	incoming_power *= 1.0 - clampf(float(battle["weaken"]), 0.0, 0.65)
 	var incoming := maxi(1, roundi(incoming_power))
 	battle["guard"] = 0.0
 	battle["pet_guard"] = 0.0
+	battle["weaken"] = 0.0
 	battle["team_hp"] = maxf(0.0, float(battle["team_hp"]) - incoming)
 	battle["last_incoming"] = incoming
 	battle["last_special"] = special
@@ -120,9 +122,30 @@ static func _restore_passive(state: Dictionary, battle: Dictionary) -> void:
 	var regen := float(team_passives(state)["regeneration"])
 	battle["team_hp"] = minf(100.0, float(battle["team_hp"]) + regen)
 
+static func _tick_enemy_effects(battle: Dictionary) -> int:
+	var enemy: Dictionary = battle["enemy"]
+	var total := 0
+	var active: Array = []
+	for effect in battle["enemy_effects"]:
+		if effect["type"] == "bleed":
+			var amount := mini(int(enemy["hp"]), maxi(0, roundi(float(effect["damage"]) * float(enemy["max_hp"]) / 100.0)))
+			enemy["hp"] = maxi(0, int(enemy["hp"]) - amount)
+			total += amount
+			effect["turns"] = int(effect["turns"]) - 1
+		if int(effect["turns"]) > 0:
+			active.append(effect)
+	battle["enemy_effects"] = active
+	if int(enemy["hp"]) <= 0 and total > 0:
+		battle["done"] = true
+		battle["won"] = true
+	return total
+
 static func basic_attack(state: Dictionary, battle: Dictionary, damage_roll: float = 0.5, critical_roll: float = 0.99, enemy_roll: float = 0.5) -> Dictionary:
 	if bool(battle["done"]):
 		return {"error": "Batalha encerrada"}
+	var status_damage := _tick_enemy_effects(battle)
+	if bool(battle["done"]):
+		return {"damage": 0, "incoming": 0, "won": true, "lost": false, "status_damage": status_damage}
 	var power := team_power(state)
 	var pet := pet_data(state)
 	var base_damage := (power * 0.18 + clampf(damage_roll, 0.0, 1.0) * power * 0.07) * (1.0 + float(pet["damage_bonus"])) * (1.0 + float(battle["damage_boost"]))
@@ -146,6 +169,9 @@ static func hero_skill(state: Dictionary, battle: Dictionary, enemy_roll: float 
 		return {"error": "Batalha encerrada"}
 	if int(battle["skill_cooldown"]) > 0:
 		return {"error": "Habilidade em recarga"}
+	var status_damage := _tick_enemy_effects(battle)
+	if bool(battle["done"]):
+		return {"effect": "sangramento derrotou o inimigo", "damage": 0, "incoming": 0, "won": true, "lost": false, "status_damage": status_damage}
 	var hero_id: String = str(state.get("team", ["golem"])[0])
 	var hero: Dictionary = HEROES.get(hero_id, HEROES["golem"])
 	var skill_type: String = str(hero["skill_type"])
@@ -182,6 +208,9 @@ static func pet_skill(state: Dictionary, battle: Dictionary, enemy_roll: float =
 		return {"error": "Batalha encerrada"}
 	if int(battle["pet_skill_cooldown"]) > 0:
 		return {"error": "Habilidade do mascote em recarga"}
+	var status_damage := _tick_enemy_effects(battle)
+	if bool(battle["done"]):
+		return {"effect": "sangramento derrotou o inimigo", "damage": 0, "incoming": 0, "won": true, "lost": false, "status_damage": status_damage}
 	var pet := pet_data(state)
 	var power := team_power(state)
 	var effect := ""

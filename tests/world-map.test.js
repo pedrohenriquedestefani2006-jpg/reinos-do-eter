@@ -19,8 +19,8 @@ test("somente a fase atual inicia combate; fases futuras ficam bloqueadas",()=>{
  const html=renderWorldMap({stage:5,enemies,chapters});
  assert.equal((html.match(/data-fight="story"/g)||[]).length,2);
  assert.match(html,/FASE 05/);
- assert.match(html,/Fase 06: Guardião 6, bloqueada/);
- assert.match(html,/Fase 04: Guardião 4, concluída/);
+ assert.match(html,/aria-label="Fase 6: Guardião 6, bloqueada"/);
+ assert.match(html,/aria-label="Fase 4: Guardião 4, concluída"/);
 });
 
 test("mapa preserva a rota e os três capítulos",()=>{

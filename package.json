@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "test": "node --test",
-    "check": "node --check src/main.js && node --check src/engine.js && node --check src/state.js && node --check src/data.js && node --check src/online.js && node --check src/online-config.js"
+    "check": "node --check src/world-map.js && node --check src/main.js && node --check src/engine.js && node --check src/state.js && node --check src/data.js && node --check src/online.js && node --check src/online-config.js"
   },
   "engines": {
     "node": ">=20"

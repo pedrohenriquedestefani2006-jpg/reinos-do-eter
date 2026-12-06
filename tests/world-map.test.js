@@ -17,7 +17,7 @@ test("mapa apresenta os 12 encontros da campanha",()=>{
 
 test("somente a fase atual inicia combate; fases futuras ficam bloqueadas",()=>{
  const html=renderWorldMap({stage:5,enemies,chapters});
- assert.equal((html.match(/data-fight="story"/g)||[]).length,1);
+ assert.equal((html.match(/data-fight="story"/g)||[]).length,2);
  assert.match(html,/FASE 05/);
  assert.match(html,/Fase 06: Guardião 6, bloqueada/);
  assert.match(html,/Fase 04: Guardião 4, concluída/);

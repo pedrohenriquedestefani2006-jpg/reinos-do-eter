@@ -78,7 +78,7 @@ func _test_nonlethal_turn_and_bleed() -> void:
 	var result := TowerRules.basic_attack(state, battle, 0.0, 0.5, 0.5)
 	_check(result["damage"] == 115)
 	_check(result["incoming"] == 13)
-	_check(battle["enemy"]["hp"] == 85)
+	_check(battle["enemy"]["hp"] == 150, "Wave two HP must include the +65 progression scaling.")
 	_check(is_equal_approx(float(battle["team_hp"]), 87.01))
 	_check(battle["turn"] == 1)
 

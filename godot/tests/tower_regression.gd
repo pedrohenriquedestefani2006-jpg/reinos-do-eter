@@ -6,11 +6,12 @@ const TowerRules = preload("res://scripts/tower_rules.gd")
 func _initialize() -> void:
 	_test_initial_team_and_enemy_scaling()
 	_test_basic_attack_and_single_reward()
+	_test_nonlethal_turn_and_bleed()
 	_test_hero_and_pet_skills()
 	_test_retreat_is_non_destructive()
 	_test_defeat_has_no_reward()
 	_test_save_backup_and_corrupt_recovery()
-	print("Godot Tower regression: 6 groups passed.")
+	print("Godot Tower regression: 7 groups passed.")
 	quit()
 
 func _test_initial_team_and_enemy_scaling() -> void:
@@ -47,6 +48,38 @@ func _test_basic_attack_and_single_reward() -> void:
 	var duplicate := TowerRules.claim_victory(state, battle)
 	assert(duplicate.has("error"), "A reward must never be claimed twice.")
 	assert(state["gold"] == 670 and state["gems"] == 530)
+	var path := "user://tower_reward_persistence.json"
+	var backup := "user://tower_reward_backup.json"
+	var store := GameState.new()
+	store.data = state.duplicate(true)
+	assert(store.save_game(path, backup))
+	var loaded := GameState.new()
+	assert(loaded.load_game(path, backup)["wave"] == 1)
+	assert(loaded.data["gold"] == 670 and loaded.data["gems"] == 530)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	if FileAccess.file_exists(backup):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(backup))
+
+func _test_nonlethal_turn_and_bleed() -> void:
+	var state: Dictionary = GameState.fresh_state()
+	state["wave"] = 1
+	var battle := TowerRules.new_encounter(state)
+	var result := TowerRules.basic_attack(state, battle, 0.0, 0.5, 0.5)
+	assert(result["damage"] == 115)
+	assert(result["incoming"] == 13)
+	assert(battle["enemy"]["hp"] == 85)
+	assert(battle["team_hp"] == 87.01)
+	assert(battle["turn"] == 1)
+
+	state["team"] = ["crimson", "golem", "jade"]
+	var bleed_battle := TowerRules.new_encounter(state)
+	bleed_battle["enemy"]["hp"] = 10000
+	bleed_battle["enemy"]["max_hp"] = 10000
+	var skill := TowerRules.hero_skill(state, bleed_battle, 0.5)
+	assert(skill["effect"].contains("sangramento"))
+	var before_tick: int = bleed_battle["enemy"]["hp"]
+	TowerRules.basic_attack(state, bleed_battle, 0.0, 0.5, 0.5)
+	assert(bleed_battle["enemy"]["hp"] <= before_tick - 400)
 
 func _test_hero_and_pet_skills() -> void:
 	var state: Dictionary = GameState.fresh_state()

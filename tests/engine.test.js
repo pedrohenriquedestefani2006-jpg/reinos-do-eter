@@ -182,8 +182,8 @@ test("dungeon has five sequential floors, daily entry limits and persistent prog
  assert.equal(dungeonStatus(s,"2026-12-06").completed,true);assert.throws(()=>startEncounter(s,"dungeon",undefined,"2026-12-06"),/concluída/);
 });
 test("dungeon daily entries reset by day and cannot be consumed when exhausted",()=>{
- const s=freshState();for(let i=0;i<DUNGEON_DAILY_ENTRIES;i++)startEncounter(s,"dungeon");
- assert.equal(dungeonStatus(s).remaining,0);assert.throws(()=>startEncounter(s,"dungeon"),/esgotadas/);
+ const s=freshState();for(let i=0;i<DUNGEON_DAILY_ENTRIES;i++)startEncounter(s,"dungeon",undefined,"2026-12-05");
+ assert.equal(dungeonStatus(s,"2026-12-05").remaining,0);assert.throws(()=>startEncounter(s,"dungeon",undefined,"2026-12-05"),/esgotadas/);
  assert.equal(dungeonStatus(s,"2026-12-06").remaining,DUNGEON_DAILY_ENTRIES);
 });
 test("dungeon rewards advance one floor and cannot be claimed twice",()=>{

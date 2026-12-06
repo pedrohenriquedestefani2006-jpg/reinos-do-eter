@@ -30,7 +30,7 @@ static func fresh_state() -> Dictionary:
 func load_game(path: String = SAVE_PATH, backup_path: String = BACKUP_PATH, corrupt_path: String = CORRUPT_PATH) -> Dictionary:
 	if FileAccess.file_exists(path):
 		var raw := FileAccess.get_file_as_string(path)
-		var parsed: Variant = JSON.parse_string(raw)
+		var parsed: Variant = _parse_json(raw)
 		if parsed is Dictionary:
 			data = _normalize(parsed)
 			return data
@@ -55,10 +55,16 @@ func save_game(path: String = SAVE_PATH, backup_path: String = BACKUP_PATH) -> b
 func _read_valid(path: String) -> Dictionary:
 	if not FileAccess.file_exists(path):
 		return {}
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	var parsed: Variant = _parse_json(FileAccess.get_file_as_string(path))
 	if not parsed is Dictionary:
 		return {}
 	return _normalize(parsed)
+
+func _parse_json(raw: String) -> Variant:
+	var parser := JSON.new()
+	if parser.parse(raw) != OK:
+		return null
+	return parser.data
 
 func _preserve_corrupt(raw: String, corrupt_path: String) -> void:
 	if raw.is_empty() or FileAccess.file_exists(corrupt_path):

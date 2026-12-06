@@ -1,0 +1,32 @@
+name: Godot native validation
+on:
+  push:
+    branches: [main, "feat/**"]
+    paths:
+      - "godot/**"
+      - ".github/workflows/godot.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "godot/**"
+      - ".github/workflows/godot.yml"
+jobs:
+  godot-headless:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download Godot 4.7.2 stable
+        run: |
+          curl -L --fail --retry 3 "https://downloads.godotengine.org/?version=4.7.2&flavor=stable&slug=linux.x86_64.zip&platform=linux.64" -o /tmp/godot.zip
+          mkdir -p /tmp/godot
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          GODOT_BIN="$(find /tmp/godot -maxdepth 1 -type f -name 'Godot*' | head -n 1)"
+          chmod +x "$GODOT_BIN"
+          echo "GODOT_BIN=$GODOT_BIN" >> "$GITHUB_ENV"
+          "$GODOT_BIN" --version
+      - name: Import and parse native project
+        run: "$GODOT_BIN --headless --editor --path godot --quit"
+      - name: Start native scene headlessly
+        run: "$GODOT_BIN --headless --path godot --quit-after 3"
+      - name: Run Tower regression suite
+        run: "$GODOT_BIN --headless --path godot --script res://tests/tower_regression.gd"

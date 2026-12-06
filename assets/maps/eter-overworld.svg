@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 650" shape-rendering="crispEdges">
+<title>Mapa-múndi de Reinos do Éter</title>
+<defs>
+ <pattern id="grass" width="32" height="32" patternUnits="userSpaceOnUse"><rect width="32" height="32" fill="#253e3c"/><rect x="4" y="5" width="8" height="4" fill="#34584a"/><rect x="21" y="19" width="7" height="5" fill="#1d3435"/><rect x="13" y="27" width="5" height="3" fill="#49604a"/></pattern>
+ <pattern id="ash" width="32" height="32" patternUnits="userSpaceOnUse"><rect width="32" height="32" fill="#493342"/><rect x="4" y="7" width="9" height="4" fill="#70404a"/><rect x="21" y="20" width="7" height="5" fill="#33283b"/></pattern>
+ <pattern id="ice" width="32" height="32" patternUnits="userSpaceOnUse"><rect width="32" height="32" fill="#34495f"/><rect x="5" y="7" width="9" height="4" fill="#5d8291"/><rect x="22" y="20" width="6" height="5" fill="#24384d"/></pattern>
+ <pattern id="void" width="32" height="32" patternUnits="userSpaceOnUse"><rect width="32" height="32" fill="#241f43"/><rect x="4" y="7" width="8" height="4" fill="#59417c"/><rect x="22" y="20" width="7" height="5" fill="#14152e"/></pattern>
+</defs>
+<rect width="1000" height="650" fill="#172737"/>
+<path d="M0 0H1000V650H0Z" fill="url(#grass)"/>
+<path d="M0 0H370L425 75 390 175 320 245 260 310 0 285Z" fill="url(#grass)" stroke="#7b9972" stroke-width="5"/>
+<path d="M365 0H735L700 105 760 190 675 280 590 315 475 260 390 175 425 75Z" fill="url(#ash)" stroke="#a36a57" stroke-width="5"/>
+<path d="M735 0H1000V325L900 350 810 285 760 190 700 105Z" fill="url(#ice)" stroke="#80a9bb" stroke-width="5"/>
+<path d="M0 285L260 310 320 245 390 300 440 410 360 520 245 650H0Z" fill="#1d494d" stroke="#4e9c98" stroke-width="5"/>
+<path d="M440 410L590 315 675 280 810 285 900 350 1000 325V650H245L360 520Z" fill="url(#void)" stroke="#8064a5" stroke-width="5"/>
+<!-- Wisteria forest -->
+<g fill="#172d30" stroke="#66865a" stroke-width="5"><path d="M42 80l26-54 27 54h-13v27H55V80z"/><path d="M150 190l30-65 31 65h-15v28h-32v-28z"/><path d="M265 90l29-61 31 61h-15v27h-30V90z"/><path d="M80 260l25-53 27 53h-13v24H93v-24z"/></g>
+<g fill="#a58bd2"><rect x="52" y="105" width="8" height="26"/><rect x="68" y="112" width="8" height="24"/><rect x="160" y="220" width="8" height="25"/><rect x="178" y="226" width="8" height="20"/><rect x="280" y="118" width="8" height="24"/></g>
+<!-- Ember citadel -->
+<g stroke="#c27a50" stroke-width="5" fill="#5b3038"><path d="M450 80h180v110H450z"/><path d="M470 80V42h32v38m76 0V35h34v45"/><path d="M485 190v-48h32v48m45 0v-48h32v48"/></g>
+<g fill="#ffb45d"><rect x="480" y="98" width="14" height="24"/><rect x="585" y="98" width="14" height="24"/><rect x="540" y="160" width="18" height="30"/></g>
+<!-- Ice mountains -->
+<g fill="#8bb5c7" stroke="#c1e5e9" stroke-width="5"><path d="M770 215l65-150 68 150h-42l-26-45-25 45z"/><path d="M865 265l55-120 58 120h-36l-22-36-21 36z"/></g>
+<g fill="#e2f4ed"><path d="M835 65l-23 56 25-10 17 16z"/><path d="M920 145l-20 48 23-8 15 12z"/></g>
+<!-- river and bridges -->
+<path d="M100 350C210 320 260 390 350 360S510 330 580 390 760 450 920 390" fill="none" stroke="#183f67" stroke-width="34"/><path d="M100 350C210 320 260 390 350 360S510 330 580 390 760 450 920 390" fill="none" stroke="#58a7bd" stroke-width="18"/>
+<g stroke="#d0ae70" stroke-width="7"><path d="M290 330l35 56M310 320l35 56M550 363l-15 48M570 370l-15 48"/></g>
+<!-- abyss fissure -->
+<path d="M690 420l55-35 28 44 55-26 30 48 65-30 40 54-60 48-70-22-65 38-60-48-45 10-20-47z" fill="#0d1027" stroke="#9b6bd0" stroke-width="8"/>
+<g fill="#c78aff"><path d="M765 435l18 35-25 24-8-35z"/><path d="M875 472l20 30-25 25-7-30z"/><path d="M825 530l14 25-20 15-8-24z"/></g>
+<!-- islands and landmarks -->
+<g fill="#b7a36e" stroke="#f0d28b" stroke-width="4"><path d="M65 470h72v46H65z"/><path d="M82 470v-26h38v26"/><path d="M700 90h42v35h-42z"/><path d="M715 90V65h12v25"/></g>
+<g fill="#f4d77d"><rect x="96" y="455" width="8" height="14"/><rect x="714" y="51" width="8" height="14"/></g>
+<!-- map compass -->
+<g transform="translate(910 45)" stroke="#e6d39b" stroke-width="4"><path d="M0 36L14 0l14 36-14-9z" fill="#e8c96e"/><circle cx="14" cy="36" r="5" fill="#3b2b55"/></g>
+<g fill="#e7dfc6" font-family="monospace" font-size="17" font-weight="bold"><text x="30" y="40">WISTERIA</text><text x="455" y="28">CINZAS</text><text x="805" y="28">GELO ETERNO</text><text x="700" y="625">FENDA DO ÉTER</text><text x="35" y="620">MAR DAS RAÍZES</text></g>
+</svg>

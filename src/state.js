@@ -55,7 +55,21 @@ export function normalizeState(raw){
  for(const slots of Object.values(equipped))for(const slot of Object.keys(slots)){const uid=slots[slot];if(usedGear.has(uid))delete slots[slot];else usedGear.add(uid)}
  s.equipped=equipped;return s;
 }
-export function loadState(){try{const raw=localStorage.getItem("eter-save-v1");return raw?normalizeState(JSON.parse(raw)):freshState()}catch{return freshState()}}
+export function loadState(){
+ let raw=null;
+ try{
+  raw=localStorage.getItem("eter-save-v1");
+  return raw?normalizeState(JSON.parse(raw)):freshState();
+ }catch{
+  if(typeof raw==="string"){
+   try{
+    const backupKey="eter-save-v1-corrupt-backup";
+    if(localStorage.getItem(backupKey)===null)localStorage.setItem(backupKey,raw);
+   }catch{}
+  }
+  return freshState();
+ }
+}
 export function saveState(s){localStorage.setItem("eter-save-v1",JSON.stringify(normalizeState(s)))}
 export function heroPower(hero,state){
  const base=HEROES.find(h=>h.id===hero.id);if(!base)return 0;

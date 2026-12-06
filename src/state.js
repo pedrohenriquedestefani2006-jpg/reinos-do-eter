@@ -15,9 +15,9 @@ export function normalizeState(raw){
  for(const key of ["level","stage"])s[key]=integer(s[key],base[key],1,1000000);
  s.pity=integer(s.pity,0,0,49);
  const dungeon=raw.dungeon&&typeof raw.dungeon==="object"?raw.dungeon:base.dungeon;
- s.dungeon={day:typeof dungeon.day==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(dungeon.day)?dungeon.day:"",entries:integer(dungeon.entries,0,0,3),floor:integer(dungeon.floor,1,1,6)};
+ s.dungeon={day:typeof dungeon.day==="string"&&/^\\d{4}-\\d{2}-\\d{2}$/.test(dungeon.day)?dungeon.day:"",entries:integer(dungeon.entries,0,0,3),floor:integer(dungeon.floor,1,1,6)};
  const worldBoss=raw.worldBoss&&typeof raw.worldBoss==="object"?raw.worldBoss:base.worldBoss;
- s.worldBoss={day:typeof worldBoss.day==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(worldBoss.day)?worldBoss.day:"",attempts:integer(worldBoss.attempts,0,0,3),bestDamage:integer(worldBoss.bestDamage,0,0,1000000000),totalDamage:integer(worldBoss.totalDamage,0,0,1000000000000),defeats:integer(worldBoss.defeats,0,0,1000000)};
+ s.worldBoss={day:typeof worldBoss.day==="string"&&/^\\d{4}-\\d{2}-\\d{2}$/.test(worldBoss.day)?worldBoss.day:"",attempts:integer(worldBoss.attempts,0,0,3),bestDamage:integer(worldBoss.bestDamage,0,0,1000000000),totalDamage:integer(worldBoss.totalDamage,0,0,1000000000000),defeats:integer(worldBoss.defeats,0,0,1000000)};
  const bossIds=new Set(BOSSES.map(boss=>boss.id));s.bossClears=[...new Set((Array.isArray(s.bossClears)?s.bossClears:[]).filter(id=>bossIds.has(id)))];
  const validOwned=new Map();
  if(Array.isArray(s.owned))for(const hero of s.owned){
@@ -55,22 +55,55 @@ export function normalizeState(raw){
  for(const slots of Object.values(equipped))for(const slot of Object.keys(slots)){const uid=slots[slot];if(usedGear.has(uid))delete slots[slot];else usedGear.add(uid)}
  s.equipped=equipped;return s;
 }
+
+const SAVE_KEY="eter-save-v1";
+const BACKUP_KEY="eter-save-v1-backup";
+const CORRUPT_BACKUP_KEY="eter-save-v1-corrupt-backup";
+
+function preserveCorruptSave(raw){
+ if(typeof raw!=="string")return;
+ try{if(localStorage.getItem(CORRUPT_BACKUP_KEY)===null)localStorage.setItem(CORRUPT_BACKUP_KEY,raw)}catch{}
+}
+
+function restoreLastGoodSave(){
+ try{
+  const backup=localStorage.getItem(BACKUP_KEY);
+  if(!backup)return null;
+  const restored=normalizeState(JSON.parse(backup));
+  try{localStorage.setItem(SAVE_KEY,JSON.stringify(restored))}catch{}
+  return restored;
+ }catch{return null}
+}
+
 export function loadState(){
  let raw=null;
  try{
-  raw=localStorage.getItem("eter-save-v1");
-  return raw?normalizeState(JSON.parse(raw)):freshState();
- }catch{
-  if(typeof raw==="string"){
-   try{
-    const backupKey="eter-save-v1-corrupt-backup";
-    if(localStorage.getItem(backupKey)===null)localStorage.setItem(backupKey,raw);
-   }catch{}
+  raw=localStorage.getItem(SAVE_KEY);
+  if(raw!==null){
+   try{return normalizeState(JSON.parse(raw))}
+   catch{preserveCorruptSave(raw);return restoreLastGoodSave()??freshState()}
   }
-  return freshState();
+  return restoreLastGoodSave()??freshState();
+ }catch{
+  preserveCorruptSave(raw);
+  return restoreLastGoodSave()??freshState();
  }
 }
-export function saveState(s){localStorage.setItem("eter-save-v1",JSON.stringify(normalizeState(s)))}
+
+export function saveState(s){
+ const serialized=JSON.stringify(normalizeState(s));
+ try{
+  const current=localStorage.getItem(SAVE_KEY);
+  if(current!==null){
+   try{
+    const previous=normalizeState(JSON.parse(current));
+    localStorage.setItem(BACKUP_KEY,JSON.stringify(previous));
+   }catch{}
+  }
+ }catch{}
+ localStorage.setItem(SAVE_KEY,serialized);
+}
+
 export function heroPower(hero,state){
  const base=HEROES.find(h=>h.id===hero.id);if(!base)return 0;
  const gear=state?.equipped?.[hero.id]??{};

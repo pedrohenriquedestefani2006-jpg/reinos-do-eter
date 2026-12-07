@@ -10,6 +10,7 @@ const TeamAutomation = preload("res://scripts/team_automation.gd")
 const CampaignRules = preload("res://scripts/campaign_rules.gd")
 const DungeonRules = preload("res://scripts/dungeon_rules.gd")
 const DungeonArt = preload("res://scripts/pixel_dungeon_enemy.gd")
+const BossArt = preload("res://scripts/pixel_boss.gd")
 const SummonPortalArt = preload("res://scripts/pixel_summon_portal.gd")
 const CombatAutomation = preload("res://scripts/combat_automation.gd")
 
@@ -163,8 +164,8 @@ func _add_landscape_nav(parent: VBoxContainer, caption: String, destination: Str
 func _show_battle() -> void:
 	_clear_content()
 	var battle_kind := str(battle.get("kind", "tower"))
-	var battle_title := "CAMPANHA · FASE %02d" % int(battle.get("stage", 1)) if battle_kind == "story" else "MASMORRA · ANDAR %d" % int(battle.get("floor", 1)) if battle_kind == "dungeon" else "TORRE · ONDA %d" % (int(battle["wave"]) + 1)
-	var battle_subtitle := "Conclua o encontro para desbloquear a próxima fase." if battle_kind == "story" else "Cada vitória avança um andar e concede recompensas." if battle_kind == "dungeon" else "Combate por turnos · cada ação provoca a resposta do inimigo."
+	var battle_title := "CHEFE · " + str(battle.get("enemy", {}).get("name", "DESAFIO")) if battle_kind == "boss" else "CAMPANHA · FASE %02d" % int(battle.get("stage", 1)) if battle_kind == "story" else "MASMORRA · ANDAR %d" % int(battle.get("floor", 1)) if battle_kind == "dungeon" else "TORRE · ONDA %d" % (int(battle["wave"]) + 1)
+	var battle_subtitle := "Fase de fúria a 50% de PV · ataques especiais aplicam efeitos persistentes." if battle_kind == "boss" else "Conclua o encontro para desbloquear a próxima fase." if battle_kind == "story" else "Cada vitória avança um andar e concede recompensas." if battle_kind == "dungeon" else "Combate por turnos · cada ação provoca a resposta do inimigo."
 	_add_title(battle_title, battle_subtitle)
 	var enemy: Dictionary = battle["enemy"]
 
@@ -172,7 +173,7 @@ func _show_battle() -> void:
 	hud.name = "CombatHud"
 	hud.add_theme_constant_override("separation", 8)
 	content_host.add_child(hud)
-	var hud_caption := "FASE %02d" % int(battle.get("stage", 1)) if battle_kind == "story" else "ANDAR %d" % int(battle.get("floor", 1)) if battle_kind == "dungeon" else "ONDA %03d" % (int(battle["wave"]) + 1)
+	var hud_caption := "CHEFE" if battle_kind == "boss" else "FASE %02d" % int(battle.get("stage", 1)) if battle_kind == "story" else "ANDAR %d" % int(battle.get("floor", 1)) if battle_kind == "dungeon" else "ONDA %03d" % (int(battle["wave"]) + 1)
 	var wave_label := _add_label(hud, hud_caption, 17, COLORS["gold"])
 	wave_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var team_label := _add_label(hud, "PV %.0f%%" % float(battle["team_hp"]), 9, COLORS["green"])
@@ -199,7 +200,12 @@ func _show_battle() -> void:
 	arena_art.add_child(arena_row)
 
 	var enemy_art: Control
-	if battle_kind == "dungeon":
+	if battle_kind == "boss":
+		var boss_sprite := BossArt.new()
+		boss_sprite.name = "BossPixelArt"
+		boss_sprite.set_boss(str(battle.get("boss_id", "")))
+		enemy_art = boss_sprite
+	elif battle_kind == "dungeon":
 		var dungeon_enemy := DungeonArt.new()
 		dungeon_enemy.name = "DungeonEnemyArt"
 		dungeon_enemy.set_floor(int(battle["floor"]))

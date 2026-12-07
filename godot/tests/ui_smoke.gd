@@ -39,6 +39,14 @@ func _find_named(node: Node, target_name: String) -> Node:
 			return found
 	return null
 
+func _panels_have_valid_layout(node: Node) -> bool:
+	if node is PanelContainer and node.get_child_count() > 1:
+		return false
+	for child in node.get_children():
+		if not _panels_have_valid_layout(child):
+			return false
+	return true
+
 func _run_ui_smoke() -> void:
 	var packed: PackedScene = load("res://scenes/main.tscn")
 	_check(packed != null, "Native main scene must load.")
@@ -52,7 +60,7 @@ func _run_ui_smoke() -> void:
 	_check(_find_named(app, "ReferenceBackdrop") != null, "Reference UI must render its original pixel-art sanctuary backdrop.")
 	_check(_find_named(app, "ReferenceHeader") != null and _find_named(app, "ReferenceNavigation") != null and _find_named(app, "ReferenceMainFrame") != null, "Reference UI must render the framed header, side navigation and gold-edged main panel.")
 	_check(_find_named(app, "ScreenTitleBar") != null, "Every native screen must use the gold title ribbon.")
-	_check(app.get_script().resource_path.ends_with("reference_ui_app.gd"), "Native entry scene must use the reference-inspired landscape presentation.")
+	_check(app.get_script().resource_path.ends_with("reference_ui_polish.gd"), "Native entry scene must use the reference-inspired landscape presentation.")
 	var game_state: Object = app.get("game_state")
 	var state: Dictionary = game_state.get("data")
 	_check(_find_named(app, "OpenCampaign") != null and _find_named(app, "OpenTower") != null, "Home screen must expose separate campaign and Tower entries.")
@@ -183,6 +191,9 @@ func _run_ui_smoke() -> void:
 	app.call("_navigate", "settings")
 	await process_frame
 	_check(_find_named(app, "ImportWebSave") != null, "Settings must expose web save import.")
+	app.call("_normalize_panels")
+	await process_frame
+	_check(_panels_have_valid_layout(app), "Every multi-control PanelContainer must stack its children instead of overlapping them.")
 	if failures > 0:
 		push_error("Godot UI smoke failed: %d assertion(s)." % failures)
 		quit(1)

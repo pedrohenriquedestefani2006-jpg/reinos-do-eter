@@ -277,7 +277,7 @@ func _test_save_backup_and_corrupt_recovery() -> void:
 func _test_native_summon_parity() -> void:
 	var state: Dictionary = GameState.fresh_state()
 	var common_rolls := [0.0, 0.0]
-	var single := EterGachaRules.summon(state, 1, false, common_rolls)
+	var single := EterGachaRules.summon(state, 1, false, [0.0, 0.999])
 	_check(not single.has("error"), "Single gem summon should succeed.")
 	_check(single["spent"] == 100 and state["gems"] == 400)
 	_check(single["results"].size() == 1)
@@ -286,6 +286,7 @@ func _test_native_summon_parity() -> void:
 	_check(state["owned"].size() == 4)
 
 	var ticket_state: Dictionary = GameState.fresh_state()
+	ticket_state["tickets"] = 10
 	var ticket_rolls: Array = []
 	for index in range(20):
 		ticket_rolls.append(0.0)
@@ -308,7 +309,7 @@ func _test_native_summon_parity() -> void:
 
 	var duplicate_state: Dictionary = GameState.fresh_state()
 	duplicate_state["owned"] = [{"id": "golem", "level": 1, "stars": 0, "ascension": 0}]
-	var duplicate := EterGachaRules.summon(duplicate_state, 1, false, [0.0, 0.999])
+	var duplicate := EterGachaRules.summon(duplicate_state, 1, false, [0.0, 0.0])
 	_check(duplicate["results"][0]["duplicate"] == true)
 	_check(duplicate_state["owned"][0]["stars"] == 1)
 	duplicate_state["owned"][0]["stars"] = 5

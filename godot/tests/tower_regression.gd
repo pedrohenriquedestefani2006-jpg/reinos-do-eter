@@ -257,6 +257,8 @@ func _test_basic_attack_reward_and_save() -> void:
 	var wrong_mode: Dictionary = battle.duplicate(true)
 	wrong_mode["kind"] = "campaign"
 	_check(TowerRules.claim_victory(state, wrong_mode).has("error"), "Tower rewards must reject encounters from another mode.")
+	var forged_victory := {"kind":"tower","wave":int(state["wave"]),"done":true,"won":true,"reward_claimed":false,"enemy":{"hp":1}}
+	_check(TowerRules.claim_victory(state, forged_victory).has("error"), "An encounter with a living enemy must never grant a Tower reward.")
 	var path := "user://tower_reward_persistence.json"
 	var backup := "user://tower_reward_backup.json"
 	var store := GameState.new()

@@ -6,7 +6,7 @@ const HeroCatalog = preload("res://scripts/tower_catalog.gd")
 const PetCatalog = preload("res://scripts/tower_catalog.gd")
 
 static func _valid_nonnegative_number(value: Variant) -> bool:
-	return (typeof(value) == TYPE_INT or typeof(value) == TYPE_FLOAT) and float(value) >= 0.0 and is_finite(float(value))
+	return (typeof(value) == TYPE_INT or typeof(value) == TYPE_FLOAT) and float(value) >= 0.0 and float(value) <= 2147483647.0 and is_finite(float(value))
 
 static func parse_json(raw_text: String) -> Dictionary:
 	var parser := JSON.new()

@@ -9,7 +9,7 @@ Esta pasta contém a migração Android nativa em Godot 4.7.2. A versão web na 
 - Apresentação de combate em estilo gameplay: onda e integridade no topo, campo de batalha com inimigo pixel art em destaque, barra de vida, ações de combate e quatro cards de equipe na faixa inferior.
 - Navegação nativa: Início, Torre, Heróis, Mascotes, Inventário/Forja e Configurações.
 - Catálogo completo dos 100 heróis e 7 mascotes, sincronizado com `src/data.js`.
-- Save schema v7 com migração de saves nativos v1–v4, ownership de heróis/mascotes, equipamentos, espaços equipados, inventário, garantia e recuperação do último backup válido.
+- Save schema v7 com migração de saves nativos v1–v6, ownership de heróis/mascotes, equipamentos, espaços equipados, inventário, garantia e recuperação do último backup válido.
 - Primeira fatia jogável da Torre: inimigos e progressão de ondas, ataque/crítico, passivas, sinergias de equipe, nove tipos de habilidade de herói, sete habilidades de mascote, cooldowns, efeitos de sangramento/congelamento, vitória, derrota, recuo e recompensas.
 - Doze artes pixel originais distintas para os inimigos da Torre, exibidas tanto na prévia da onda quanto no combate.
 - Gestão nativa de heróis: equipe até quatro guardiões, remover/equipar heróis possuídos e evoluir nível.
@@ -60,7 +60,7 @@ Inventário/Forja já é funcional para os nove equipamentos catalogados; Config
 - Export the current web save from **Inventário & Forja → EXPORTAR SAVE**.
 - In the native Godot app, open **Opções → IMPORTAR ARQUIVO JSON DA VERSÃO WEB**. On Android, Godot 4.7's native Storage Access Framework picker is used.
 - The importer accepts the current web schema v9 and validates currencies, hero IDs, team ownership/uniqueness, pets, active pet, campaign stage and pity before changing state.
-- Supported native fields are mapped to native schema v6. The exact original JSON is also preserved in `web_import_snapshot_json`, so equipment, inventory, campaign, dungeon and boss data are not discarded while their native systems are pending.
+- Supported native fields are mapped to native schema v7. The exact original JSON is also preserved in `web_import_snapshot_json`, so systems not yet migrated (including special bosses and World Boss) are not discarded.
 - Import writes through the existing backup-aware save path and restores the previous in-memory state if saving fails.
 - The import does not claim that not-yet-ported systems are playable in Godot; their data remains available in the preserved snapshot.
 - Regression coverage includes malformed/unsupported files, unknown IDs, duplicate team slots, mapped progression, snapshot preservation and save/reload.
@@ -72,7 +72,7 @@ Inventário/Forja já é funcional para os nove equipamentos catalogados; Config
 - `scripts/equipment_rules.gd` implements forge, duplicate prevention, upgrade costs, level cap 20, equip/unequip, and the rule that one gear instance cannot be equipped by multiple heroes.
 - Hero/team power now includes gear stats and the same level scaling formula as web `src/state.js`: `(base ATK + HP + gear bonus) × hero level × stars × ascension`.
 - Inventory screen is a scrollable landscape panel with owned gear, hero selector, three gear slots, equip/unequip actions, upgrade controls and the complete forge catalog.
-- Native save schema v6 validates and persists campaign stage, equipment, equipped slots and inventory. Existing v1–v5 saves migrate without losing previous fields.
+- Native save schema v7 validates and persists campaign stage, daily dungeon progress, equipment, equipped slots and inventory. Existing v1–v6 saves migrate without losing previous fields.
 - Web schema v9 import now validates gear IDs, unique UIDs, unique catalog pieces, levels, owner IDs, slot compatibility and duplicate equipment assignments; it maps valid equipment/inventory into the native save while retaining the exact original JSON snapshot.
 - Regression tests cover all nine catalog entries, forge cost, duplicate/unknown item rejection, insufficient gold, upgrade cost, level cap, power parity, single-owner equip, unequip and import/save roundtrip.
 
@@ -83,7 +83,7 @@ Inventário/Forja já é funcional para os nove equipamentos catalogados; Config
 - Stage HP and attack scaling follow the web `startEncounter(kind="story")` formula; combat actions reuse the tested native battle rules rather than introducing a second combat engine.
 - The current stage alone is playable; previous stages are marked complete and future stages remain locked. The 12th stage completes the main campaign and advances the save marker to stage 13.
 - Victory rewards follow the web campaign formula (gold progression bonus plus team reward passive, 30 gems, 50 XP), are guarded against duplicate claims and persist through the existing backup-aware save system.
-- Native save schema v7 adds `stage` and daily dungeon progress and migrates v1–v6 saves. Web schema v9 import now maps the campaign stage while retaining the exact source snapshot.
+- Native save schema v7 adds daily dungeon progress and migrates v1–v6 saves. Web schema v9 import maps campaign stage and dungeon progress while retaining the exact source snapshot.
 - Regression coverage includes stage unlocks, enemy scaling, empty-team rejection, stale/duplicate reward protection, final completion, import and save/reload. UI smoke enters and retreats from the current campaign stage and checks locked future stages.
 
 

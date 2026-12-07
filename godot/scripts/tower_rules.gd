@@ -170,11 +170,19 @@ static func _enemy_turn(state: Dictionary, battle: Dictionary, roll: float) -> i
 		return 0
 
 	var special := int(battle["turn"]) > 0 and int(battle["turn"]) % 3 == 0
+	var boss_mode := str(battle.get("kind", "")) == "boss"
+	if boss_mode and not bool(battle.get("enraged", false)) and float(enemy["hp"]) <= float(enemy["max_hp"]) * 0.5:
+		battle["enraged"] = true
+	var enraged := boss_mode and bool(battle.get("enraged", false))
 	var synergy := team_synergy(state)
 	var passive := team_passives(state)
 	var pet := pet_bonuses(state)
 	var weakened := 1.0 - float(battle["pet_weaken"]) if float(battle["weaken"]) > 0.0 else 1.0
-	var incoming_power := float(enemy["atk"]) * weakened * (1.6 if special else 1.0)
+	var cursed := false
+	for team_effect in battle.get("team_effects", []):
+		if str(team_effect.get("type", "")) == "curse" and int(team_effect.get("turns", 0)) > 0:
+			cursed = true
+	var incoming_power := float(enemy["atk"]) * weakened * (1.25 if enraged else 1.0) * (1.6 if special else 1.0) * (1.15 if cursed else 1.0)
 	incoming_power *= 0.75 + clampf(roll, 0.0, 1.0) * 0.5
 	incoming_power *= 1.0 - float(pet["damage_reduction"])
 	incoming_power *= 1.0 - float(synergy["damage_reduction"])
@@ -187,7 +195,27 @@ static func _enemy_turn(state: Dictionary, battle: Dictionary, roll: float) -> i
 	battle["weaken"] = 0.0
 	battle["pet_weaken"] = 0.25
 	battle["team_hp"] = maxf(0.0, float(battle["team_hp"]) - incoming)
-	battle["last_enemy_action"] = {"special": special, "enraged": false, "damage": incoming, "frozen": false}
+	var applied_status: Dictionary = {}
+	if boss_mode and special:
+		var signatures := {
+			"elder-dragon": {"type":"burn","label":"Queimadura","damage":4.0,"turns":2},
+			"void-matriarch": {"type":"poison","label":"Veneno","damage":3.0,"turns":3},
+			"orynth": {"type":"curse","label":"Maldição","damage":2.0,"turns":2}
+		}
+		var signature: Dictionary = signatures.get(str(battle.get("boss_id", "")), {})
+		if not signature.is_empty():
+			var active_effects: Array = battle["team_effects"]
+			var merged := false
+			for active in active_effects:
+				if str(active.get("type", "")) == str(signature["type"]):
+					active["turns"] = maxi(int(active["turns"]), int(signature["turns"]))
+					active["damage"] = float(signature["damage"])
+					merged = true
+					break
+			if not merged:
+				active_effects.append(signature.duplicate(true))
+			applied_status = signature.duplicate(true)
+	battle["last_enemy_action"] = {"special": special, "enraged": enraged, "damage": incoming, "frozen": false, "applied_status": applied_status}
 	battle["enemy_intent"] = "heavy" if (int(battle["turn"]) + 1) % 3 == 0 else "normal"
 	return incoming
 

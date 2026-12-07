@@ -163,7 +163,7 @@ func _run_ui_smoke() -> void:
 	app.call("_on_auto_battle_tick")
 	_check(bool(app.get("battle").get("done", false)) and not bool(app.get("battle").get("won", false)), "AUTO test encounter must reach a real defeat without killing the enemy.")
 	app.call("_on_auto_battle_tick")
-	_check(not bool(app.get("auto_battle_enabled")) and not app.get("auto_battle_timer").is_stopped(), "Defeat handling must disable AUTO and leave its timer stopped.")
+	_check(not bool(app.get("auto_battle_enabled")) and app.get("auto_battle_timer").is_stopped(), "Defeat handling must disable AUTO and leave its timer stopped.")
 	_check(_find_named(app, "AutoBattleToggle") != null and str((_find_named(app, "AutoBattleToggle") as Button).text).contains("OFF"), "Defeat must refresh the visible AUTO control to OFF.")
 	# Navigating away is an explicit interruption and must stop the timer.
 	state = game_state.get("data")

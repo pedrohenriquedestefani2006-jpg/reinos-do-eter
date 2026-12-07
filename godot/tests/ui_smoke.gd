@@ -66,12 +66,9 @@ func _run_ui_smoke() -> void:
 	_check(actions != null and actions.get_child_count() == 4, "Combat must expose attack, hero skill, pet skill and retreat actions.")
 	var party := _find_named(app, "PartyRoster")
 	_check(party != null and party.get_child_count() == 1 and party.get_child(0).get_child_count() == 4, "Landscape combat must show four party slots.")
-	var guardian_count := 0
-	for node in party.get_child(0).get_children():
-		for child in node.get_children():
-			if child.get_script() == GuardianArt:
-				guardian_count += 1
-	_check(guardian_count == 3, "The three currently equipped heroes must render original pixel-art guardian sprites.")
+	for slot in range(3):
+		var guardian_node := _find_named(app, "GuardianArt_%d" % slot)
+		_check(guardian_node != null and guardian_node.get_script().resource_path.ends_with("pixel_guardian.gd"), "Equipped hero slot %d must render its original pixel-art guardian sprite." % slot)
 	app.call("_on_retreat")
 	await process_frame
 	app.call("_show_heroes")

@@ -47,18 +47,12 @@ func _build_shell() -> void:
 	var nav := VBoxContainer.new()
 	nav.add_theme_constant_override("separation", 4)
 	nav_panel.add_child(nav)
-	_add_landscape_nav(nav, "⚔
-JOGAR", "home")
-	_add_landscape_nav(nav, "♜
-TORRE", "tower")
-	_add_landscape_nav(nav, "♙
-HERÓIS", "heroes")
-	_add_landscape_nav(nav, "✧
-MASC.", "pets")
-	_add_landscape_nav(nav, "◈
-BOLSA", "inventory")
-	_add_landscape_nav(nav, "⚙
-OPÇÕES", "settings")
+	_add_landscape_nav(nav, "⚔ JOGAR", "home")
+	_add_landscape_nav(nav, "♜ TORRE", "tower")
+	_add_landscape_nav(nav, "♙ HERÓIS", "heroes")
+	_add_landscape_nav(nav, "✧ MASC.", "pets")
+	_add_landscape_nav(nav, "◈ BOLSA", "inventory")
+	_add_landscape_nav(nav, "⚙ OPÇÕES", "settings")
 	var nav_spacer := Control.new()
 	nav_spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	nav.add_child(nav_spacer)

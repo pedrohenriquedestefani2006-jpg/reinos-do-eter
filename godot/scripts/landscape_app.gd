@@ -486,6 +486,7 @@ func _resolve_action(result: Dictionary, action_name: String) -> void:
 	var battle_kind := str(battle.get("kind", ""))
 	if battle_kind == "dungeon":
 		if result.has("error"):
+			_stop_auto_battle()
 			status_message = str(result["error"])
 			_show_battle()
 			return
@@ -529,6 +530,7 @@ func _claim_encounter_reward() -> void:
 	var previous_state: Dictionary = game_state.data.duplicate(true)
 	var reward := CampaignRules.claim_victory(game_state.data, battle) if battle_kind == "story" else DungeonRules.claim_victory(game_state.data, battle)
 	if reward.has("error"):
+		_stop_auto_battle()
 		status_message = str(reward["error"])
 		_show_battle()
 		return

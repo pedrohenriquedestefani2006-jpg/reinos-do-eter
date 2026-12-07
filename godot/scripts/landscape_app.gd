@@ -286,7 +286,7 @@ func _perform_summon(count: int, use_tickets: bool) -> void:
 		status_message = "Falha: não foi possível salvar a invocação. Verifique o armazenamento antes de continuar."
 		_show_summon()
 		return
-	var received: Array[String] = []
+	var received := PackedStringArray()
 	for result in outcome["results"]:
 		var hero: Dictionary = result["hero"]
 		var line := str(hero["name"]) + " · " + str(result["rarity"])

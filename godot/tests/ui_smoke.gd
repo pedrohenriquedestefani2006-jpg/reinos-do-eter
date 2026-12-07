@@ -150,6 +150,48 @@ func _run_ui_smoke() -> void:
 	_check(bool(app.get("auto_battle_enabled")) and int(auto_state["gold"]) >= earned_gold, "Auto progression must remain active without reducing earned gold.")
 	app.call("_toggle_auto_battle")
 	_check(not bool(app.get("auto_battle_enabled")), "Auto battle toggle must stop the automation loop immediately.")
+	# Defeat must stop the real AUTO loop and refresh its visible state.
+	state = game_state.get("data")
+	state["wave"] = 0
+	app.call("_begin_tower")
+	await process_frame
+	var defeat_battle: Dictionary = app.get("battle")
+	defeat_battle["enemy"]["hp"] = 999999999
+	defeat_battle["enemy"]["atk"] = 999999999
+	defeat_battle["team_hp"] = 1.0
+	app.call("_toggle_auto_battle")
+	app.call("_on_auto_battle_tick")
+	_check(bool(app.get("battle").get("done", false)) and not bool(app.get("battle").get("won", false)), "AUTO test encounter must reach a real defeat without killing the enemy.")
+	app.call("_on_auto_battle_tick")
+	_check(not bool(app.get("auto_battle_enabled")) and app.get("auto_battle_timer").is_stopped(), "Defeat handling must disable AUTO and leave its timer stopped.")
+	_check(_find_named(app, "AutoBattleToggle") != null and str((_find_named(app, "AutoBattleToggle") as Button).text).contains("OFF"), "Defeat must refresh the visible AUTO control to OFF.")
+	# Navigating away is an explicit interruption and must stop the timer.
+	state = game_state.get("data")
+	state["wave"] = 0
+	app.call("_begin_tower")
+	await process_frame
+	app.call("_toggle_auto_battle")
+	_check(bool(app.get("auto_battle_enabled")), "AUTO must be active before navigation interruption.")
+	app.call("_navigate", "heroes")
+	_check(not bool(app.get("auto_battle_enabled")) and app.get("auto_battle_timer").is_stopped(), "Manual navigation must stop AUTO and its timer immediately.")
+	# Retreat while AUTO is active must not leave an orphaned timer or battle.
+	state = game_state.get("data")
+	state["wave"] = 0
+	app.call("_begin_tower")
+	await process_frame
+	app.call("_toggle_auto_battle")
+	app.call("_on_retreat")
+	_check(not bool(app.get("auto_battle_enabled")) and app.get("auto_battle_timer").is_stopped() and app.get("battle").is_empty(), "Retreat must stop AUTO, clear the battle and stop the timer.")
+	# An exhausted dungeon must stop automatic continuation without consuming another entry.
+	state = game_state.get("data")
+	state["dungeon"] = {"day":DungeonRules.current_day_key(),"entries":DungeonRules.DAILY_ENTRIES,"floor":1}
+	app.call("_navigate", "dungeon")
+	app.set("auto_battle_enabled", true)
+	app.set("auto_battle_mode", "dungeon")
+	app.call("_on_auto_battle_tick")
+	state = game_state.get("data")
+	_check(not bool(app.get("auto_battle_enabled")) and app.get("auto_battle_timer").is_stopped(), "AUTO must stop when the daily dungeon entry limit is exhausted.")
+	_check(int(state["dungeon"]["entries"]) == DungeonRules.DAILY_ENTRIES and app.get("battle").is_empty(), "Exhausted AUTO continuation must not consume an extra dungeon entry or start a battle.")
 	var party := _find_named(app, "PartyRoster")
 	_check(party != null and party.get_child_count() == 1 and party.get_child(0).get_child_count() == 4, "Landscape combat must show four party slots.")
 	for slot in range(3):

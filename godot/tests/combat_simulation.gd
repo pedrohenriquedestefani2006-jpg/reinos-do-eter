@@ -60,8 +60,9 @@ func _team_variants(state: Dictionary) -> Dictionary:
 	return variants
 
 func _simulate(state: Dictionary, wave: int) -> Dictionary:
-	state["wave"] = wave
-	var battle: Dictionary = TowerRules.new_encounter(state)
+	var combat_state: Dictionary = state.duplicate(true)
+	combat_state["wave"] = wave
+	var battle: Dictionary = TowerRules.new_encounter(combat_state)
 	var starting_enemy_hp := int(battle["enemy"]["hp"])
 	var turns := 0
 	var total_damage := 0
@@ -70,15 +71,15 @@ func _simulate(state: Dictionary, wave: int) -> Dictionary:
 	while not bool(battle["done"]) and turns < MAX_TURNS:
 		var before_enemy := int(battle["enemy"]["hp"])
 		var before_hp := float(battle["team_hp"])
-		var action := CombatAutomation.choose_action(state, battle)
+		var action := CombatAutomation.choose_action(combat_state, battle)
 		var result: Dictionary = {}
 		match action:
 			"hero_skill":
-				result = TowerRules.hero_skill(state, battle, 0.5)
+				result = TowerRules.hero_skill(combat_state, battle, 0.5)
 			"pet_skill":
-				result = TowerRules.pet_skill(state, battle, 0.5)
+				result = TowerRules.pet_skill(combat_state, battle, 0.5)
 			"attack":
-				result = TowerRules.basic_attack(state, battle, 0.5, 0.99, 0.5)
+				result = TowerRules.basic_attack(combat_state, battle, 0.5, 0.99, 0.5)
 			_:
 				_check(false, "Automation returned an invalid action during a live encounter.")
 				break

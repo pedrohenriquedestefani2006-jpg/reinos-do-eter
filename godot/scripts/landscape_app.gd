@@ -111,7 +111,7 @@ func _show_battle() -> void:
 
 	var enemy_art := EnemyArt.new()
 	enemy_art.set_enemy(str(enemy["name"]))
-	enemy_art.custom_minimum_size = Vector2(150, 132)
+	enemy_art.custom_minimum_size = Vector2(190, 150)
 	enemy_art.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	arena_row.add_child(enemy_art)
 

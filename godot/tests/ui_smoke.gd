@@ -127,7 +127,7 @@ func _run_ui_smoke() -> void:
 	_check(_find_named(app, "SummonPortalArt") != null, "Summon screen must render the illustrated portal feature panel.")
 	_check(_find_named(app, "FeaturedSummonGuardian") != null, "Summon feature panel must show its featured pixel guardian portrait.")
 	_check(_find_named(app, "SummonGem1") != null and _find_named(app, "SummonGem10") != null, "Summon panel must preserve one-pull and ten-pull actions.")
-	app.call("_navigate", "home")
+	app.call("_show_battle")
 	await process_frame
 	_check(_find_named(app, "Battlefield") != null, "Landscape battlefield panel must be present.")
 	var arena_art := _find_named(app, "ArenaArt")

@@ -49,7 +49,10 @@ func _run_ui_smoke() -> void:
 	root.add_child(app)
 	await process_frame
 	_check(app.get("content_host") != null, "Main UI shell must initialize its content host.")
-	_check(app.get_script().resource_path.ends_with("landscape_app.gd"), "Native entry scene must use the landscape presentation.")
+	_check(_find_named(app, "ReferenceBackdrop") != null, "Reference UI must render its original pixel-art sanctuary backdrop.")
+	_check(_find_named(app, "ReferenceHeader") != null and _find_named(app, "ReferenceNavigation") != null and _find_named(app, "ReferenceMainFrame") != null, "Reference UI must render the framed header, side navigation and gold-edged main panel.")
+	_check(_find_named(app, "ScreenTitleBar") != null, "Every native screen must use the gold title ribbon.")
+	_check(app.get_script().resource_path.ends_with("reference_ui_app.gd"), "Native entry scene must use the reference-inspired landscape presentation.")
 	var game_state: Object = app.get("game_state")
 	var state: Dictionary = game_state.get("data")
 	_check(_find_named(app, "OpenCampaign") != null and _find_named(app, "OpenTower") != null, "Home screen must expose separate campaign and Tower entries.")

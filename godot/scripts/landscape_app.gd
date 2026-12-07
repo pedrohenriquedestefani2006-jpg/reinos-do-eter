@@ -10,7 +10,6 @@ const TeamAutomation = preload("res://scripts/team_automation.gd")
 const CampaignRules = preload("res://scripts/campaign_rules.gd")
 const DungeonRules = preload("res://scripts/dungeon_rules.gd")
 const DungeonArt = preload("res://scripts/pixel_dungeon_enemy.gd")
-const BossArt = preload("res://scripts/pixel_boss.gd")
 const SummonPortalArt = preload("res://scripts/pixel_summon_portal.gd")
 const CombatAutomation = preload("res://scripts/combat_automation.gd")
 

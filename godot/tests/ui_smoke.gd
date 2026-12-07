@@ -22,6 +22,15 @@ func _find_enemy_art(node: Node) -> Node:
 			return found
 	return null
 
+func _find_named(node: Node, target_name: String) -> Node:
+	if node.name == target_name:
+		return node
+	for child in node.get_children():
+		var found := _find_named(child, target_name)
+		if found != null:
+			return found
+	return null
+
 func _run_ui_smoke() -> void:
 	var packed: PackedScene = load("res://scenes/main.tscn")
 	_check(packed != null, "Native main scene must load.")
@@ -32,6 +41,7 @@ func _run_ui_smoke() -> void:
 	root.add_child(app)
 	await process_frame
 	_check(app.get("content_host") != null, "Main UI shell must initialize its content host.")
+	_check(app.get_script().resource_path.ends_with("landscape_app.gd"), "Native entry scene must use the landscape presentation.")
 	var game_state: Object = app.get("game_state")
 	var state: Dictionary = game_state.get("data")
 	for wave in range(TowerRules.ENEMIES.size()):
@@ -46,6 +56,12 @@ func _run_ui_smoke() -> void:
 	app.call("_begin_tower")
 	await process_frame
 	_check(_find_enemy_art(app) != null, "Combat screen must render its matching monster.")
+	_check(_find_named(app, "CombatHud") != null, "Landscape combat HUD must be present.")
+	_check(_find_named(app, "Battlefield") != null, "Landscape battlefield panel must be present.")
+	var actions := _find_named(app, "CombatActions")
+	_check(actions != null and actions.get_child_count() == 4, "Combat must expose attack, hero skill, pet skill and retreat actions.")
+	var party := _find_named(app, "PartyRoster")
+	_check(party != null and party.get_child_count() == 1 and party.get_child(0).get_child_count() == 4, "Landscape combat must show four party slots.")
 	app.call("_on_retreat")
 	await process_frame
 	app.call("_show_heroes")
@@ -72,5 +88,5 @@ func _run_ui_smoke() -> void:
 		push_error("Godot UI smoke failed: %d assertion(s)." % failures)
 		quit(1)
 		return
-	print("Godot UI smoke: home, 12 Tower monsters, combat, heroes and pets loaded; 0 failures.")
+	print("Godot UI smoke: landscape shell, 12 Tower monsters, battlefield HUD, four party slots, combat actions, heroes and pets loaded; 0 failures.")
 	quit(0)

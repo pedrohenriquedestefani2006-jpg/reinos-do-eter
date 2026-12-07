@@ -80,7 +80,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/reinos-eter-reference-shots
-          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 "$GODOT_BIN" --path godot --script res://tests/capture_reference_screens.gd 2>&1 | tee /tmp/godot-visual-capture.log
+          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 "$GODOT_BIN" --audio-driver Dummy --path godot --script res://tests/capture_reference_screens.gd 2>&1 | tee /tmp/godot-visual-capture.log
           if grep -E "SCRIPT ERROR:|ERROR:" /tmp/godot-visual-capture.log; then
             echo "Rendered visual capture emitted script or engine errors."
             exit 1

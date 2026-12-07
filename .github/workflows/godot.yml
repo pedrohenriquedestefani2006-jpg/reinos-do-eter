@@ -52,3 +52,13 @@ jobs:
           }
           echo "$TEST_OUTPUT"
           echo "$TEST_OUTPUT" | grep -F "Godot Tower regression: 11 groups passed, 0 failures."
+      - name: Run native UI smoke
+        shell: bash
+        run: |
+          set -euo pipefail
+          UI_OUTPUT="$("$GODOT_BIN" --headless --path godot --script res://tests/ui_smoke.gd 2>&1)" || {
+            echo "$UI_OUTPUT"
+            exit 1
+          }
+          echo "$UI_OUTPUT"
+          echo "$UI_OUTPUT" | grep -F "Godot UI smoke: home, heroes and pets screens loaded; 0 failures."

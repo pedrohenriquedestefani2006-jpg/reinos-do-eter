@@ -4,7 +4,9 @@ class_name EterGameState
 const SAVE_PATH := "user://reinos_do_eter_save.json"
 const BACKUP_PATH := "user://reinos_do_eter_save_backup.json"
 const CORRUPT_PATH := "user://reinos_do_eter_save_corrupt.json"
-const SAVE_VERSION := 1
+const SAVE_VERSION := 2
+const INITIAL_TEAM := ["golem", "crimson", "jade"]
+const INITIAL_PETS := ["wisp"]
 
 var data: Dictionary = {}
 
@@ -23,8 +25,15 @@ static func fresh_state() -> Dictionary:
 		"xp": 0,
 		"wave": 0,
 		"clears": 0,
-		"team": ["golem", "crimson", "jade"],
-		"active_pet": "wisp"
+		"team": INITIAL_TEAM.duplicate(),
+		"owned": [
+			{"id": "golem", "level": 1, "stars": 0, "ascension": 0},
+			{"id": "crimson", "level": 1, "stars": 0, "ascension": 0},
+			{"id": "jade", "level": 1, "stars": 0, "ascension": 0}
+		],
+		"pets": INITIAL_PETS.duplicate(),
+		"active_pet": "wisp",
+		"pet_progress": {"wisp": {"level": 1, "stars": 0}}
 	}
 
 func load_game(path: String = SAVE_PATH, backup_path: String = BACKUP_PATH, corrupt_path: String = CORRUPT_PATH) -> Dictionary:
@@ -47,10 +56,10 @@ func load_game(path: String = SAVE_PATH, backup_path: String = BACKUP_PATH, corr
 
 func save_game(path: String = SAVE_PATH, backup_path: String = BACKUP_PATH) -> bool:
 	var previous := _read_valid(path)
-	if not previous.is_empty():
-		if not _write_json(backup_path, previous):
-			return false
-	return _write_json(path, _normalize(data))
+	if not previous.is_empty() and not _write_json(backup_path, previous):
+		return false
+	data = _normalize(data)
+	return _write_json(path, data)
 
 func _read_valid(path: String) -> Dictionary:
 	if not FileAccess.file_exists(path):
@@ -80,24 +89,85 @@ func _write_text(path: String, content: String) -> bool:
 		push_error("Não foi possível gravar o save: " + path)
 		return false
 	file.store_string(content)
+	var error := file.get_error()
 	file.close()
+	if error != OK:
+		push_error("Falha ao concluir gravação do save: " + path)
+		return false
 	return true
 
 func _normalize(raw: Dictionary) -> Dictionary:
 	var result := fresh_state()
 	for key in ["gems", "gold", "tickets", "essence", "pet_essence", "xp", "clears", "wave"]:
 		result[key] = maxi(0, int(raw.get(key, result[key])))
-	for key in ["level"]:
-		result[key] = maxi(1, int(raw.get(key, result[key])))
+	result["level"] = maxi(1, int(raw.get("level", result["level"])))
 	result["schema_version"] = SAVE_VERSION
-	var valid_heroes := ["golem", "crimson", "jade"]
+
+	# Migra saves v1 (que não tinham catálogo/ownership) sem perder a equipe antiga.
+	var valid_heroes := EterTowerCatalog.hero_ids()
+	var raw_owned: Variant = raw.get("owned", [])
+	var owned: Array = []
+	if raw_owned is Array:
+		for entry in raw_owned:
+			if not entry is Dictionary:
+				continue
+			var hero_id := str(entry.get("id", ""))
+			var already_owned := false
+			for owned_entry in owned:
+				if str(owned_entry["id"]) == hero_id:
+					already_owned = true
+					break
+			if not valid_heroes.has(hero_id) or already_owned:
+				continue
+			owned.append({
+				"id": hero_id,
+				"level": clampi(int(entry.get("level", 1)), 1, 10000),
+				"stars": clampi(int(entry.get("stars", 0)), 0, 5),
+				"ascension": clampi(int(entry.get("ascension", 0)), 0, 3)
+			})
+	if owned.is_empty():
+		for hero_id in INITIAL_TEAM:
+			owned.append({"id": hero_id, "level": 1, "stars": 0, "ascension": 0})
+	result["owned"] = owned
+
+	var owned_ids: Array = owned.map(func(item): return item["id"])
+	var raw_team: Variant = raw.get("team", INITIAL_TEAM)
 	var team: Array = []
-	for hero_id in raw.get("team", result["team"]):
-		if hero_id in valid_heroes and not team.has(hero_id) and team.size() < 4:
-			team.append(hero_id)
+	if raw_team is Array:
+		for hero_id in raw_team:
+			if owned_ids.has(hero_id) and not team.has(hero_id) and team.size() < 4:
+				team.append(hero_id)
 	if team.is_empty():
-		team = ["golem", "crimson", "jade"]
+		for hero_id in INITIAL_TEAM:
+			if owned_ids.has(hero_id):
+				team.append(hero_id)
+	while team.size() < 4:
+		team.append(null)
 	result["team"] = team
-	var pet_id := str(raw.get("active_pet", "wisp"))
-	result["active_pet"] = pet_id if pet_id in ["wisp", "moss", "fox", "owl", "drake", "celestial", "voidling"] else "wisp"
+
+	var valid_pets := EterTowerCatalog.pet_ids()
+	var raw_pets: Variant = raw.get("pets", INITIAL_PETS)
+	var pets: Array = []
+	if raw_pets is Array:
+		for pet_id in raw_pets:
+			if valid_pets.has(pet_id) and not pets.has(pet_id):
+				pets.append(pet_id)
+	if pets.is_empty():
+		pets = INITIAL_PETS.duplicate()
+	result["pets"] = pets
+
+	var raw_progress: Variant = raw.get("pet_progress", {})
+	var progress: Dictionary = {}
+	for pet_id in pets:
+		var pet_entry: Variant = raw_progress.get(pet_id, {}) if raw_progress is Dictionary else {}
+		if not pet_entry is Dictionary:
+			pet_entry = {}
+		progress[pet_id] = {
+			"level": clampi(int(pet_entry.get("level", 1)), 1, 20),
+			"stars": clampi(int(pet_entry.get("stars", 0)), 0, 5)
+		}
+	result["pet_progress"] = progress
+
+	var active_pet := str(raw.get("active_pet", pets[0]))
+	result["active_pet"] = active_pet if pets.has(active_pet) else pets[0]
 	return result

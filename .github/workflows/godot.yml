@@ -25,8 +25,40 @@ jobs:
           echo "GODOT_BIN=$GODOT_BIN" >> "$GITHUB_ENV"
           "$GODOT_BIN" --version
       - name: Import and parse native project
-        run: "$GODOT_BIN --headless --editor --path godot --quit"
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$GODOT_BIN" --headless --editor --path godot --quit 2>&1 | tee /tmp/godot-import.log
+          if grep -E "SCRIPT ERROR:|ERROR:" /tmp/godot-import.log; then
+            echo "Godot project import emitted script or engine errors."
+            exit 1
+          fi
       - name: Start native scene headlessly
-        run: "$GODOT_BIN --headless --path godot --quit-after 3"
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$GODOT_BIN" --headless --path godot --quit-after 3 2>&1 | tee /tmp/godot-scene.log
+          if grep -E "SCRIPT ERROR:|ERROR:" /tmp/godot-scene.log; then
+            echo "Native main scene emitted script or engine errors."
+            exit 1
+          fi
       - name: Run Tower regression suite
-        run: "$GODOT_BIN --headless --path godot --script res://tests/tower_regression.gd"
+        shell: bash
+        run: |
+          set -euo pipefail
+          TEST_OUTPUT="$("$GODOT_BIN" --headless --path godot --script res://tests/tower_regression.gd 2>&1)" || {
+            echo "$TEST_OUTPUT"
+            exit 1
+          }
+          echo "$TEST_OUTPUT"
+          echo "$TEST_OUTPUT" | grep -F "Godot Tower regression: 11 groups passed, 0 failures."
+      - name: Run native UI smoke
+        shell: bash
+        run: |
+          set -euo pipefail
+          UI_OUTPUT="$("$GODOT_BIN" --headless --path godot --script res://tests/ui_smoke.gd 2>&1)" || {
+            echo "$UI_OUTPUT"
+            exit 1
+          }
+          echo "$UI_OUTPUT"
+          echo "$UI_OUTPUT" | grep -F "Godot UI smoke: home, heroes and pets screens loaded; 0 failures."

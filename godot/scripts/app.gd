@@ -118,7 +118,9 @@ func _navigate(destination: String) -> void:
 	match page:
 		"home": _show_home()
 		"tower": _show_tower()
-		"heroes", "pets", "inventory", "settings": _show_placeholder(page)
+		"heroes": _show_heroes()
+		"pets": _show_pets()
+		"inventory", "settings": _show_placeholder(page)
 
 func _show_home() -> void:
 	_clear_content()
@@ -150,8 +152,15 @@ func _show_tower() -> void:
 	var summary := _make_panel()
 	content_host.add_child(summary)
 	_add_label(summary, "MELHOR ONDA  ·  %d" % wave, 14, COLORS["gold"])
-	_add_label(summary, "Equipe: Golem de Pedra · Cavaleiro Carmesim · Monge de Jade", 9, COLORS["muted"])
-	_add_label(summary, "Poder de referência: %d  |  Mascote: Fagulha Etérea" % EterTowerRules.team_power(game_state.data), 9, COLORS["text"])
+	var team_names := PackedStringArray()
+	for hero_id in game_state.data["team"]:
+		if hero_id != null:
+			var hero_data: Dictionary = EterTowerRules.HEROES.get(str(hero_id), {})
+			if not hero_data.is_empty():
+				team_names.append(str(hero_data["name"]))
+	_add_label(summary, "Equipe: %s" % (" · ".join(team_names) if not team_names.is_empty() else "Sem heróis equipados"), 9, COLORS["muted"])
+	var active_pet: Dictionary = EterTowerRules.pet_data(game_state.data)
+	_add_label(summary, "Poder: %d  |  Mascote: %s" % [EterTowerRules.team_power(game_state.data), active_pet["name"]], 9, COLORS["text"])
 	var encounter := EterTowerRules.new_encounter(game_state.data)
 	var enemy: Dictionary = encounter["enemy"]
 	var enemy_panel := _make_panel()
@@ -211,14 +220,20 @@ func _show_battle() -> void:
 	attack.disabled = bool(battle["done"])
 	attack.pressed.connect(_on_attack)
 	buttons.add_child(attack)
-	var hero := _make_button("PUNHO SÍSMICO (%d)" % battle["skill_cooldown"] if int(battle["skill_cooldown"]) > 0 else "HABILIDADE DO HERÓI")
-	hero.disabled = bool(battle["done"]) or int(battle["skill_cooldown"]) > 0
-	hero.pressed.connect(_on_hero_skill)
-	buttons.add_child(hero)
-	var pet := _make_button("CHAMA ETÉREA (%d)" % battle["pet_skill_cooldown"] if int(battle["pet_skill_cooldown"]) > 0 else "HABILIDADE DO MASCOTE")
-	pet.disabled = bool(battle["done"]) or int(battle["pet_skill_cooldown"]) > 0
-	pet.pressed.connect(_on_pet_skill)
-	buttons.add_child(pet)
+	var active_hero: Dictionary = EterTowerRules.hero_data(game_state.data)
+	var hero_skill_name := str(active_hero["skill"])
+	var hero_button_text := "%s (%d)" % [hero_skill_name, battle["skill_cooldown"]] if int(battle["skill_cooldown"]) > 0 else hero_skill_name
+	var hero_button := _make_button(hero_button_text)
+	hero_button.disabled = bool(battle["done"]) or int(battle["skill_cooldown"]) > 0
+	hero_button.pressed.connect(_on_hero_skill)
+	buttons.add_child(hero_button)
+	var active_pet: Dictionary = EterTowerRules.pet_data(game_state.data)
+	var pet_skill_name := str(active_pet["skillName"])
+	var pet_button_text := "%s (%d)" % [pet_skill_name, battle["pet_skill_cooldown"]] if int(battle["pet_skill_cooldown"]) > 0 else pet_skill_name
+	var pet_button := _make_button(pet_button_text)
+	pet_button.disabled = bool(battle["done"]) or int(battle["pet_skill_cooldown"]) > 0
+	pet_button.pressed.connect(_on_pet_skill)
+	buttons.add_child(pet_button)
 	var retreat := _make_button("RECUAR")
 	retreat.pressed.connect(_on_retreat)
 	buttons.add_child(retreat)
@@ -277,9 +292,171 @@ func _on_retreat() -> void:
 	status_message = "Você recuou. O progresso e os recursos não foram alterados."
 	_show_tower()
 
+func _show_heroes() -> void:
+	_clear_content()
+	_add_title("HERÓIS", "Gerencie sua equipe, evolua seus guardiões e confira suas habilidades.")
+	var summary := _make_panel()
+	content_host.add_child(summary)
+	var equipped := 0
+	for hero_id in game_state.data["team"]:
+		if hero_id != null:
+			equipped += 1
+	_add_label(summary, "EQUIPE %d/4  ·  PODER %d  ·  CATÁLOGO %d HERÓIS" % [equipped, EterTowerRules.team_power(game_state.data), EterTowerRules.HEROES.size()], 10, COLORS["gold"])
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.custom_minimum_size = Vector2(0, 190)
+	content_host.add_child(scroll)
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", 5)
+	scroll.add_child(list)
+	for owned in game_state.data["owned"]:
+		var hero_id := str(owned["id"])
+		var hero: Dictionary = EterTowerRules.HEROES[hero_id]
+		var card := _make_panel()
+		list.add_child(card)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 6)
+		card.add_child(row)
+		var details := VBoxContainer.new()
+		details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(details)
+		_add_label(details, "%s  ·  %s" % [hero["name"], hero["rarity"]], 10, COLORS["gold"])
+		_add_label(details, "Nível %d  ·  ⭐ %d  ·  Ascensão %d  ·  Poder %d" % [owned["level"], owned["stars"], owned["ascension"], EterTowerRules.hero_power(game_state.data, hero_id)], 8, COLORS["text"])
+		_add_label(details, "%s  |  Passiva: %s" % [hero["skillDescription"], hero["passiveName"]], 8, COLORS["muted"])
+		var actions := VBoxContainer.new()
+		actions.custom_minimum_size.x = 92
+		row.add_child(actions)
+		var is_equipped: bool = game_state.data["team"].has(hero_id)
+		var toggle := _make_button("REMOVER" if is_equipped else "EQUIPAR")
+		toggle.pressed.connect(_on_toggle_hero.bind(hero_id))
+		actions.add_child(toggle)
+		var cost := int(owned["level"]) * 100
+		var upgrade := _make_button("NÍVEL +1 · %d" % cost)
+		upgrade.disabled = int(game_state.data["gold"]) < cost
+		upgrade.pressed.connect(_on_upgrade_hero.bind(hero_id))
+		actions.add_child(upgrade)
+	_add_label(content_host, "A invocação e o desbloqueio de novos heróis ainda serão migrados; os 100 registros já estão no catálogo nativo.", 8, COLORS["muted"])
+
+func _show_pets() -> void:
+	_clear_content()
+	_add_title("MASCOTES", "Desbloqueie companheiros, equipe passivas e fortaleça habilidades.")
+	var active: Dictionary = EterTowerRules.pet_data(game_state.data)
+	_add_label(content_host, "ATIVO: %s  ·  Multiplicador de crescimento %.2fx" % [active["name"], EterTowerRules.pet_growth_multiplier(game_state.data)], 9, COLORS["gold"])
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.custom_minimum_size = Vector2(0, 190)
+	content_host.add_child(scroll)
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", 5)
+	scroll.add_child(list)
+	var costs := {"Comum": 150, "Incomum": 300, "Raro": 600, "Épico": 1200, "Lendário": 2500, "Mítico": 5000, "Secreto": 10000}
+	for pet_id in EterTowerRules.PETS.keys():
+		var pet: Dictionary = EterTowerRules.PETS[pet_id]
+		var owned: bool = game_state.data["pets"].has(pet_id)
+		var progress: Dictionary = game_state.data["pet_progress"].get(pet_id, {"level": 1, "stars": 0})
+		var card := _make_panel()
+		list.add_child(card)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 6)
+		card.add_child(row)
+		var details := VBoxContainer.new()
+		details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(details)
+		_add_label(details, "%s  ·  %s" % [pet["name"], pet["rarity"]], 10, COLORS["gold"])
+		if owned:
+			_add_label(details, "Nível %d  ·  ⭐ %d  ·  Bônus: +%d%% dano / -%d%% recebido" % [progress["level"], progress["stars"], roundi(float(pet["damageBonus"]) * 100.0), roundi(float(pet["damageReduction"]) * 100.0)], 8, COLORS["text"])
+		else:
+			_add_label(details, "Desbloqueio: %d ouro" % costs[pet["rarity"]], 8, COLORS["muted"])
+		_add_label(details, "%s — %s" % [pet["skillName"], pet["skillDescription"]], 8, COLORS["muted"])
+		var actions := VBoxContainer.new()
+		actions.custom_minimum_size.x = 92
+		row.add_child(actions)
+		if not owned:
+			var unlock := _make_button("DESBLOQUEAR")
+			unlock.disabled = int(game_state.data["gold"]) < int(costs[pet["rarity"]])
+			unlock.pressed.connect(_on_unlock_pet.bind(str(pet_id)))
+			actions.add_child(unlock)
+		else:
+			var equipped := str(game_state.data["active_pet"]) == str(pet_id)
+			var equip := _make_button("ATIVO" if equipped else "EQUIPAR")
+			equip.disabled = equipped
+			equip.pressed.connect(_on_equip_pet.bind(str(pet_id)))
+			actions.add_child(equip)
+			var level := int(progress["level"])
+			if level < 20:
+				var upgrade_cost := level * 100
+				var upgrade := _make_button("NÍVEL +1 · %d" % upgrade_cost)
+				upgrade.disabled = int(game_state.data["gold"]) < upgrade_cost
+				upgrade.pressed.connect(_on_upgrade_pet.bind(str(pet_id)))
+				actions.add_child(upgrade)
+			elif int(progress["stars"]) < 5:
+				var evolution_cost := 500 * (int(progress["stars"]) + 1)
+				var essence_cost := 5 * (int(progress["stars"]) + 1)
+				var evolve := _make_button("EVOLUIR")
+				evolve.disabled = int(game_state.data["gold"]) < evolution_cost or int(game_state.data["pet_essence"]) < essence_cost
+				evolve.pressed.connect(_on_evolve_pet.bind(str(pet_id)))
+				actions.add_child(evolve)
+
+func _save_after_management(message: String) -> void:
+	if game_state.save_game():
+		status_message = message
+	else:
+		status_message = message + " · AVISO: não foi possível salvar."
+	_update_resources()
+
+func _on_toggle_hero(hero_id: String) -> void:
+	var result := EterTowerRules.toggle_team_hero(game_state.data, hero_id)
+	if result.has("error"):
+		status_message = str(result["error"])
+	else:
+		_save_after_management("Equipe atualizada.")
+	_show_heroes()
+
+func _on_upgrade_hero(hero_id: String) -> void:
+	var result := EterTowerRules.upgrade_hero(game_state.data, hero_id)
+	if result.has("error"):
+		status_message = str(result["error"])
+	else:
+		_save_after_management("Herói evoluiu para o nível %d." % result["level"])
+	_show_heroes()
+
+func _on_unlock_pet(pet_id: String) -> void:
+	var result := EterTowerRules.unlock_pet(game_state.data, pet_id)
+	if result.has("error"):
+		status_message = str(result["error"])
+	else:
+		_save_after_management("Mascote desbloqueado por %d ouro." % result["cost"])
+	_show_pets()
+
+func _on_equip_pet(pet_id: String) -> void:
+	var result := EterTowerRules.equip_pet(game_state.data, pet_id)
+	if result.has("error"):
+		status_message = str(result["error"])
+	else:
+		_save_after_management("Mascote equipado.")
+	_show_pets()
+
+func _on_upgrade_pet(pet_id: String) -> void:
+	var result := EterTowerRules.upgrade_pet(game_state.data, pet_id)
+	if result.has("error"):
+		status_message = str(result["error"])
+	else:
+		_save_after_management("Mascote evoluiu para o nível %d." % result["level"])
+	_show_pets()
+
+func _on_evolve_pet(pet_id: String) -> void:
+	var result := EterTowerRules.evolve_pet(game_state.data, pet_id)
+	if result.has("error"):
+		status_message = str(result["error"])
+	else:
+		_save_after_management("Mascote evoluiu para %d estrelas." % result["stars"])
+	_show_pets()
+
 func _show_placeholder(section: String) -> void:
 	_clear_content()
-	var titles := {"heroes": "HERÓIS", "pets": "MASCOTES", "inventory": "INVENTÁRIO", "settings": "CONFIGURAÇÕES"}
+	var titles := {"inventory": "INVENTÁRIO", "settings": "CONFIGURAÇÕES"}
 	_add_title(titles[section], "Esta seção será migrada em uma etapa própria, após a validação da Torre.")
 	var panel := _make_panel()
 	content_host.add_child(panel)
@@ -290,7 +467,7 @@ func _show_placeholder(section: String) -> void:
 
 func _update_resources() -> void:
 	if is_instance_valid(resource_label):
-		resource_label.text = "💎 %d   🪙 %d   🎟 %d" % [game_state.data["gems"], game_state.data["gold"], game_state.data["tickets"]]
+		resource_label.text = "💎 %d   🪙 %d   🎟 %d   ✧ %d/%d" % [game_state.data["gems"], game_state.data["gold"], game_state.data["tickets"], game_state.data["essence"], game_state.data["pet_essence"]]
 
 func _clear_content() -> void:
 	for child in content_host.get_children():

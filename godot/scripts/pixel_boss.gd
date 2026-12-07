@@ -16,9 +16,9 @@ const PALETTE := {
 }
 
 var boss_id := "elder-dragon"
-var pixels: Array = []
+var pixels: Array[String] = []
 
-const DRAGON := [
+const DRAGON: Array[String] = [
 	"....D......D....",
 	"...DYD....DYD...",
 	"..DYYRDRDRDYYD..",
@@ -36,7 +36,7 @@ const DRAGON := [
 	"..D..D....D..D..",
 	".D............D."
 ]
-const MATRIARCH := [
+const MATRIARCH: Array[String] = [
 	"....D......D....",
 	"...DPP....PPD...",
 	"..DPPPD..DPPPD..",
@@ -54,7 +54,7 @@ const MATRIARCH := [
 	".D..D......D..D.",
 	"D..............D"
 ]
-const ORYNTH := [
+const ORYNTH: Array[String] = [
 	".......Y........",
 	"......DYD.......",
 	"...D..Y..D......",
@@ -96,9 +96,9 @@ func _draw() -> void:
 	var origin := Vector2((size.x - cell * 16.0) * 0.5, (size.y - cell * 16.0) * 0.5)
 	draw_rect(Rect2(origin + Vector2(0, cell * 14.5), Vector2(cell * 16.0, cell * 1.5)), Color(0.02, 0.01, 0.04, 0.45))
 	for y in range(pixels.size()):
-		var row := pixels[y]
+		var row: String = pixels[y]
 		for x in range(mini(row.length(), 16)):
-			var key := row.substr(x, 1)
+			var key: String = row.substr(x, 1)
 			if key == ".":
 				continue
 			var color: Color = PALETTE.get(key, Color.WHITE)

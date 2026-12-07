@@ -69,8 +69,10 @@ func _test_combat_automation_decisions() -> void:
 
 func _test_team_and_gear_automation() -> void:
 	var state: Dictionary = GameState.fresh_state()
-	state["owned"].append({"id":"ember","level":5,"stars":1,"ascension":0})
-	state["owned"].append({"id":"golem","level":99,"stars":5,"ascension":3})
+	state["owned"][0]["level"] = 99
+	state["owned"][0]["stars"] = 5
+	state["owned"][0]["ascension"] = 3
+	state["owned"].append({"id":"lion","level":5,"stars":1,"ascension":0})
 	var before := state.duplicate(true)
 	var recommendation := TeamAutomation.recommend_team(state)
 	_check(not recommendation.has("error") and recommendation["team"].size() == 4, "Team assistant must recommend four valid party slots.")

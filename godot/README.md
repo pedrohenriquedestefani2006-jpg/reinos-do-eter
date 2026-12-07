@@ -51,7 +51,7 @@ Inventário/Forja já é funcional para os nove equipamentos catalogados; Config
 - Rarity weights: Common 48%, Uncommon 25%, Rare 15%, Epic 8%, Legendary 3%, Mythic 0.9%, Secret 0.1%.
 - After 49 consecutive pulls without Mythic or Secret, the next pull uses 90% Mythic / 10% Secret; either result resets pity.
 - Duplicates add one star until five stars; further duplicates grant 50 crystals and one essence.
-- Native save schema v5 persists pity, equipment, equipped slots, inventory and the exact imported web-save snapshot; it continues to normalize earlier v1/v2/v3/v4 saves.
+- Native save schema v7 persists pity, campaign stage, dungeon daily progress, equipment, equipped slots, inventory and the exact imported web-save snapshot; it continues to normalize earlier v1–v6 saves.
 - Regression tests cover single/ten pulls, currency validation, pity, duplicates, max-star compensation and save/reload. UI smoke checks the landscape summon portal.
 
 

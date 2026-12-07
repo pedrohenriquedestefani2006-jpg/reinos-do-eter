@@ -128,6 +128,7 @@ func _run_ui_smoke() -> void:
 		first_boss_button.emit_signal("pressed")
 		await process_frame
 	_check(str(app.get("battle").get("kind", "")) == "boss" and str(app.get("battle").get("boss_id", "")) == "elder-dragon", "Starting the first challenge must enter the native boss battle.")
+	_check(_find_named(app, "BossPixelArt") != null, "Boss battle must render its original boss-specific pixel sprite.")
 	app.call("_on_retreat")
 	await process_frame
 	_check(str(app.get("page")) == "bosses" and app.get("battle").is_empty(), "Retreating from a boss must return to the boss challenge list without claiming rewards.")

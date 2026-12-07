@@ -130,6 +130,8 @@ func _run_ui_smoke() -> void:
 	app.call("_begin_tower")
 	await process_frame
 	_check(_find_named(app, "Battlefield") != null, "Landscape battlefield panel must be present.")
+	var battlefield_node := _find_named(app, "Battlefield") as Control
+	_check(battlefield_node != null and battlefield_node.custom_minimum_size.y <= 100, "Landscape battlefield must stay compact enough for the 640x360 viewport.")
 	var arena_art := _find_named(app, "ArenaArt")
 	_check(arena_art != null and arena_art.get_script() == ArenaArt, "Combat battlefield must include the original pixel-art arena backdrop.")
 	var actions := _find_named(app, "CombatActions")

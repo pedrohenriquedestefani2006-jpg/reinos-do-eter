@@ -318,7 +318,7 @@ func _show_settings() -> void:
 	_add_label(panel, "IMPORTAR SAVE DA VERSÃO WEB", 12, COLORS["gold"])
 	_add_label(panel, "Na versão web, abra Inventário & Forja e toque em EXPORTAR SAVE. Selecione aqui o arquivo reinos-do-eter-save.json.", 9, COLORS["text"])
 	_add_label(panel, "Moedas, nível, experiência, heróis, equipe, mascotes, evolução, Torre e garantia serão transferidos para os sistemas nativos disponíveis.", 8, COLORS["muted"])
-	_add_label(panel, "O JSON original completo também fica preservado no save nativo. Equipamentos, forja, campanha, masmorra e chefes ainda não estão ativos em Godot; esses dados não serão descartados, mas ainda não serão usados no jogo nativo.", 8, COLORS["muted"])
+	_add_label(panel, "O JSON original completo também fica preservado no save nativo. Equipamentos e inventário são importados para o sistema nativo quando IDs e espaços são válidos. Campanha, masmorras e chefes ainda aguardam migração jogável; os dados originais permanecem preservados no snapshot.", 8, COLORS["muted"])
 	var import_button := _make_button("IMPORTAR ARQUIVO JSON DA VERSÃO WEB", true)
 	import_button.name = "ImportWebSave"
 	import_button.pressed.connect(_on_import_web_save_pressed)

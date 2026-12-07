@@ -9,6 +9,7 @@ const EquipmentCatalog = preload("res://scripts/equipment_catalog.gd")
 const CampaignRules = preload("res://scripts/campaign_rules.gd")
 const DungeonRules = preload("res://scripts/dungeon_rules.gd")
 const TowerCatalog = preload("res://scripts/tower_catalog.gd")
+const CombatAutomation = preload("res://scripts/combat_automation.gd")
 
 var failures := 0
 var groups_passed := 0
@@ -17,6 +18,7 @@ func _initialize() -> void:
 	_test_full_catalog()
 	_test_gacha_catalog_integrity()
 	_test_hero_level_cap()
+	_test_combat_automation_decisions()
 	_test_native_summon_parity()
 	_test_web_save_import()
 	_test_native_equipment_and_forge()
@@ -47,6 +49,20 @@ func _check(condition: bool, message: String = "Assertion failed") -> void:
 
 func _group_done() -> void:
 	groups_passed += 1
+
+func _test_combat_automation_decisions() -> void:
+	var state: Dictionary = GameState.fresh_state()
+	var battle: Dictionary = TowerRules.new_encounter(state)
+	var balances := [int(state["gold"]), int(state["gems"]), int(state["tickets"])]
+	_check(CombatAutomation.choose_action(state, battle) == "pet_skill", "At full health, automation must skip the starter hero heal and use the available offensive pet skill.")
+	battle["pet_skill_cooldown"] = 4
+	_check(CombatAutomation.choose_action(state, battle) == "attack", "Automation must fall back to a basic attack when no useful skill is ready.")
+	battle["team_hp"] = 60.0
+	_check(CombatAutomation.choose_action(state, battle) == "hero_skill", "Automation must prioritize a ready team heal when health is critically low.")
+	battle["done"] = true
+	_check(CombatAutomation.choose_action(state, battle) == "none", "Automation must never act after an encounter ends.")
+	_check(balances == [int(state["gold"]), int(state["gems"]), int(state["tickets"])], "Combat automation must not spend player currencies.")
+	_group_done()
 
 func _test_campaign_progression_rewards_and_save() -> void:
 	var state: Dictionary = GameState.fresh_state()

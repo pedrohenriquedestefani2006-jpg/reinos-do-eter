@@ -9,13 +9,14 @@ Esta pasta contém a migração Android nativa em Godot 4.7.2. A versão web na 
 - Apresentação de combate em estilo gameplay: onda e integridade no topo, campo de batalha com inimigo pixel art em destaque, barra de vida, ações de combate e quatro cards de equipe na faixa inferior.
 - Navegação nativa: Início, Torre, Heróis, Mascotes, Inventário/Forja e Configurações.
 - Catálogo completo dos 100 heróis e 7 mascotes, sincronizado com `src/data.js`.
-- Save schema v6 com migração de saves nativos v1–v4, ownership de heróis/mascotes, equipamentos, espaços equipados, inventário, garantia e recuperação do último backup válido.
+- Save schema v7 com migração de saves nativos v1–v4, ownership de heróis/mascotes, equipamentos, espaços equipados, inventário, garantia e recuperação do último backup válido.
 - Primeira fatia jogável da Torre: inimigos e progressão de ondas, ataque/crítico, passivas, sinergias de equipe, nove tipos de habilidade de herói, sete habilidades de mascote, cooldowns, efeitos de sangramento/congelamento, vitória, derrota, recuo e recompensas.
 - Doze artes pixel originais distintas para os inimigos da Torre, exibidas tanto na prévia da onda quanto no combate.
 - Gestão nativa de heróis: equipe até quatro guardiões, remover/equipar heróis possuídos e evoluir nível.
 - Gestão nativa de mascotes: desbloquear, equipar, evoluir nível e estrelas, com custos e bônus correspondentes à referência web.
 - Botões de habilidades na batalha exibem os nomes do herói e do mascote atualmente equipados.
 - Campanha nativa com mapa de 12 fases em três capítulos, desbloqueio sequencial, encontros usando o sistema de combate existente, recompensas únicas e salvamento do estágio após vitória.
+- Masmorra nativa com cinco andares, três entradas por dia local, progresso de andar persistente, recompensas de ouro/cristais/XP/essência e cinco sprites pixel art exclusivos.
 
 ## Direção visual
 
@@ -35,12 +36,12 @@ O CI fixa Godot 4.7.2 e executa importação, inicialização da cena e testes h
 
 ## Ainda não migrado
 
-- Masmorras, bosses especiais e Chefe Mundial.
+- Bosses especiais e Chefe Mundial.
 - Integrações Supabase, sincronização online/cloud saves e paridade completa de todos os sistemas de campanha.
 - Áudio, animações completas e conteúdo visual de todas as 100 cartas e 7 mascotes.
 - Export APK/AAB e testes em aparelho Android físico.
 
-Inventário/Forja já é funcional para os nove equipamentos catalogados; Configurações permite importar o save JSON da versão web. Campanha principal já possui progressão nativa jogável em 12 fases; masmorras, bosses especiais e Chefe Mundial ainda aguardam migração jogável. A Torre permanece preservada; esta etapa não declara paridade total ou release Android.
+Inventário/Forja já é funcional para os nove equipamentos catalogados; Configurações permite importar o save JSON da versão web. Campanha principal e masmorra de cinco andares já possuem progressão nativa jogável; bosses especiais e Chefe Mundial ainda aguardam migração jogável. A Torre permanece preservada; esta etapa não declara paridade total ou release Android.
 
 
 ## Native hero summons (Godot 4.7.2)
@@ -82,5 +83,15 @@ Inventário/Forja já é funcional para os nove equipamentos catalogados; Config
 - Stage HP and attack scaling follow the web `startEncounter(kind="story")` formula; combat actions reuse the tested native battle rules rather than introducing a second combat engine.
 - The current stage alone is playable; previous stages are marked complete and future stages remain locked. The 12th stage completes the main campaign and advances the save marker to stage 13.
 - Victory rewards follow the web campaign formula (gold progression bonus plus team reward passive, 30 gems, 50 XP), are guarded against duplicate claims and persist through the existing backup-aware save system.
-- Native save schema v6 adds `stage` and migrates v1–v5 saves. Web schema v9 import now maps the campaign stage while retaining the exact source snapshot.
+- Native save schema v7 adds `stage` and daily dungeon progress and migrates v1–v6 saves. Web schema v9 import now maps the campaign stage while retaining the exact source snapshot.
 - Regression coverage includes stage unlocks, enemy scaling, empty-team rejection, stale/duplicate reward protection, final completion, import and save/reload. UI smoke enters and retreats from the current campaign stage and checks locked future stages.
+
+
+## Native dungeon progression
+
+- `scripts/dungeon_rules.gd` mirrors the five web dungeon floors and their HP, attack, gold and gem values.
+- Three entries are available per local calendar day. The entry is consumed and saved when a battle starts, including if the player retreats or loses. The floor marker persists across day changes while the daily entry counter resets.
+- Victory reward formula matches the web implementation: floor gold × (1 + floor × 0.12) × team reward passive, floor gems, `35 + floor × 10` XP and `1 + floor` pet essence. Reward claims are single-use and advance one floor.
+- Five dedicated pixel-art sprites are used in the dungeon battlefield; the Tower enemy art remains unchanged.
+- Native save schema v7 stores the dungeon day, entries and floor. Web schema v9 import validates and maps these fields while preserving the exact source JSON.
+- Regression covers daily reset, entry consumption, floor progression, rewards, duplicate/stale claims, final floor, save/reload and invalid imports. UI smoke enters and retreats from a dungeon battle and verifies the unique pixel art and consumed entry.

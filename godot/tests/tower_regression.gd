@@ -304,7 +304,7 @@ func _test_legacy_save_migration() -> void:
 	file.close()
 	var loaded := GameState.new()
 	var migrated: Dictionary = loaded.load_game(path, backup, "user://tower_legacy_corrupt.json")
-	_check(migrated["schema_version"] == 5)
+	_check(migrated["schema_version"] == 6)
 	_check(migrated["wave"] == 7 and migrated["gold"] == 1234 and migrated["gems"] == 777)
 	_check(migrated["owned"].size() == 3)
 	_check(migrated["pets"] == ["wisp"] and migrated["active_pet"] == "wisp")

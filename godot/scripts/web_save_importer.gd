@@ -105,6 +105,9 @@ static func parse_json(raw_text: String) -> Dictionary:
 		"pets": pets,
 		"active_pet": active_pet,
 		"pet_progress": pet_progress,
+		"equipment": source.get("equipment", []).duplicate(true),
+		"equipped": source.get("equipped", {}).duplicate(true),
+		"inventory": source.get("inventory", []).duplicate(true),
 		# Preserve the exact web export so not-yet-ported systems are not discarded.
 		"web_import_snapshot_json": raw_text,
 		"web_import_source_schema": schema

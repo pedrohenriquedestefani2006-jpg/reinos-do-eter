@@ -5,6 +5,7 @@ const SAVE_PATH := "user://reinos_do_eter_save.json"
 const BACKUP_PATH := "user://reinos_do_eter_save_backup.json"
 const CORRUPT_PATH := "user://reinos_do_eter_save_corrupt.json"
 const SAVE_VERSION := 5
+const EquipmentCatalog = preload("res://scripts/equipment_catalog.gd")
 const INITIAL_TEAM := ["golem", "crimson", "jade"]
 const INITIAL_PETS := ["wisp"]
 
@@ -110,7 +111,7 @@ func _normalize(raw: Dictionary) -> Dictionary:
 	result["schema_version"] = SAVE_VERSION
 	result["web_import_snapshot_json"] = str(raw.get("web_import_snapshot_json", ""))
 	result["web_import_source_schema"] = clampi(int(raw.get("web_import_source_schema", 0)), 0, 9)
-	var valid_equipment := EterEquipmentCatalog.ITEMS
+	var valid_equipment := EquipmentCatalog.ITEMS
 	var raw_equipment: Variant = raw.get("equipment", [])
 	var equipment: Array = []
 	var used_uids: Dictionary = {}
@@ -164,7 +165,7 @@ func _normalize(raw: Dictionary) -> Dictionary:
 			if not valid_heroes.has(str(hero_id)) or not owned_ids.has(str(hero_id)) or not raw_equipped[hero_id] is Dictionary:
 				continue
 			var valid_slots: Dictionary = {}
-			for slot in EterEquipmentCatalog.SLOTS:
+			for slot in EquipmentCatalog.SLOTS:
 				var uid := str(raw_equipped[hero_id].get(slot, ""))
 				var gear: Dictionary = {}
 				for entry in equipment:

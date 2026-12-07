@@ -9,6 +9,7 @@ const WebSaveImporter = preload("res://scripts/web_save_importer.gd")
 const EquipmentRules = preload("res://scripts/equipment_rules.gd")
 const EquipmentCatalog = preload("res://scripts/equipment_catalog.gd")
 const CampaignRules = preload("res://scripts/campaign_rules.gd")
+const DungeonRules = preload("res://scripts/dungeon_rules.gd")
 
 var failures := 0
 
@@ -52,6 +53,25 @@ func _run_ui_smoke() -> void:
 	var game_state: Object = app.get("game_state")
 	var state: Dictionary = game_state.get("data")
 	_check(_find_named(app, "OpenCampaign") != null and _find_named(app, "OpenTower") != null, "Home screen must expose separate campaign and Tower entries.")
+	app.call("_navigate", "dungeon")
+	await process_frame
+	_check(_find_named(app, "DungeonFloor_01") != null, "Dungeon map must expose the current first floor.")
+	_check(_find_named(app, "DungeonFloor_02") != null and (_find_named(app, "DungeonFloor_02") as Button).disabled, "Future dungeon floors must remain locked.")
+	for floor_id in range(1, 6):
+		_check(_find_named(app, "DungeonFloor_%02d" % floor_id) != null, "Dungeon map must render floor %d." % floor_id)
+	_check(DungeonRules.FLOOR_COUNT == 5 and DungeonRules.DAILY_ENTRIES == 3, "Dungeon must expose five floors and three daily entries.")
+	var dungeon_button := _find_named(app, "DungeonFloor_01") as Button
+	if dungeon_button != null:
+		dungeon_button.emit_signal("pressed")
+		await process_frame
+	_check(str(app.get("battle").get("kind", "")) == "dungeon", "Starting the current dungeon floor must enter a dungeon battle.")
+	_check(_find_named(app, "DungeonEnemyArt") != null, "Dungeon battle must render its unique floor pixel art.")
+	state = game_state.get("data")
+	_check(state["dungeon"]["entries"] == 1, "Dungeon entry must be saved as soon as the battle starts.")
+	app.call("_on_retreat")
+	await process_frame
+	state = game_state.get("data")
+	_check(int(state["dungeon"]["entries"]) == 1 and str(app.get("page")) == "dungeon", "Retreat must not refund the consumed dungeon entry.")
 	app.call("_navigate", "campaign")
 	await process_frame
 	_check(_find_named(app, "CampaignStage_01") != null, "Campaign map must expose the current first stage.")
@@ -162,5 +182,5 @@ func _run_ui_smoke() -> void:
 		push_error("Godot UI smoke failed: %d assertion(s)." % failures)
 		quit(1)
 		return
-	print("Godot UI smoke: landscape shell, 12 Tower monsters, 12-stage campaign map, campaign battle entry/retreat, battlefield HUD, four party slots, combat actions, heroes, pets, summon portal, equipment inventory, forge and web save import loaded; 0 failures.")
+	print("Godot UI smoke: landscape shell, 12 Tower monsters, 12-stage campaign, five-floor dungeon map, daily entry persistence, unique dungeon pixel art, campaign battle, battlefield HUD, four party slots, combat actions, heroes, pets, summon portal, equipment inventory, forge and web save import loaded; 0 failures.")
 	quit(0)

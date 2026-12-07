@@ -76,6 +76,16 @@ static func parse_json(raw_text: String) -> Dictionary:
 	var stage_value: Variant = source.get("stage", 1)
 	if not _valid_nonnegative_number(stage_value) or float(stage_value) != float(int(stage_value)) or int(stage_value) < 1 or int(stage_value) > 13:
 		return {"error": "O progresso da campanha no save web está inválido."}
+	var dungeon_source: Variant = source.get("dungeon", {})
+	if not dungeon_source is Dictionary:
+		return {"error": "O progresso da masmorra no save web é inválido."}
+	var dungeon_day := str(dungeon_source.get("day", ""))
+	var dungeon_entries: Variant = dungeon_source.get("entries", 0)
+	var dungeon_floor: Variant = dungeon_source.get("floor", 1)
+	var day_pattern := RegEx.new()
+	day_pattern.compile("^\\d{4}-\\d{2}-\\d{2}$")
+	if (not dungeon_day.is_empty() and day_pattern.search(dungeon_day) == null) or not _valid_nonnegative_number(dungeon_entries) or float(dungeon_entries) != float(int(dungeon_entries)) or int(dungeon_entries) > 3 or not _valid_nonnegative_number(dungeon_floor) or float(dungeon_floor) != float(int(dungeon_floor)) or int(dungeon_floor) < 1 or int(dungeon_floor) > 6:
+		return {"error": "As tentativas ou o andar da masmorra no save web estão fora do intervalo permitido."}
 	var pity := int(source.get("pity", 0))
 	if pity < 0 or pity > 49:
 		return {"error": "O contador de garantia do save está fora do intervalo permitido."}
@@ -149,6 +159,7 @@ static func parse_json(raw_text: String) -> Dictionary:
 		"xp": maxi(0, int(source.get("xp", 0))),
 		"wave": maxi(0, int(source.get("wave", 0))),
 		"stage": int(stage_value),
+		"dungeon": {"day": dungeon_day, "entries": int(dungeon_entries), "floor": int(dungeon_floor)},
 		"clears": maxi(0, int(source.get("clears", 0))),
 		"team": team,
 		"owned": owned,

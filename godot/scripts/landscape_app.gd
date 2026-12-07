@@ -7,6 +7,8 @@ const WebSaveImporter = preload("res://scripts/web_save_importer.gd")
 const EquipmentRules = preload("res://scripts/equipment_rules.gd")
 const EquipmentCatalog = preload("res://scripts/equipment_catalog.gd")
 const CampaignRules = preload("res://scripts/campaign_rules.gd")
+const DungeonRules = preload("res://scripts/dungeon_rules.gd")
+const DungeonArt = preload("res://scripts/pixel_dungeon_enemy.gd")
 
 # Full-bleed landscape presentation inspired by the supplied gameplay reference.
 # All combat rules and state transitions remain in the parent application.
@@ -55,10 +57,11 @@ func _build_shell() -> void:
 	nav_panel.add_theme_stylebox_override("panel", _panel_style(Color("#19132e"), COLORS["purple"]))
 	body.add_child(nav_panel)
 	var nav := VBoxContainer.new()
-	nav.add_theme_constant_override("separation", 3)
+	nav.add_theme_constant_override("separation", 2)
 	nav_panel.add_child(nav)
 	_add_landscape_nav(nav, "⚔ JOGAR", "home")
 	_add_landscape_nav(nav, "📜 CAMP.", "campaign")
+	_add_landscape_nav(nav, "♜ MASM.", "dungeon")
 	_add_landscape_nav(nav, "♜ TORRE", "tower")
 	_add_landscape_nav(nav, "♙ HERÓIS", "heroes")
 	_add_landscape_nav(nav, "✧ INVOCAR", "summon")
@@ -94,15 +97,16 @@ func _build_shell() -> void:
 
 func _add_landscape_nav(parent: VBoxContainer, caption: String, destination: String) -> void:
 	var button := _make_button(caption)
-	button.custom_minimum_size = Vector2(0, 34)
+	button.custom_minimum_size = Vector2(0, 27)
 	button.add_theme_font_size_override("font_size", 8)
 	button.pressed.connect(func() -> void: _navigate(destination))
 	parent.add_child(button)
 
 func _show_battle() -> void:
 	_clear_content()
-	var battle_title := "CAMPANHA · FASE %02d" % int(battle.get("stage", 1)) if str(battle.get("kind", "")) == "story" else "TORRE · ONDA %d" % (int(battle["wave"]) + 1)
-	var battle_subtitle := "Conclua o encontro para desbloquear a próxima fase." if str(battle.get("kind", "")) == "story" else "Combate por turnos · cada ação provoca a resposta do inimigo."
+	var battle_kind := str(battle.get("kind", "tower"))
+	var battle_title := "CAMPANHA · FASE %02d" % int(battle.get("stage", 1)) if battle_kind == "story" else "MASMORRA · ANDAR %d" % int(battle.get("floor", 1)) if battle_kind == "dungeon" else "TORRE · ONDA %d" % (int(battle["wave"]) + 1)
+	var battle_subtitle := "Conclua o encontro para desbloquear a próxima fase." if battle_kind == "story" else "Cada vitória avança um andar e concede recompensas." if battle_kind == "dungeon" else "Combate por turnos · cada ação provoca a resposta do inimigo."
 	_add_title(battle_title, battle_subtitle)
 	var enemy: Dictionary = battle["enemy"]
 
@@ -110,7 +114,7 @@ func _show_battle() -> void:
 	hud.name = "CombatHud"
 	hud.add_theme_constant_override("separation", 8)
 	content_host.add_child(hud)
-	var hud_caption := "FASE %02d" % int(battle.get("stage", 1)) if str(battle.get("kind", "")) == "story" else "ONDA %03d" % (int(battle["wave"]) + 1)
+	var hud_caption := "FASE %02d" % int(battle.get("stage", 1)) if battle_kind == "story" else "ANDAR %d" % int(battle.get("floor", 1)) if battle_kind == "dungeon" else "ONDA %03d" % (int(battle["wave"]) + 1)
 	var wave_label := _add_label(hud, hud_caption, 17, COLORS["gold"])
 	wave_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var team_label := _add_label(hud, "EQUIPE  %.0f%%" % float(battle["team_hp"]), 10, COLORS["green"])
@@ -135,8 +139,16 @@ func _show_battle() -> void:
 	arena_row.add_theme_constant_override("margin_bottom", 4)
 	arena_art.add_child(arena_row)
 
-	var enemy_art := EnemyArt.new()
-	enemy_art.set_enemy(str(enemy["name"]))
+	var enemy_art: Control
+	if battle_kind == "dungeon":
+		var dungeon_enemy := DungeonArt.new()
+		dungeon_enemy.name = "DungeonEnemyArt"
+		dungeon_enemy.set_floor(int(battle["floor"]))
+		enemy_art = dungeon_enemy
+	else:
+		var standard_enemy := EnemyArt.new()
+		standard_enemy.set_enemy(str(enemy["name"]))
+		enemy_art = standard_enemy
 	enemy_art.custom_minimum_size = Vector2(190, 150)
 	enemy_art.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	arena_row.add_child(enemy_art)
@@ -232,13 +244,14 @@ func _show_battle() -> void:
 	if bool(battle["done"]) and not bool(battle["won"]):
 		log.add_theme_color_override("font_color", COLORS["red"])
 		_add_label(content_host, "DERROTA · Nenhuma recompensa foi concedida.", 9, COLORS["red"])
-		var leave := _make_button("VOLTAR À CAMPANHA" if str(battle.get("kind", "")) == "story" else "VOLTAR À TORRE")
+		var leave_caption := "VOLTAR À CAMPANHA" if battle_kind == "story" else "VOLTAR À MASMORRA" if battle_kind == "dungeon" else "VOLTAR À TORRE"
+		var leave := _make_button(leave_caption)
 		leave.pressed.connect(_on_retreat)
 		content_host.add_child(leave)
-	elif bool(battle["done"]) and bool(battle.get("won", false)) and str(battle.get("kind", "")) == "story":
+	elif bool(battle["done"]) and bool(battle.get("won", false)) and battle_kind in ["story", "dungeon"]:
 		var claim := _make_button("RESGATAR RECOMPENSA", true)
-		claim.name = "ClaimCampaignReward"
-		claim.pressed.connect(_claim_campaign_reward)
+		claim.name = "ClaimEncounterReward"
+		claim.pressed.connect(_claim_encounter_reward)
 		content_host.add_child(claim)
 
 
@@ -249,6 +262,12 @@ func _navigate(destination: String) -> void:
 			battle.clear()
 		page = destination
 		_show_campaign()
+		return
+	if destination == "dungeon":
+		if not battle.is_empty():
+			battle.clear()
+		page = destination
+		_show_dungeon()
 		return
 	if destination == "summon":
 		if not battle.is_empty():
@@ -269,6 +288,71 @@ func _navigate(destination: String) -> void:
 		_show_settings()
 		return
 	super._navigate(destination)
+
+func _show_dungeon() -> void:
+	_clear_content()
+	var progress := DungeonRules.status(game_state.data)
+	var floor_number := int(progress["floor"])
+	_add_title("MASMORRA · PROVA DOS CINCO SELOS", "Três entradas por dia. Cada vitória libera o próximo andar e melhora as recompensas.")
+	var summary := _make_panel()
+	content_host.add_child(summary)
+	_add_label(summary, "ENTRADAS RESTANTES  %d/%d  ·  ANDAR %s/5" % [int(progress["remaining"]), DungeonRules.DAILY_ENTRIES, "CONCLUÍDO" if bool(progress["completed"]) else str(floor_number)], 12, COLORS["gold"])
+	_add_label(summary, "PODER DA EQUIPE %d  ·  ESSÊNCIA DE MASCOTE %d" % [EterTowerRules.team_power(game_state.data), int(game_state.data.get("pet_essence", 0))], 9, COLORS["text"])
+	if bool(progress["completed"]):
+		_add_label(summary, "Os cinco selos foram quebrados. Todos os andares da masmorra foram concluídos.", 8, COLORS["green"])
+	else:
+		_add_label(summary, "As entradas são consumidas ao iniciar o combate, mesmo se você recuar ou for derrotado. O andar permanece salvo.", 8, COLORS["muted"])
+	var scroll := ScrollContainer.new()
+	scroll.name = "DungeonMapScroll"
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content_host.add_child(scroll)
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", 4)
+	scroll.add_child(list)
+	for floor_id in range(1, DungeonRules.FLOOR_COUNT + 1):
+		var floor_data: Dictionary = DungeonRules.FLOORS[floor_id - 1]
+		var card := _make_panel()
+		list.add_child(card)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 6)
+		card.add_child(row)
+		var details := VBoxContainer.new()
+		details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(details)
+		var floor_state := "CONCLUÍDO" if floor_id < floor_number else "ATUAL" if floor_id == floor_number else "BLOQUEADO"
+		var accent: Color = COLORS["green"] if floor_id < floor_number else COLORS["gold"] if floor_id == floor_number else COLORS["muted"]
+		_add_label(details, "ANDAR %d · %s" % [floor_id, floor_data["name"]], 9, accent)
+		_add_label(details, "PV %d · ATQ %d · %d ouro · %d cristais" % [floor_data["hp"], floor_data["atk"], floor_data["gold"], floor_data["gems"]], 7, COLORS["muted"])
+		var can_enter := floor_id == floor_number and int(progress["remaining"]) > 0 and not bool(progress["completed"])
+		var button_text := "ENTRAR" if can_enter else "SEM ENTRADAS" if floor_id == floor_number and not bool(progress["completed"]) else floor_state
+		var enter := _make_button(button_text, can_enter)
+		enter.name = "DungeonFloor_%02d" % floor_id
+		enter.custom_minimum_size = Vector2(96, 30)
+		enter.disabled = not can_enter
+		if can_enter:
+			enter.pressed.connect(_begin_dungeon_floor)
+		row.add_child(enter)
+	if not status_message.is_empty():
+		_add_label(content_host, status_message, 8, COLORS["green"])
+
+func _begin_dungeon_floor() -> void:
+	var previous_state: Dictionary = game_state.data.duplicate(true)
+	var encounter := DungeonRules.new_encounter(game_state.data)
+	if encounter.has("error"):
+		status_message = str(encounter["error"])
+		_show_dungeon()
+		return
+	if not game_state.save_game():
+		game_state.data = previous_state
+		status_message = "Falha ao salvar a entrada. A tentativa não foi consumida."
+		_show_dungeon()
+		return
+	battle = encounter
+	status_message = "Entrada consumida. Andar %d iniciado: %s." % [int(battle["floor"]), str(battle["enemy"]["name"])]
+	_update_resources()
+	_show_battle()
 
 func _show_campaign() -> void:
 	_clear_content()
@@ -334,7 +418,25 @@ func _begin_campaign_stage() -> void:
 	_show_battle()
 
 func _resolve_action(result: Dictionary, action_name: String) -> void:
-	if str(battle.get("kind", "")) != "story":
+	var battle_kind := str(battle.get("kind", ""))
+	if battle_kind == "dungeon":
+		if result.has("error"):
+			status_message = str(result["error"])
+			_show_battle()
+			return
+		var dungeon_message := "%s: %d de dano. Contra-ataque: %d." % [action_name, int(result.get("damage", 0)), int(result.get("incoming", 0))]
+		if result.has("effect"):
+			dungeon_message = "%s · %s · contra-ataque: %d." % [action_name, str(result["effect"]), int(result.get("incoming", 0))]
+		battle["last_message"] = dungeon_message
+		if bool(result.get("won", false)):
+			_claim_encounter_reward()
+		elif bool(result.get("lost", false)):
+			status_message = "Sua equipe foi derrotada. A entrada foi consumida; o andar continua disponível na próxima tentativa."
+			_show_battle()
+		else:
+			_show_battle()
+		return
+	if battle_kind != "story":
 		super._resolve_action(result, action_name)
 		return
 	if result.has("error"):
@@ -346,16 +448,17 @@ func _resolve_action(result: Dictionary, action_name: String) -> void:
 		message = "%s · %s · contra-ataque: %d." % [action_name, str(result["effect"]), int(result.get("incoming", 0))]
 	battle["last_message"] = message
 	if bool(result.get("won", false)):
-		_claim_campaign_reward()
+		_claim_encounter_reward()
 	elif bool(result.get("lost", false)):
 		status_message = "Sua equipe foi derrotada. A fase continua disponível; fortaleça os guardiões e tente novamente."
 		_show_battle()
 	else:
 		_show_battle()
 
-func _claim_campaign_reward() -> void:
+func _claim_encounter_reward() -> void:
+	var battle_kind := str(battle.get("kind", ""))
 	var previous_state: Dictionary = game_state.data.duplicate(true)
-	var reward := CampaignRules.claim_victory(game_state.data, battle)
+	var reward := CampaignRules.claim_victory(game_state.data, battle) if battle_kind == "story" else DungeonRules.claim_victory(game_state.data, battle)
 	if reward.has("error"):
 		status_message = str(reward["error"])
 		_show_battle()
@@ -367,15 +470,21 @@ func _claim_campaign_reward() -> void:
 		status_message = "Falha ao salvar a recompensa. Seu progresso anterior foi preservado."
 		_show_battle()
 		return
-	var completed := int(reward["stage_completed"])
-	var next_stage := int(reward["next_stage"])
-	if bool(reward["campaign_completed"]):
-		status_message = "JORNADA CONCLUÍDA! +%d ouro · +%d cristais · +%d XP." % [reward["gold"], reward["gems"], reward["xp"]]
+	if battle_kind == "story":
+		var completed := int(reward["stage_completed"])
+		var next_stage := int(reward["next_stage"])
+		if bool(reward["campaign_completed"]):
+			status_message = "JORNADA CONCLUÍDA! +%d ouro · +%d cristais · +%d XP." % [reward["gold"], reward["gems"], reward["xp"]]
+		else:
+			status_message = "FASE %02d CONCLUÍDA! +%d ouro · +%d cristais · +%d XP. Fase %02d desbloqueada." % [completed, reward["gold"], reward["gems"], reward["xp"], next_stage]
 	else:
-		status_message = "FASE %02d CONCLUÍDA! +%d ouro · +%d cristais · +%d XP. Fase %02d desbloqueada." % [completed, reward["gold"], reward["gems"], reward["xp"], next_stage]
+		status_message = "ANDAR %d CONCLUÍDO! +%d ouro · +%d cristais · +%d XP · +%d essência de mascote. Próximo andar: %d." % [reward["floor_completed"], reward["gold"], reward["gems"], reward["xp"], reward["pet_essence"], reward["next_floor"]]
 	battle.clear()
 	_update_resources()
-	_show_campaign()
+	if battle_kind == "story":
+		_show_campaign()
+	else:
+		_show_dungeon()
 
 func _on_retreat() -> void:
 	if str(battle.get("kind", "")) == "story":
@@ -383,6 +492,12 @@ func _on_retreat() -> void:
 		battle.clear()
 		status_message = "Você recuou. A fase %02d continua disponível e nenhum recurso foi alterado." % int(game_state.data.get("stage", 1))
 		_show_campaign()
+		return
+	if str(battle.get("kind", "")) == "dungeon":
+		EterTowerRules.retreat(battle)
+		battle.clear()
+		status_message = "Você recuou. A entrada já foi consumida; o andar %d continua disponível." % int(game_state.data.get("dungeon", {}).get("floor", 1))
+		_show_dungeon()
 		return
 	super._on_retreat()
 
@@ -460,7 +575,7 @@ func _show_settings() -> void:
 	_add_label(panel, "IMPORTAR SAVE DA VERSÃO WEB", 12, COLORS["gold"])
 	_add_label(panel, "Na versão web, abra Inventário & Forja e toque em EXPORTAR SAVE. Selecione aqui o arquivo reinos-do-eter-save.json.", 9, COLORS["text"])
 	_add_label(panel, "Moedas, nível, experiência, heróis, equipe, mascotes, evolução, Torre e garantia serão transferidos para os sistemas nativos disponíveis.", 8, COLORS["muted"])
-	_add_label(panel, "O JSON original completo também fica preservado no save nativo. Campanha (12 fases), equipamentos e inventário são importados para os sistemas nativos quando os dados são válidos; masmorras e chefes ainda aguardam migração jogável.", 8, COLORS["muted"])
+	_add_label(panel, "O JSON original completo também fica preservado no save nativo. Campanha (12 fases), masmorra (cinco andares e três entradas diárias), equipamentos e inventário são importados para os sistemas nativos quando os dados são válidos; bosses especiais e Chefe Mundial ainda aguardam migração jogável.", 8, COLORS["muted"])
 	var import_button := _make_button("IMPORTAR ARQUIVO JSON DA VERSÃO WEB", true)
 	import_button.name = "ImportWebSave"
 	import_button.pressed.connect(_on_import_web_save_pressed)

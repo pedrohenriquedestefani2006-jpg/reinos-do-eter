@@ -7,6 +7,7 @@ const WebSaveImporter = preload("res://scripts/web_save_importer.gd")
 const EquipmentRules = preload("res://scripts/equipment_rules.gd")
 const EquipmentCatalog = preload("res://scripts/equipment_catalog.gd")
 const CampaignRules = preload("res://scripts/campaign_rules.gd")
+const DungeonRules = preload("res://scripts/dungeon_rules.gd")
 
 var failures := 0
 var groups_passed := 0
@@ -27,6 +28,7 @@ func _initialize() -> void:
 	_test_legacy_save_migration()
 	_test_save_backup_and_corrupt_recovery()
 	_test_campaign_progression_rewards_and_save()
+	_test_dungeon_daily_entries_rewards_and_persistence()
 	if failures > 0:
 		push_error("Godot Tower regression failed: %d assertion(s) across %d groups." % [failures, groups_passed])
 		quit(1)
@@ -81,7 +83,7 @@ func _test_campaign_progression_rewards_and_save() -> void:
 	var loaded := GameState.new()
 	_check(loaded.load_game(path, backup)["stage"] == 2, "Campaign progress must survive save/reload.")
 	var legacy_stage: Dictionary = GameState.new()._normalize({"schema_version": 5, "wave": 4})
-	_check(legacy_stage["stage"] == 1 and legacy_stage["schema_version"] == 6, "Legacy saves must default to the first campaign stage without losing schema migration.")
+	_check(legacy_stage["stage"] == 1 and legacy_stage["schema_version"] == 7, "Legacy saves must default to the first campaign stage without losing schema migration.")
 	var bounded_stage: Dictionary = GameState.new()._normalize({"stage": 99})
 	_check(bounded_stage["stage"] == 13, "Campaign progress must be clamped to the completed marker.")
 	for file_path in [path, backup]:
@@ -99,6 +101,82 @@ func _test_campaign_progression_rewards_and_save() -> void:
 	_check(not final_reward.has("error") and final_reward["campaign_completed"])
 	_check(final_state["stage"] == 13 and CampaignRules.status(final_state)["completed"])
 	_check(CampaignRules.new_encounter(final_state).has("error"), "Completed campaign must not create a thirteenth stage.")
+	_group_done()
+
+func _test_dungeon_daily_entries_rewards_and_persistence() -> void:
+	const DAY := "2026-12-07"
+	var state: Dictionary = GameState.fresh_state()
+	var initial := DungeonRules.status(state, DAY)
+	_check(initial["remaining"] == 3 and initial["floor"] == 1 and not initial["completed"])
+	var first := DungeonRules.new_encounter(state, DAY)
+	_check(not first.has("error") and first["kind"] == "dungeon")
+	_check(first["floor"] == 1 and first["enemy"]["hp"] == 650 and first["enemy"]["atk"] == 22)
+	_check(state["dungeon"]["entries"] == 1 and DungeonRules.status(state, DAY)["remaining"] == 2)
+	var no_team: Dictionary = GameState.fresh_state()
+	no_team["team"] = [null, null, null, null]
+	_check(DungeonRules.new_encounter(no_team, DAY).has("error"), "Dungeon must reject an empty team.")
+	var defeat_state: Dictionary = GameState.fresh_state()
+	var defeat := DungeonRules.new_encounter(defeat_state, DAY)
+	defeat["enemy"]["hp"] = 100000
+	defeat["enemy"]["max_hp"] = 100000
+	defeat["enemy"]["atk"] = 10000
+	defeat["team_hp"] = 1.0
+	var defeat_result := TowerRules.basic_attack(defeat_state, defeat, 0.0, 0.5, 0.5)
+	_check(bool(defeat_result.get("lost", false)) and int(defeat_state["dungeon"]["entries"]) == 1)
+	_check(int(defeat_state["gold"]) == 500 and int(defeat_state["dungeon"]["floor"]) == 1, "Dungeon defeat consumes the entry but grants no reward or floor progress.")
+	var reward_state: Dictionary = GameState.fresh_state()
+	var reward_battle := DungeonRules.new_encounter(reward_state, DAY)
+	reward_battle["done"] = true
+	reward_battle["won"] = true
+	reward_battle["enemy"]["hp"] = 0
+	var reward := DungeonRules.claim_victory(reward_state, reward_battle)
+	_check(not reward.has("error"))
+	_check(reward["floor_completed"] == 1 and reward["next_floor"] == 2)
+	_check(reward["gold"] == 211 and reward["gems"] == 15 and reward["xp"] == 45 and reward["pet_essence"] == 2)
+	_check(reward_state["gold"] == 711 and reward_state["gems"] == 515 and reward_state["pet_essence"] == 2)
+	_check(reward_state["dungeon"]["floor"] == 2 and reward_state["dungeon"]["entries"] == 1)
+	_check(DungeonRules.claim_victory(reward_state, reward_battle).has("error"), "Dungeon reward must only be claimed once.")
+	var save_path := "user://dungeon_progress_save.json"
+	var backup_path := "user://dungeon_progress_backup.json"
+	for path in [save_path, backup_path]:
+		if FileAccess.file_exists(path):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	var store := GameState.new()
+	store.data = reward_state.duplicate(true)
+	_check(store.save_game(save_path, backup_path))
+	var loaded := GameState.new()
+	var restored: Dictionary = loaded.load_game(save_path, backup_path)
+	_check(restored["dungeon"]["floor"] == 2 and restored["dungeon"]["entries"] == 1 and restored["dungeon"]["day"] == DAY)
+	for path in [save_path, backup_path]:
+		if FileAccess.file_exists(path):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	var attempts: Dictionary = GameState.fresh_state()
+	for attempt in range(DungeonRules.DAILY_ENTRIES):
+		var encounter := DungeonRules.new_encounter(attempts, DAY)
+		_check(not encounter.has("error"), "Each of the three daily entries should be usable.")
+		TowerRules.retreat(encounter)
+	_check(DungeonRules.status(attempts, DAY)["remaining"] == 0)
+	_check(DungeonRules.new_encounter(attempts, DAY).has("error"), "The fourth daily entry must be rejected.")
+	var tomorrow := DungeonRules.status(reward_state, "2026-12-08")
+	_check(tomorrow["remaining"] == 3 and tomorrow["floor"] == 2, "Daily entries reset on the next local day while floor progress remains.")
+	var final_state: Dictionary = GameState.fresh_state()
+	final_state["dungeon"] = {"day": DAY, "entries": 1, "floor": 5}
+	var final_battle := DungeonRules.new_encounter(final_state, DAY)
+	_check(final_battle["floor"] == 5 and final_battle["enemy"]["name"] == "Coração do Abismo")
+	final_battle["done"] = true
+	final_battle["won"] = true
+	final_battle["enemy"]["hp"] = 0
+	var final_reward := DungeonRules.claim_victory(final_state, final_battle)
+	_check(not final_reward.has("error") and final_reward["dungeon_completed"])
+	_check(final_state["dungeon"]["floor"] == 6 and DungeonRules.status(final_state, DAY)["completed"])
+	_check(DungeonRules.new_encounter(final_state, "2026-12-08").has("error"), "Completed five-floor dungeon must not create a sixth combat floor.")
+	var stale_state: Dictionary = GameState.fresh_state()
+	var stale_battle := DungeonRules.new_encounter(stale_state, DAY)
+	stale_state["dungeon"]["day"] = "2026-12-08"
+	stale_battle["done"] = true
+	stale_battle["won"] = true
+	stale_battle["enemy"]["hp"] = 0
+	_check(DungeonRules.claim_victory(stale_state, stale_battle).has("error"), "A stale daily encounter must not claim a reward.")
 	_group_done()
 
 func _test_full_catalog() -> void:
@@ -304,7 +382,7 @@ func _test_legacy_save_migration() -> void:
 	file.close()
 	var loaded := GameState.new()
 	var migrated: Dictionary = loaded.load_game(path, backup, "user://tower_legacy_corrupt.json")
-	_check(migrated["schema_version"] == 6)
+	_check(migrated["schema_version"] == 7)
 	_check(migrated["wave"] == 7 and migrated["gold"] == 1234 and migrated["gems"] == 777)
 	_check(migrated["owned"].size() == 3)
 	_check(migrated["pets"] == ["wisp"] and migrated["active_pet"] == "wisp")
@@ -451,8 +529,9 @@ func _test_web_save_import() -> void:
 		_group_done()
 		return
 	var imported: Dictionary = result["data"]
-	_check(imported["schema_version"] == 6)
+	_check(imported["schema_version"] == 7)
 	_check(imported["stage"] == 8, "Web campaign progress must import into the native stage field.")
+	_check(imported["dungeon"]["day"] == "2026-12-07" and imported["dungeon"]["entries"] == 2 and imported["dungeon"]["floor"] == 4, "Web dungeon daily state must import into the native save.")
 	_check(imported["gems"] == 1234 and imported["gold"] == 5678 and imported["tickets"] == 4)
 	_check(imported["essence"] == 9 and imported["pet_essence"] == 6)
 	_check(imported["level"] == 12 and imported["xp"] == 55 and imported["wave"] == 17 and imported["clears"] == 10)
@@ -504,6 +583,9 @@ func _test_web_save_import() -> void:
 	var invalid_stage: Dictionary = source.duplicate(true)
 	invalid_stage["stage"] = 14
 	_check(WebSaveImporter.parse_json(JSON.stringify(invalid_stage)).has("error"), "Out-of-range campaign progress must be rejected during import.")
+	var invalid_dungeon: Dictionary = source.duplicate(true)
+	invalid_dungeon["dungeon"]["entries"] = 4
+	_check(WebSaveImporter.parse_json(JSON.stringify(invalid_dungeon)).has("error"), "More than three daily dungeon entries must be rejected during import.")
 	_group_done()
 
 

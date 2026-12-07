@@ -74,7 +74,7 @@ static func parse_json(raw_text: String) -> Dictionary:
 		return {"error": "O mascote ativo não pertence à coleção do save."}
 
 	var stage_value: Variant = source.get("stage", 1)
-	if not _valid_nonnegative_number(stage_value) or int(stage_value) < 1 or int(stage_value) > 13:
+	if not _valid_nonnegative_number(stage_value) or float(stage_value) != float(int(stage_value)) or int(stage_value) < 1 or int(stage_value) > 13:
 		return {"error": "O progresso da campanha no save web está inválido."}
 	var pity := int(source.get("pity", 0))
 	if pity < 0 or pity > 49:

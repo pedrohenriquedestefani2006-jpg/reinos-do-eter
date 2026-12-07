@@ -39,6 +39,10 @@ func _run() -> void:
 	_check(battle["last_enemy_action"].has("applied_status") and battle["last_enemy_action"]["applied_status"].get("type","") == "burn", "Elder Dragon special attack must apply its burn signature.")
 	_check(not battle["team_effects"].is_empty(), "Boss signature effects must persist on the team.")
 	battle["enemy"]["hp"] = 700
+	battle["enemy"]["atk"] = 1
+	battle["team_hp"] = 100.0
+	battle["done"] = false
+	battle["won"] = false
 	TowerRules.basic_attack(state, battle, 0.0, 0.99, 0.5)
 	_check(bool(battle["enraged"]) and bool(battle["last_enemy_action"]["enraged"]), "Boss must enter its enrage phase at or below 50% HP.")
 

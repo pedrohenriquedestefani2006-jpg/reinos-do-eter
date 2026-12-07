@@ -2,6 +2,7 @@ extends "res://scripts/app.gd"
 
 const ArenaArt = preload("res://scripts/pixel_arena.gd")
 const GuardianArt = preload("res://scripts/pixel_guardian.gd")
+const GachaRules = preload("res://scripts/gacha_rules.gd")
 
 # Full-bleed landscape presentation inspired by the supplied gameplay reference.
 # All combat rules and state transitions remain in the parent application.
@@ -53,6 +54,7 @@ func _build_shell() -> void:
 	_add_landscape_nav(nav, "⚔ JOGAR", "home")
 	_add_landscape_nav(nav, "♜ TORRE", "tower")
 	_add_landscape_nav(nav, "♙ HERÓIS", "heroes")
+	_add_landscape_nav(nav, "✧ INVOCAR", "summon")
 	_add_landscape_nav(nav, "✧ MASC.", "pets")
 	_add_landscape_nav(nav, "◈ BOLSA", "inventory")
 	_add_landscape_nav(nav, "⚙ OPÇÕES", "settings")
@@ -222,3 +224,78 @@ func _show_battle() -> void:
 		var leave := _make_button("VOLTAR À TORRE")
 		leave.pressed.connect(_on_retreat)
 		content_host.add_child(leave)
+
+
+func _navigate(destination: String) -> void:
+	if destination == "summon":
+		if not battle.is_empty():
+			battle.clear()
+		page = destination
+		_show_summon()
+		return
+	super._navigate(destination)
+
+func _show_summon() -> void:
+	_clear_content()
+	_add_title("PORTAL DE INVOCAÇÃO", "Reúna novos guardiões. A garantia e as duplicatas seguem as regras da versão web.")
+	var summary := _make_panel()
+	content_host.add_child(summary)
+	_add_label(summary, "CRISTAIS %d   ·   TICKETS %d   ·   GARANTIA %d/49" % [int(game_state.data.get("gems", 0)), int(game_state.data.get("tickets", 0)), int(game_state.data.get("pity", 0))], 11, COLORS["gold"])
+	_add_label(summary, "Comum 48%  ·  Incomum 25%  ·  Raro 15%  ·  Épico 8%  ·  Lendário 3%  ·  Mítico 0,9%  ·  Secreto 0,1%", 8, COLORS["text"])
+	_add_label(summary, "Na 50ª tentativa sem Mítico/Secreto: 90% Mítico e 10% Secreto. Mítico ou Secreto reinicia a garantia.", 8, COLORS["muted"])
+	var gem_row := HBoxContainer.new()
+	gem_row.add_theme_constant_override("separation", 6)
+	content_host.add_child(gem_row)
+	var gem_one := _make_button("✧ INVOCAR ×1 · 100", true)
+	gem_one.name = "SummonGem1"
+	gem_one.disabled = int(game_state.data.get("gems", 0)) < 100
+	gem_one.pressed.connect(func() -> void: _perform_summon(1, false))
+	gem_row.add_child(gem_one)
+	var gem_ten := _make_button("✧ INVOCAR ×10 · 900")
+	gem_ten.name = "SummonGem10"
+	gem_ten.disabled = int(game_state.data.get("gems", 0)) < 900
+	gem_ten.pressed.connect(func() -> void: _perform_summon(10, false))
+	gem_row.add_child(gem_ten)
+	var ticket_row := HBoxContainer.new()
+	ticket_row.add_theme_constant_override("separation", 6)
+	content_host.add_child(ticket_row)
+	var ticket_one := _make_button("🎟 TICKET ×1")
+	ticket_one.name = "SummonTicket1"
+	ticket_one.disabled = int(game_state.data.get("tickets", 0)) < 1
+	ticket_one.pressed.connect(func() -> void: _perform_summon(1, true))
+	ticket_row.add_child(ticket_one)
+	var ticket_ten := _make_button("🎟 TICKETS ×10")
+	ticket_ten.name = "SummonTicket10"
+	ticket_ten.disabled = int(game_state.data.get("tickets", 0)) < 10
+	ticket_ten.pressed.connect(func() -> void: _perform_summon(10, true))
+	ticket_row.add_child(ticket_ten)
+	if not status_message.is_empty():
+		var feedback := _make_panel()
+		content_host.add_child(feedback)
+		_add_label(feedback, status_message, 9, COLORS["green"] if not status_message.begins_with("Falha") else COLORS["red"])
+
+func _perform_summon(count: int, use_tickets: bool) -> void:
+	var previous_state: Dictionary = game_state.data.duplicate(true)
+	var outcome := GachaRules.summon(game_state.data, count, use_tickets)
+	if outcome.has("error"):
+		status_message = "Falha: " + str(outcome["error"])
+		_show_summon()
+		return
+	if not game_state.save_game():
+		game_state.data = previous_state
+		status_message = "Falha: não foi possível salvar a invocação. Verifique o armazenamento antes de continuar."
+		_show_summon()
+		return
+	var received := PackedStringArray()
+	for result in outcome["results"]:
+		var hero: Dictionary = result["hero"]
+		var line := str(hero["name"]) + " · " + str(result["rarity"])
+		if bool(result["duplicate"]):
+			line += " · DUPLICATA"
+			if int(result["stars_gained"]) > 0:
+				line += " · +1 estrela"
+			else:
+				line += " · +50 cristais e +1 essência"
+		received.append(line)
+	status_message = "INVOCADO(S): " + " | ".join(received)
+	_show_summon()

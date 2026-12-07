@@ -4,7 +4,7 @@ class_name EterGameState
 const SAVE_PATH := "user://reinos_do_eter_save.json"
 const BACKUP_PATH := "user://reinos_do_eter_save_backup.json"
 const CORRUPT_PATH := "user://reinos_do_eter_save_corrupt.json"
-const SAVE_VERSION := 2
+const SAVE_VERSION := 3
 const INITIAL_TEAM := ["golem", "crimson", "jade"]
 const INITIAL_PETS := ["wisp"]
 
@@ -19,6 +19,7 @@ static func fresh_state() -> Dictionary:
 		"gems": 500,
 		"gold": 500,
 		"tickets": 5,
+		"pity": 0,
 		"essence": 0,
 		"pet_essence": 0,
 		"level": 1,
@@ -98,8 +99,8 @@ func _write_text(path: String, content: String) -> bool:
 
 func _normalize(raw: Dictionary) -> Dictionary:
 	var result := fresh_state()
-	for key in ["gems", "gold", "tickets", "essence", "pet_essence", "xp", "clears", "wave"]:
-		result[key] = maxi(0, int(raw.get(key, result[key])))
+	for key in ["gems", "gold", "tickets", "pity", "essence", "pet_essence", "xp", "clears", "wave"]:
+		result[key] = clampi(int(raw.get(key, result[key])), 0, 49) if key == "pity" else maxi(0, int(raw.get(key, result[key])))
 	result["level"] = maxi(1, int(raw.get("level", result["level"])))
 	result["schema_version"] = SAVE_VERSION
 

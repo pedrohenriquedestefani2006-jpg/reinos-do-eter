@@ -9,7 +9,7 @@ Esta pasta contém a migração Android nativa em Godot 4.7.2. A versão web na 
 - Apresentação de combate em estilo gameplay: onda e integridade no topo, campo de batalha com inimigo pixel art em destaque, barra de vida, ações de combate e quatro cards de equipe na faixa inferior.
 - Navegação nativa: Início, Torre, Heróis, Mascotes, Inventário/Forja e Configurações.
 - Catálogo completo dos 100 heróis e 7 mascotes, sincronizado com `src/data.js`.
-- Save schema v2 com migração de saves nativos v1, ownership de heróis/mascotes, níveis, estrelas e recuperação do último backup válido.
+- Save schema v5 com migração de saves nativos v1–v4, ownership de heróis/mascotes, equipamentos, espaços equipados, inventário, garantia e recuperação do último backup válido.
 - Primeira fatia jogável da Torre: inimigos e progressão de ondas, ataque/crítico, passivas, sinergias de equipe, nove tipos de habilidade de herói, sete habilidades de mascote, cooldowns, efeitos de sangramento/congelamento, vitória, derrota, recuo e recompensas.
 - Doze artes pixel originais distintas para os inimigos da Torre, exibidas tanto na prévia da onda quanto no combate.
 - Gestão nativa de heróis: equipe até quatro guardiões, remover/equipar heróis possuídos e evoluir nível.
@@ -35,13 +35,11 @@ O CI fixa Godot 4.7.2 e executa importação, inicialização da cena e testes h
 ## Ainda não migrado
 
 - Campanha, masmorras, bosses especiais e Chefe Mundial.
-
-- Campanha, masmorras, bosses especiais e Chefe Mundial.
 - Integrações Supabase, sincronização online/cloud saves e paridade completa de todos os sistemas de campanha.
 - Áudio, animações completas e conteúdo visual de todas as 100 cartas e 7 mascotes.
 - Export APK/AAB e testes em aparelho Android físico.
 
-As telas de Inventário e Configurações continuam explicitamente como placeholders. A mudança visual atualiza a apresentação nativa da migração; não remove a Torre nem declara paridade total ou release Android.
+Inventário/Forja já é funcional para os nove equipamentos catalogados; Configurações permite importar o save JSON da versão web. Campanha, masmorras, bosses especiais e Chefe Mundial ainda aguardam migração jogável. A Torre permanece preservada; esta etapa não declara paridade total ou release Android.
 
 
 ## Native hero summons (Godot 4.7.2)
@@ -51,7 +49,7 @@ As telas de Inventário e Configurações continuam explicitamente como placehol
 - Rarity weights: Common 48%, Uncommon 25%, Rare 15%, Epic 8%, Legendary 3%, Mythic 0.9%, Secret 0.1%.
 - After 49 consecutive pulls without Mythic or Secret, the next pull uses 90% Mythic / 10% Secret; either result resets pity.
 - Duplicates add one star until five stars; further duplicates grant 50 crystals and one essence.
-- Native save schema v4 persists pity and the exact imported web-save snapshot; it continues to normalize earlier v1/v2/v3 saves.
+- Native save schema v5 persists pity, equipment, equipped slots, inventory and the exact imported web-save snapshot; it continues to normalize earlier v1/v2/v3/v4 saves.
 - Regression tests cover single/ten pulls, currency validation, pity, duplicates, max-star compensation and save/reload. UI smoke checks the landscape summon portal.
 
 

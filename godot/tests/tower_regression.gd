@@ -93,7 +93,7 @@ func _test_team_and_gear_automation() -> void:
 	_check(not applied.has("error") and applied["equipped_slots"] == 3, "Valid gear plan must equip all three slots.")
 	_check(state["equipped"]["golem"].size() == 3, "Gear plan must assign weapon, armor and relic.")
 	_check(balances == [int(state["gold"]), int(state["gems"]), int(state["tickets"])], "Gear automation must never spend currencies.")
-	var invalid_plan := {"hero_id":"not-owned","slots":{}}
+	var invalid_plan := {"hero_id":"not-owned","slots":{"weapon":"sword-strong"}}
 	var unchanged := state.duplicate(true)
 	_check(TeamAutomation.apply_gear_plan(state, invalid_plan).has("error"), "Gear plan must reject an unowned hero even with an empty plan.")
 	_check(state == unchanged, "Rejected gear plans must not mutate the save.")

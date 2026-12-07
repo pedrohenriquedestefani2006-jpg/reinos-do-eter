@@ -1,6 +1,8 @@
 extends RefCounted
 class_name EterGachaRules
 
+const Catalog = preload("res://scripts/tower_catalog.gd")
+
 const RARITY_TABLE := [
 	{"name": "Comum", "weight": 48.0},
 	{"name": "Incomum", "weight": 25.0},
@@ -32,11 +34,25 @@ static func _rarity(state: Dictionary, roll: float) -> String:
 
 static func _candidates(rarity: String) -> Array:
 	var result: Array = []
-	for hero_id in EterTowerCatalog.HEROES_BY_ID:
-		var hero: Dictionary = EterTowerCatalog.HEROES_BY_ID[hero_id]
+	for hero_id in Catalog.HEROES_BY_ID:
+		var hero: Dictionary = Catalog.HEROES_BY_ID[hero_id]
 		if str(hero.get("rarity", "")) == rarity:
 			result.append(str(hero_id))
 	return result
+
+static func catalog_error() -> String:
+	var total_weight := 0.0
+	for entry in RARITY_TABLE:
+		var rarity := str(entry.get("name", ""))
+		var weight := float(entry.get("weight", 0.0))
+		if rarity.is_empty() or weight < 0.0:
+			return "Tabela de raridades contém entrada inválida."
+		if _candidates(rarity).is_empty():
+			return "Não há heróis cadastrados para a raridade " + rarity
+		total_weight += weight
+	if not is_equal_approx(total_weight, 100.0):
+		return "Os pesos de raridade devem totalizar 100%%."
+	return ""
 
 static func _draw(state: Dictionary, rarity_roll: float, hero_roll: float) -> Dictionary:
 	var rarity := _rarity(state, rarity_roll)
@@ -70,6 +86,9 @@ static func _draw(state: Dictionary, rarity_roll: float, hero_roll: float) -> Di
 static func summon(state: Dictionary, count: int = 1, use_tickets: bool = false, rolls: Array = []) -> Dictionary:
 	if count != 1 and count != 10:
 		return {"error": "Quantidade de invocações inválida"}
+	var validation_error := catalog_error()
+	if not validation_error.is_empty():
+		return {"error": validation_error}
 	var cost := count if use_tickets else (SINGLE_GEM_COST if count == 1 else TEN_GEM_COST)
 	var currency_key := "tickets" if use_tickets else "gems"
 	if int(state.get(currency_key, 0)) < cost:

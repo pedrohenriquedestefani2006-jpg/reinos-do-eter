@@ -4,7 +4,7 @@ class_name EterGameState
 const SAVE_PATH := "user://reinos_do_eter_save.json"
 const BACKUP_PATH := "user://reinos_do_eter_save_backup.json"
 const CORRUPT_PATH := "user://reinos_do_eter_save_corrupt.json"
-const SAVE_VERSION := 7
+const SAVE_VERSION := 8
 const EquipmentCatalog = preload("res://scripts/equipment_catalog.gd")
 const INITIAL_TEAM := ["golem", "crimson", "jade"]
 const INITIAL_PETS := ["wisp"]
@@ -34,6 +34,8 @@ static func fresh_state() -> Dictionary:
 		"stage": 1,
 		"dungeon": {"day": "", "entries": 0, "floor": 1},
 		"clears": 0,
+		"boss_wins": 0,
+		"boss_clears": [],
 		"team": INITIAL_TEAM.duplicate(),
 		"owned": [
 			{"id": "golem", "level": 1, "stars": 0, "ascension": 0},
@@ -107,7 +109,7 @@ func _write_text(path: String, content: String) -> bool:
 
 func _normalize(raw: Dictionary) -> Dictionary:
 	var result := fresh_state()
-	for key in ["gems", "gold", "tickets", "pity", "essence", "pet_essence", "xp", "clears", "wave"]:
+	for key in ["gems", "gold", "tickets", "pity", "essence", "pet_essence", "xp", "clears", "wave", "boss_wins"]:
 		result[key] = clampi(int(raw.get(key, result[key])), 0, 49) if key == "pity" else maxi(0, int(raw.get(key, result[key])))
 	result["level"] = maxi(1, int(raw.get("level", result["level"])))
 	result["stage"] = clampi(int(raw.get("stage", result["stage"])), 1, 13)
@@ -118,6 +120,13 @@ func _normalize(raw: Dictionary) -> Dictionary:
 		"entries": clampi(int(dungeon.get("entries", 0)), 0, 3),
 		"floor": clampi(int(dungeon.get("floor", 1)), 1, 6)
 	}
+	var raw_boss_clears: Variant = raw.get("boss_clears", [])
+	var boss_clears: Array = []
+	if raw_boss_clears is Array:
+		for boss_id in raw_boss_clears:
+			if ["elder-dragon", "void-matriarch", "orynth"].has(str(boss_id)) and not boss_clears.has(str(boss_id)):
+				boss_clears.append(str(boss_id))
+	result["boss_clears"] = boss_clears
 	result["schema_version"] = SAVE_VERSION
 	result["web_import_snapshot_json"] = str(raw.get("web_import_snapshot_json", ""))
 	result["web_import_source_schema"] = clampi(int(raw.get("web_import_source_schema", 0)), 0, 9)

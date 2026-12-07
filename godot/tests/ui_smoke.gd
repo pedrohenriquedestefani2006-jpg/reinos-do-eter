@@ -223,6 +223,9 @@ func _run_ui_smoke() -> void:
 				illustrated_cards += 1
 		_check(illustrated_cards == 100, "All 100 hero cards must contain their own interactive pixel-art portrait.")
 	_check(_find_named(app, "SelectedHeroDetails") != null and _find_named(app, "SelectedHeroPortrait") != null, "Hero index must show the selected hero portrait and detail panel.")
+	_check(_find_named(app, "SelectedHeroDetailsScroll") is ScrollContainer, "Selected hero details must remain scrollable on short landscape screens.")
+	var selected_card := _find_named(app, "HeroCard_golem") as Button
+	_check(selected_card != null and bool(selected_card.get_meta("is_selected_hero", false)), "The currently selected hero card must have a persistent selected state.")
 	app.call("_select_hero", "golem")
 	await process_frame
 	_check(_find_named(app, "SelectedHeroToggle") != null, "Owned hero detail must expose the team equip/remove action.")

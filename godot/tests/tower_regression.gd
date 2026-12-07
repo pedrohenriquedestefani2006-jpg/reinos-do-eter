@@ -8,12 +8,15 @@ const EquipmentRules = preload("res://scripts/equipment_rules.gd")
 const EquipmentCatalog = preload("res://scripts/equipment_catalog.gd")
 const CampaignRules = preload("res://scripts/campaign_rules.gd")
 const DungeonRules = preload("res://scripts/dungeon_rules.gd")
+const TowerCatalog = preload("res://scripts/tower_catalog.gd")
 
 var failures := 0
 var groups_passed := 0
 
 func _initialize() -> void:
 	_test_full_catalog()
+	_test_gacha_catalog_integrity()
+	_test_hero_level_cap()
 	_test_native_summon_parity()
 	_test_web_save_import()
 	_test_native_equipment_and_forge()
@@ -680,4 +683,36 @@ func _test_boss_status_resistance() -> void:
 	_check(int(boss_bleed_battle["enemy_effects"][0]["turns"]) == 1, "Boss bleed must tick once and retain one turn.")
 	TowerRules.basic_attack(bleed_state, boss_bleed_battle, 0.0, 0.5, 0.0)
 	_check(boss_bleed_battle["enemy_effects"].is_empty(), "Boss bleed must expire after its second tick.")
+	_group_done()
+
+func _test_gacha_catalog_integrity() -> void:
+	_check(GachaRules.catalog_error().is_empty(), "Every summon rarity must have at least one hero and rarity weights must total 100%.")
+	_check(TowerCatalog.HEROES_BY_ID.size() == 100, "Hero catalog must retain all 100 entries.")
+	var seen: Dictionary = {}
+	for entry in GachaRules.RARITY_TABLE:
+		var rarity := str(entry["name"])
+		var candidates := GachaRules._candidates(rarity)
+		_check(not candidates.is_empty(), "Missing summon candidates for rarity: " + rarity)
+		for hero_id in candidates:
+			_check(not seen.has(hero_id), "A hero must belong to exactly one summon rarity.")
+			seen[hero_id] = true
+	_check(seen.size() == TowerCatalog.HEROES_BY_ID.size(), "Every hero must be reachable from exactly one summon rarity.")
+	_group_done()
+
+func _test_hero_level_cap() -> void:
+	var state: Dictionary = GameState.fresh_state()
+	state["owned"] = [{"id":"golem","level":9999,"stars":0,"ascension":0}]
+	state["team"] = ["golem", null, null, null]
+	state["gold"] = 999900
+	var final_upgrade := TowerRules.upgrade_hero(state, "golem")
+	_check(not final_upgrade.has("error") and int(final_upgrade["level"]) == 10000, "A hero may reach the persisted level cap.")
+	_check(int(state["gold"]) == 0, "The final valid hero upgrade must charge its exact cost.")
+	var capped_save: Dictionary = GameState.new()._normalize(state)
+	_check(int(capped_save["owned"][0]["level"]) == 10000, "The maximum hero level must survive save normalization.")
+	state["gold"] = 1000000
+	var rejected := TowerRules.upgrade_hero(state, "golem")
+	_check(rejected.has("error"), "A hero at the maximum level must not be upgraded again.")
+	_check(int(state["gold"]) == 1000000 and int(state["owned"][0]["level"]) == 10000, "Rejected maximum-level upgrades must not consume gold or mutate the hero.")
+	var normalized: Dictionary = GameState.new()._normalize({"owned":[{"id":"golem","level":999999,"stars":0,"ascension":0}]})
+	_check(int(normalized["owned"][0]["level"]) == 10000, "Imported saves must clamp excessive hero levels to the same cap.")
 	_group_done()

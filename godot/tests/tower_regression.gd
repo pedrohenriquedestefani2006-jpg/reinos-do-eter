@@ -249,6 +249,14 @@ func _test_basic_attack_reward_and_save() -> void:
 	var duplicate := TowerRules.claim_victory(state, battle)
 	_check(duplicate.has("error"), "A reward must never be claimed twice.")
 	_check(state["gold"] == 670 and state["gems"] == 530)
+	var stale_battle: Dictionary = battle.duplicate(true)
+	var stale_state_before: Dictionary = state.duplicate(true)
+	var stale_claim := TowerRules.claim_victory(state, stale_battle)
+	_check(stale_claim.has("error"), "A stale copied Tower encounter must not claim another wave's reward.")
+	_check(state["wave"] == stale_state_before["wave"] and state["gold"] == stale_state_before["gold"] and state["gems"] == stale_state_before["gems"], "Rejected stale Tower claims must not mutate progression or currencies.")
+	var wrong_mode: Dictionary = battle.duplicate(true)
+	wrong_mode["kind"] = "campaign"
+	_check(TowerRules.claim_victory(state, wrong_mode).has("error"), "Tower rewards must reject encounters from another mode.")
 	var path := "user://tower_reward_persistence.json"
 	var backup := "user://tower_reward_backup.json"
 	var store := GameState.new()

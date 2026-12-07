@@ -172,3 +172,132 @@ func _panel_style(fill: Color, border: Color) -> StyleBoxFlat:
 	style.shadow_size = 3
 	style.shadow_offset = Vector2(2, 2)
 	return style
+
+
+# Compact reference-style hero index: full catalog grid plus selected-hero panel.
+var selected_hero_id: String = "golem"
+
+func _navigate(destination: String) -> void:
+	# Do not carry a previous screen's toast/message into an unrelated page.
+	status_message = ""
+	super._navigate(destination)
+
+func _owned_hero(hero_id: String) -> Dictionary:
+	for entry in game_state.data.get("owned", []):
+		if str(entry.get("id", "")) == hero_id:
+			return entry
+	return {}
+
+func _rarity_tint(rarity: String) -> Color:
+	match rarity:
+		"Lendário": return Color("#d7a83e")
+		"Mítico": return Color("#d56cae")
+		"Secreto": return Color("#75d5e8")
+		"Épico": return Color("#a77be0")
+		"Raro": return Color("#6ca9e8")
+		"Incomum": return Color("#72bd86")
+		_: return Color("#9c91ad")
+
+func _select_hero(hero_id: String) -> void:
+	selected_hero_id = hero_id
+	_show_heroes()
+
+func _show_heroes() -> void:
+	_clear_content()
+	_add_title("ARQUIVO DE HERÓIS", "Selecione um guardião para consultar seus atributos, habilidades e evolução.")
+	var equipped := 0
+	for hero_id in game_state.data.get("team", []):
+		if hero_id != null:
+			equipped += 1
+	var summary := _make_panel()
+	summary.name = "HeroTeamSummary"
+	content_host.add_child(summary)
+	_add_label(summary, "EQUIPE %d/4  ·  PODER %d  ·  COLEÇÃO %d/100" % [equipped, EterTowerRules.team_power(game_state.data), game_state.data.get("owned", []).size()], 10, Color("#f2d06d"))
+	var body := HBoxContainer.new()
+	body.name = "HeroIndexLayout"
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_theme_constant_override("separation", 6)
+	content_host.add_child(body)
+
+	var index_panel := _make_panel()
+	index_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	index_panel.size_flags_stretch_ratio = 1.8
+	index_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_child(index_panel)
+	var index_scroll := ScrollContainer.new()
+	index_scroll.name = "HeroIndexScroll"
+	index_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	index_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	index_panel.add_child(index_scroll)
+	var grid := GridContainer.new()
+	grid.name = "HeroIndexGrid"
+	grid.columns = 5
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", 3)
+	grid.add_theme_constant_override("v_separation", 3)
+	index_scroll.add_child(grid)
+
+	var hero_ids: Array = EterTowerRules.HEROES.keys()
+	hero_ids.sort()
+	for hero_id_variant in hero_ids:
+		var hero_id := str(hero_id_variant)
+		var hero: Dictionary = EterTowerRules.HEROES[hero_id]
+		var owned := _owned_hero(hero_id)
+		var rarity := str(hero.get("rarity", "Comum"))
+		var card := Button.new()
+		card.name = "HeroCard_" + hero_id.replace("-", "_")
+		card.custom_minimum_size = Vector2(0, 48)
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.focus_mode = Control.FOCUS_NONE
+		card.text = "%s\n%s" % [str(hero.get("emoji", "✦")), str(hero.get("name", hero_id))]
+		card.add_theme_font_size_override("font_size", 7)
+		card.add_theme_color_override("font_color", Color("#fff4d5") if not owned.is_empty() else Color("#a79ab9"))
+		var fill := Color("#3b2a65") if not owned.is_empty() else Color("#211b35")
+		var border := _rarity_tint(rarity)
+		card.add_theme_stylebox_override("normal", _panel_style(fill, border))
+		card.add_theme_stylebox_override("hover", _panel_style(Color("#514078"), Color("#fff0a0")))
+		card.add_theme_stylebox_override("pressed", _panel_style(Color("#241a42"), Color("#fff0a0")))
+		card.pressed.connect(_select_hero.bind(hero_id))
+		grid.add_child(card)
+
+	var detail_panel := _make_panel()
+	detail_panel.name = "SelectedHeroDetails"
+	detail_panel.custom_minimum_size.x = 164
+	detail_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_child(detail_panel)
+	var detail := VBoxContainer.new()
+	detail.add_theme_constant_override("separation", 3)
+	detail_panel.add_child(detail)
+	if not EterTowerRules.HEROES.has(selected_hero_id):
+		selected_hero_id = "golem"
+	var selected: Dictionary = EterTowerRules.HEROES[selected_hero_id]
+	var selected_owned := _owned_hero(selected_hero_id)
+	var portrait := GuardianArt.new()
+	portrait.name = "SelectedHeroPortrait"
+	portrait.custom_minimum_size = Vector2(0, 72)
+	portrait.set_guardian(selected_hero_id, str(selected.get("role", "Ataque")))
+	detail.add_child(portrait)
+	_add_label(detail, str(selected.get("name", selected_hero_id)), 9, _rarity_tint(str(selected.get("rarity", "Comum"))))
+	_add_label(detail, "%s · %s" % [str(selected.get("rarity", "Comum")), str(selected.get("role", "Ataque"))], 7, Color("#e6d8f5"))
+	_add_label(detail, "PV %d  ·  ATQ %d" % [int(selected.get("hp", 0)), int(selected.get("atk", 0))], 8, Color("#fff4d5"))
+	_add_label(detail, str(selected.get("skill", "Habilidade")), 8, Color("#f2d06d"))
+	_add_label(detail, str(selected.get("skillDescription", "")), 7, Color("#cfc2e7"))
+	_add_label(detail, "PASSIVA · " + str(selected.get("passiveName", "")), 7, Color("#9fd6a9"))
+	_add_label(detail, str(selected.get("passiveDescription", "")), 7, Color("#cfc2e7"))
+	if selected_owned.is_empty():
+		_add_label(detail, "AINDA NÃO DESBLOQUEADO", 8, Color("#b6a9cb"))
+	else:
+		_add_label(detail, "NÍVEL %d · ★ %d · ASC. %d" % [int(selected_owned.get("level", 1)), int(selected_owned.get("stars", 0)), int(selected_owned.get("ascension", 0))], 8, Color("#fff4d5"))
+		_add_label(detail, "PODER %d" % EterTowerRules.hero_power(game_state.data, selected_hero_id), 8, Color("#f2d06d"))
+		var equipped_now: bool = game_state.data.get("team", []).has(selected_hero_id)
+		var toggle := _make_button("REMOVER" if equipped_now else "EQUIPAR", not equipped_now)
+		toggle.name = "SelectedHeroToggle"
+		toggle.pressed.connect(_on_toggle_hero.bind(selected_hero_id))
+		detail.add_child(toggle)
+		var cost := int(selected_owned.get("level", 1)) * 100
+		var upgrade := _make_button("NÍVEL +1 · %d" % cost)
+		upgrade.name = "SelectedHeroUpgrade"
+		upgrade.disabled = int(game_state.data.get("gold", 0)) < cost
+		upgrade.pressed.connect(_on_upgrade_hero.bind(selected_hero_id))
+		detail.add_child(upgrade)
+	_add_label(content_host, "100 guardiões no índice · os bloqueados aparecem escurecidos até serem desbloqueados.", 7, Color("#cfc2e7"))

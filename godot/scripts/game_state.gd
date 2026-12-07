@@ -112,7 +112,12 @@ func _normalize(raw: Dictionary) -> Dictionary:
 			if not entry is Dictionary:
 				continue
 			var hero_id := str(entry.get("id", ""))
-			if not valid_heroes.has(hero_id) or owned.any(func(item): return item["id"] == hero_id):
+			var already_owned := false
+			for owned_entry in owned:
+				if str(owned_entry["id"]) == hero_id:
+					already_owned = true
+					break
+			if not valid_heroes.has(hero_id) or already_owned:
 				continue
 			owned.append({
 				"id": hero_id,

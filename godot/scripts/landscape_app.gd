@@ -10,6 +10,8 @@ const EquipmentCatalog = preload("res://scripts/equipment_catalog.gd")
 # Full-bleed landscape presentation inspired by the supplied gameplay reference.
 # All combat rules and state transitions remain in the parent application.
 
+var selected_equipment_hero: String = ""
+
 func _build_shell() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var background := ColorRect.new()
@@ -405,7 +407,7 @@ func _show_inventory() -> void:
 	screen.add_child(slots_panel)
 	_add_label(slots_panel, "EQUIPAMENTO DO GUARDIÃO", 9, COLORS["gold"])
 	if hero_select.item_count > 0:
-		var selected_hero := selected_equipment_hero
+		var selected_hero: String = selected_equipment_hero
 		var equipped_slots: Dictionary = game_state.data["equipped"].get(selected_hero, {})
 		for slot in EquipmentCatalog.SLOTS:
 			var uid := str(equipped_slots.get(slot, ""))

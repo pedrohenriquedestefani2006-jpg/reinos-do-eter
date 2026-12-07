@@ -51,6 +51,7 @@ func _run_ui_smoke() -> void:
 	_check(app.get_script().resource_path.ends_with("landscape_app.gd"), "Native entry scene must use the landscape presentation.")
 	var game_state: Object = app.get("game_state")
 	var state: Dictionary = game_state.get("data")
+	_check(_find_named(app, "OpenCampaign") != null and _find_named(app, "OpenTower") != null, "Home screen must expose separate campaign and Tower entries.")
 	app.call("_navigate", "campaign")
 	await process_frame
 	_check(_find_named(app, "CampaignStage_01") != null, "Campaign map must expose the current first stage.")

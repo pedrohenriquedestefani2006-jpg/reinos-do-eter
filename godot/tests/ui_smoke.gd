@@ -69,7 +69,8 @@ func _run_ui_smoke() -> void:
 	root.add_child(app)
 	await process_frame
 	_check(app.get("content_host") != null, "Main UI shell must initialize its content host.")
-	_check(_find_named(app, "ReferenceBackdrop") != null, "Reference UI must render its original pixel-art sanctuary backdrop.")
+	var reference_backdrop := _find_named(app, "ReferenceBackdrop")
+	_check(reference_backdrop is TextureRect and (reference_backdrop as TextureRect).texture != null, "Reference UI must load the original illustrated Wisteria Sanctuary pixel-art background.")
 	_check(_find_named(app, "ReferenceHeader") != null and _find_named(app, "ReferenceNavigation") != null and _find_named(app, "ReferenceMainFrame") != null, "Reference UI must render the framed header, side navigation and gold-edged main panel.")
 	_check(_find_named(app, "ScreenTitleBar") != null, "Every native screen must use the gold title ribbon.")
 	_check(app.get_script().resource_path.ends_with("reference_ui_polish.gd"), "Native entry scene must use the reference-inspired landscape presentation.")

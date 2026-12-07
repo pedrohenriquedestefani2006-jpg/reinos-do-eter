@@ -55,13 +55,13 @@ func _draw_wolf() -> void:
 
 func _draw_hollow_knight() -> void:
 	var steel := Color("#8390a8"); var light := Color("#c6d0df"); var dark := Color("#38445e")
-	var gold := Color("#e5bd70"); var void := Color("#181a2b")
+	var gold := Color("#e5bd70"); var void_color := Color("#181a2b")
 	_p(10, 3, 4, 6, dark); _p(18, 3, 4, 6, dark)
 	_p(8, 8, 16, 11, steel); _p(11, 5, 10, 7, light)
-	_p(12, 12, 3, 2, gold); _p(18, 12, 3, 2, gold); _p(14, 15, 4, 3, void)
+	_p(12, 12, 3, 2, gold); _p(18, 12, 3, 2, gold); _p(14, 15, 4, 3, void_color)
 	_p(9, 20, 14, 8, dark); _p(12, 21, 8, 5, steel); _p(14, 22, 4, 3, light)
 	_p(7, 21, 4, 7, steel); _p(24, 4, 3, 24, gold); _p(23, 3, 5, 4, light)
-	_p(12, 28, 4, 3, void); _p(19, 28, 4, 3, void)
+	_p(12, 28, 4, 3, void_color); _p(19, 28, 4, 3, void_color)
 
 func _draw_ash_witch() -> void:
 	var robe := Color("#51405f"); var hood := Color("#9b617f"); var light := Color("#d28b9b")
@@ -73,13 +73,13 @@ func _draw_ash_witch() -> void:
 	_p(13, 29, 6, 2, dark)
 
 func _draw_wisteria_dragon() -> void:
-	var scale := Color("#477e7a"); var light := Color("#85c9aa"); var dark := Color("#254d58")
+	var teal := Color("#477e7a"); var light := Color("#85c9aa"); var dark := Color("#254d58")
 	var wing := Color("#8b6fa8"); var eye := Color("#f7d36b")
 	_p(3, 8, 9, 12, wing); _p(2, 4, 7, 7, wing); _p(20, 8, 9, 12, wing); _p(24, 3, 6, 8, wing)
-	_p(9, 10, 14, 12, scale); _p(13, 5, 8, 10, light)
+	_p(9, 10, 14, 12, teal); _p(13, 5, 8, 10, light)
 	_p(12, 2, 3, 7, dark); _p(19, 2, 3, 7, dark)
 	_p(11, 13, 3, 3, eye); _p(19, 13, 3, 3, eye); _p(14, 18, 5, 3, dark)
-	_p(11, 22, 10, 6, dark); _p(14, 25, 5, 5, scale)
+	_p(11, 22, 10, 6, dark); _p(14, 25, 5, 5, teal)
 	_p(4, 19, 5, 5, dark); _p(24, 19, 5, 5, dark)
 
 func _draw_ash_sentinel() -> void:
@@ -133,12 +133,12 @@ func _draw_shadow_leviathan() -> void:
 	_p(12, 21, 8, 4, dark); _p(17, 24, 7, 4, sea); _p(23, 27, 5, 3, dark)
 
 func _draw_void_herald() -> void:
-	var void := Color("#44336f"); var light := Color("#8a6dc2"); var dark := Color("#211b45")
+	var void_color := Color("#44336f"); var light := Color("#8a6dc2"); var dark := Color("#211b45")
 	var glow := Color("#e3a9ff"); var eye := Color("#f8d87c")
-	_p(2, 7, 8, 12, light); _p(0, 3, 8, 8, void); _p(22, 7, 8, 12, light); _p(24, 3, 8, 8, void)
-	_p(10, 5, 12, 17, void); _p(12, 8, 8, 10, light); _p(13, 10, 6, 6, dark)
+	_p(2, 7, 8, 12, light); _p(0, 3, 8, 8, void_color); _p(22, 7, 8, 12, light); _p(24, 3, 8, 8, void_color)
+	_p(10, 5, 12, 17, void_color); _p(12, 8, 8, 10, light); _p(13, 10, 6, 6, dark)
 	_p(14, 11, 4, 4, eye); _p(15, 12, 2, 2, dark)
-	_p(11, 22, 10, 7, void); _p(14, 27, 4, 4, glow); _p(7, 19, 5, 4, glow); _p(20, 19, 5, 4, glow)
+	_p(11, 22, 10, 7, void_color); _p(14, 27, 4, 4, glow); _p(7, 19, 5, 4, glow); _p(20, 19, 5, 4, glow)
 
 func _draw_orynth() -> void:
 	var robe := Color("#3a2c66"); var light := Color("#876bb9"); var gold := Color("#e8c77a")

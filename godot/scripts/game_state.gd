@@ -4,7 +4,8 @@ class_name EterGameState
 const SAVE_PATH := "user://reinos_do_eter_save.json"
 const BACKUP_PATH := "user://reinos_do_eter_save_backup.json"
 const CORRUPT_PATH := "user://reinos_do_eter_save_corrupt.json"
-const SAVE_VERSION := 4
+const SAVE_VERSION := 5
+const EquipmentCatalog = preload("res://scripts/equipment_catalog.gd")
 const INITIAL_TEAM := ["golem", "crimson", "jade"]
 const INITIAL_PETS := ["wisp"]
 
@@ -22,6 +23,9 @@ static func fresh_state() -> Dictionary:
 		"pity": 0,
 		"web_import_snapshot_json": "",
 		"web_import_source_schema": 0,
+		"equipment": [],
+		"equipped": {},
+		"inventory": [],
 		"essence": 0,
 		"pet_essence": 0,
 		"level": 1,
@@ -107,6 +111,23 @@ func _normalize(raw: Dictionary) -> Dictionary:
 	result["schema_version"] = SAVE_VERSION
 	result["web_import_snapshot_json"] = str(raw.get("web_import_snapshot_json", ""))
 	result["web_import_source_schema"] = clampi(int(raw.get("web_import_source_schema", 0)), 0, 9)
+	var valid_equipment := EquipmentCatalog.ITEMS
+	var raw_equipment: Variant = raw.get("equipment", [])
+	var equipment: Array = []
+	var used_uids: Dictionary = {}
+	var used_item_ids: Dictionary = {}
+	if raw_equipment is Array:
+		for entry in raw_equipment:
+			if not entry is Dictionary:
+				continue
+			var item_id := str(entry.get("itemId", ""))
+			var uid := str(entry.get("uid", ""))
+			if not valid_equipment.has(item_id) or uid.is_empty() or used_uids.has(uid) or used_item_ids.has(item_id):
+				continue
+			used_uids[uid] = true
+			used_item_ids[item_id] = true
+			equipment.append({"uid":uid,"itemId":item_id,"level":clampi(int(entry.get("level", 1)), 1, 20)})
+	result["equipment"] = equipment
 
 	# Migra saves v1 (que não tinham catálogo/ownership) sem perder a equipe antiga.
 	var valid_heroes := EterTowerCatalog.hero_ids()
@@ -136,6 +157,30 @@ func _normalize(raw: Dictionary) -> Dictionary:
 	result["owned"] = owned
 
 	var owned_ids: Array = owned.map(func(item): return item["id"])
+	var raw_equipped: Variant = raw.get("equipped", {})
+	var equipped: Dictionary = {}
+	var equipped_uids: Dictionary = {}
+	if raw_equipped is Dictionary:
+		for hero_id in raw_equipped.keys():
+			if not valid_heroes.has(str(hero_id)) or not owned_ids.has(str(hero_id)) or not raw_equipped[hero_id] is Dictionary:
+				continue
+			var valid_slots: Dictionary = {}
+			for slot in EquipmentCatalog.SLOTS:
+				var uid := str(raw_equipped[hero_id].get(slot, ""))
+				var gear: Dictionary = {}
+				for entry in equipment:
+					if str(entry["uid"]) == uid:
+						gear = entry
+						break
+				var definition: Dictionary = valid_equipment.get(str(gear.get("itemId", "")), {})
+				if not gear.is_empty() and str(definition.get("slot", "")) == slot and not equipped_uids.has(uid):
+					valid_slots[slot] = uid
+					equipped_uids[uid] = true
+			if not valid_slots.is_empty():
+				equipped[str(hero_id)] = valid_slots
+	result["equipped"] = equipped
+	var raw_inventory: Variant = raw.get("inventory", [])
+	result["inventory"] = raw_inventory.duplicate(true) if raw_inventory is Array else []
 	var raw_team: Variant = raw.get("team", INITIAL_TEAM)
 	var team: Array = []
 	if raw_team is Array:

@@ -4,9 +4,13 @@ const ArenaArt = preload("res://scripts/pixel_arena.gd")
 const GuardianArt = preload("res://scripts/pixel_guardian.gd")
 const GachaRules = preload("res://scripts/gacha_rules.gd")
 const WebSaveImporter = preload("res://scripts/web_save_importer.gd")
+const EquipmentRules = preload("res://scripts/equipment_rules.gd")
+const EquipmentCatalog = preload("res://scripts/equipment_catalog.gd")
 
 # Full-bleed landscape presentation inspired by the supplied gameplay reference.
 # All combat rules and state transitions remain in the parent application.
+
+var selected_equipment_hero: String = ""
 
 func _build_shell() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -234,6 +238,12 @@ func _navigate(destination: String) -> void:
 		page = destination
 		_show_summon()
 		return
+	if destination == "inventory":
+		if not battle.is_empty():
+			battle.clear()
+		page = destination
+		_show_inventory()
+		return
 	if destination == "settings":
 		if not battle.is_empty():
 			battle.clear()
@@ -316,7 +326,7 @@ func _show_settings() -> void:
 	_add_label(panel, "IMPORTAR SAVE DA VERSÃO WEB", 12, COLORS["gold"])
 	_add_label(panel, "Na versão web, abra Inventário & Forja e toque em EXPORTAR SAVE. Selecione aqui o arquivo reinos-do-eter-save.json.", 9, COLORS["text"])
 	_add_label(panel, "Moedas, nível, experiência, heróis, equipe, mascotes, evolução, Torre e garantia serão transferidos para os sistemas nativos disponíveis.", 8, COLORS["muted"])
-	_add_label(panel, "O JSON original completo também fica preservado no save nativo. Equipamentos, forja, campanha, masmorra e chefes ainda não estão ativos em Godot; esses dados não serão descartados, mas ainda não serão usados no jogo nativo.", 8, COLORS["muted"])
+	_add_label(panel, "O JSON original completo também fica preservado no save nativo. Equipamentos e inventário são importados para o sistema nativo quando IDs e espaços são válidos. Campanha, masmorras e chefes ainda aguardam migração jogável; os dados originais permanecem preservados no snapshot.", 8, COLORS["muted"])
 	var import_button := _make_button("IMPORTAR ARQUIVO JSON DA VERSÃO WEB", true)
 	import_button.name = "ImportWebSave"
 	import_button.pressed.connect(_on_import_web_save_pressed)
@@ -363,3 +373,193 @@ func _on_web_save_selected(status: bool, selected_paths: PackedStringArray, _fil
 	status_message = "Importação concluída: %d heróis, onda %d. O arquivo web original completo foi preservado para os sistemas ainda não migrados." % [owned_count, wave]
 	_update_resources()
 	_show_settings()
+
+
+func _show_inventory() -> void:
+	_clear_content()
+	_add_title("INVENTÁRIO & FORJA", "Equipe armas, armaduras e relíquias. Aprimore até o nível 20.")
+	var outer_scroll := ScrollContainer.new()
+	outer_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	outer_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content_host.add_child(outer_scroll)
+	var screen := VBoxContainer.new()
+	screen.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	screen.add_theme_constant_override("separation", 6)
+	outer_scroll.add_child(screen)
+	var summary := _make_panel()
+	screen.add_child(summary)
+	_add_label(summary, "OURO %d  ·  EQUIPAMENTOS %d/9  ·  PODER DA EQUIPE %d" % [int(game_state.data["gold"]), game_state.data["equipment"].size(), EterTowerRules.team_power(game_state.data)], 10, COLORS["gold"])
+	var hero_panel := _make_panel()
+	screen.add_child(hero_panel)
+	_add_label(hero_panel, "GUARDIÃO PARA EQUIPAR", 9, COLORS["gold"])
+	var hero_select := OptionButton.new()
+	hero_select.name = "EquipmentHeroSelect"
+	hero_select.custom_minimum_size = Vector2(0, 30)
+	for owned in game_state.data["owned"]:
+		var hero_id := str(owned["id"])
+		var hero: Dictionary = EterTowerRules.HEROES[hero_id]
+		hero_select.add_item(str(hero["name"]))
+		hero_select.set_item_metadata(hero_select.item_count - 1, hero_id)
+	hero_panel.add_child(hero_select)
+	if hero_select.item_count > 0:
+		var selected_index := 0
+		for index in range(hero_select.item_count):
+			if str(hero_select.get_item_metadata(index)) == selected_equipment_hero:
+				selected_index = index
+				break
+		hero_select.select(selected_index)
+		selected_equipment_hero = str(hero_select.get_item_metadata(selected_index))
+	var slots_panel := _make_panel()
+	screen.add_child(slots_panel)
+	_add_label(slots_panel, "EQUIPAMENTO DO GUARDIÃO", 9, COLORS["gold"])
+	if hero_select.item_count > 0:
+		var selected_hero: String = selected_equipment_hero
+		var equipped_slots: Dictionary = game_state.data["equipped"].get(selected_hero, {})
+		for slot in EquipmentCatalog.SLOTS:
+			var uid := str(equipped_slots.get(slot, ""))
+			var gear := EquipmentRules.owned_item(game_state.data, uid)
+			var def: Dictionary = EquipmentRules.definition(str(gear.get("itemId", "")))
+			var row := HBoxContainer.new()
+			row.add_theme_constant_override("separation", 5)
+			slots_panel.add_child(row)
+			var label := "%s: vazio" % EquipmentCatalog.SLOT_NAMES[slot]
+			if not gear.is_empty():
+				label = "%s: %s · Nv.%d" % [EquipmentCatalog.SLOT_NAMES[slot], def["name"], gear["level"]]
+			var item_label := Label.new()
+			item_label.text = label
+			item_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			item_label.add_theme_font_size_override("font_size", 8)
+			item_label.add_theme_color_override("font_color", COLORS["text"])
+			row.add_child(item_label)
+			if not gear.is_empty():
+				var remove := _make_button("RETIRAR")
+				remove.name = "Unequip_" + slot
+				remove.pressed.connect(_on_unequip_gear.bind(selected_hero, slot))
+				row.add_child(remove)
+	hero_select.item_selected.connect(func(index: int) -> void:
+		selected_equipment_hero = str(hero_select.get_item_metadata(index))
+		_show_inventory()
+	)
+	var gear_panel := _make_panel()
+	screen.add_child(gear_panel)
+	_add_label(gear_panel, "SEU EQUIPAMENTO", 9, COLORS["gold"])
+	var gear_scroll := ScrollContainer.new()
+	gear_scroll.custom_minimum_size = Vector2(0, 88)
+	gear_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	gear_panel.add_child(gear_scroll)
+	var gear_list := VBoxContainer.new()
+	gear_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gear_scroll.add_child(gear_list)
+	if game_state.data["equipment"].is_empty():
+		_add_label(gear_list, "Ainda não há peças forjadas.", 8, COLORS["muted"])
+	for item in game_state.data["equipment"]:
+		var def: Dictionary = EquipmentRules.definition(str(item["itemId"]))
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 4)
+		gear_list.add_child(row)
+		var text_label := Label.new()
+		text_label.text = "%s · Nv.%d · %s" % [def["name"], item["level"], def["description"]]
+		text_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		text_label.add_theme_font_size_override("font_size", 8)
+		text_label.add_theme_color_override("font_color", COLORS["text"])
+		row.add_child(text_label)
+		var equip_button := _make_button("EQUIPAR")
+		equip_button.name = "EquipGear_" + str(item["itemId"])
+		equip_button.disabled = hero_select.item_count == 0
+		equip_button.pressed.connect(_on_equip_gear.bind(str(item["uid"]), hero_select))
+		row.add_child(equip_button)
+		var upgrade_cost := EquipmentRules.upgrade_cost(game_state.data, str(item["uid"]))
+		var upgrade_button := _make_button("＋ %d" % maxi(0, upgrade_cost))
+		upgrade_button.name = "UpgradeGear_" + str(item["itemId"])
+		upgrade_button.disabled = upgrade_cost < 0 or int(game_state.data["gold"]) < upgrade_cost
+		upgrade_button.pressed.connect(_on_upgrade_gear.bind(str(item["uid"])))
+		row.add_child(upgrade_button)
+	var forge_panel := _make_panel()
+	screen.add_child(forge_panel)
+	_add_label(forge_panel, "FORJA · PROJETOS DISPONÍVEIS", 9, COLORS["gold"])
+	var forge_scroll := ScrollContainer.new()
+	forge_scroll.custom_minimum_size = Vector2(0, 110)
+	forge_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	forge_panel.add_child(forge_scroll)
+	var forge_list := VBoxContainer.new()
+	forge_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	forge_scroll.add_child(forge_list)
+	for item_id in EquipmentCatalog.ITEMS.keys():
+		var def: Dictionary = EquipmentCatalog.ITEMS[item_id]
+		var owned_item := false
+		for owned_gear in game_state.data["equipment"]:
+			if str(owned_gear["itemId"]) == str(item_id):
+				owned_item = true
+				break
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 4)
+		forge_list.add_child(row)
+		var info := Label.new()
+		info.text = "%s · %s · %s · %d ouro" % [def["name"], def["rarity"], EquipmentCatalog.SLOT_NAMES[def["slot"]], def["cost"]]
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info.add_theme_font_size_override("font_size", 8)
+		info.add_theme_color_override("font_color", COLORS["text"])
+		row.add_child(info)
+		var forge_button := _make_button("FORJAR" if not owned_item else "CRIADO")
+		forge_button.name = "Forge_" + str(item_id)
+		forge_button.disabled = owned_item or int(game_state.data["gold"]) < int(def["cost"])
+		forge_button.pressed.connect(_on_forge_gear.bind(str(item_id)))
+		row.add_child(forge_button)
+	if not status_message.is_empty():
+		_add_label(screen, status_message, 8, COLORS["green"])
+
+func _on_forge_gear(item_id: String) -> void:
+	var previous: Dictionary = game_state.data.duplicate(true)
+	var uid := "%s-%s-%s" % [item_id, str(Time.get_ticks_usec()), str(randi())]
+	var result := EquipmentRules.forge(game_state.data, item_id, uid)
+	if result.has("error"):
+		status_message = str(result["error"])
+	elif not game_state.save_game():
+		game_state.data = previous
+		status_message = "Falha ao salvar a forja. O estado anterior foi restaurado."
+	else:
+		status_message = "%s forjado com sucesso." % EquipmentCatalog.ITEMS[item_id]["name"]
+	_update_resources()
+	_show_inventory()
+
+func _on_upgrade_gear(uid: String) -> void:
+	var previous: Dictionary = game_state.data.duplicate(true)
+	var result := EquipmentRules.upgrade(game_state.data, uid)
+	if result.has("error"):
+		status_message = str(result["error"])
+	elif not game_state.save_game():
+		game_state.data = previous
+		status_message = "Falha ao salvar o aprimoramento. O estado anterior foi restaurado."
+	else:
+		status_message = "Equipamento aprimorado para o nível %d." % result["level"]
+	_update_resources()
+	_show_inventory()
+
+func _on_equip_gear(uid: String, selector: OptionButton) -> void:
+	if selector.item_count == 0:
+		return
+	var hero_id := str(selector.get_item_metadata(selector.selected))
+	var previous: Dictionary = game_state.data.duplicate(true)
+	var result := EquipmentRules.equip(game_state.data, hero_id, uid)
+	if result.has("error"):
+		status_message = str(result["error"])
+	elif not game_state.save_game():
+		game_state.data = previous
+		status_message = "Falha ao salvar o equipamento. O estado anterior foi restaurado."
+	else:
+		status_message = "%s equipado em %s." % [result["item"]["name"], EterTowerRules.HEROES[hero_id]["name"]]
+	_update_resources()
+	_show_inventory()
+
+func _on_unequip_gear(hero_id: String, slot: String) -> void:
+	var previous: Dictionary = game_state.data.duplicate(true)
+	var result := EquipmentRules.unequip(game_state.data, hero_id, slot)
+	if result.has("error"):
+		status_message = str(result["error"])
+	elif not game_state.save_game():
+		game_state.data = previous
+		status_message = "Falha ao salvar a remoção. O estado anterior foi restaurado."
+	else:
+		status_message = "Equipamento retirado."
+	_update_resources()
+	_show_inventory()

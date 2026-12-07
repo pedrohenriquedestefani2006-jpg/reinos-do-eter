@@ -4,6 +4,7 @@ class_name EterWebSaveImporter
 const GameState = preload("res://scripts/game_state.gd")
 const HeroCatalog = preload("res://scripts/tower_catalog.gd")
 const PetCatalog = preload("res://scripts/tower_catalog.gd")
+const EquipmentCatalog = preload("res://scripts/equipment_catalog.gd")
 
 static func _valid_nonnegative_number(value: Variant) -> bool:
 	return (typeof(value) == TYPE_INT or typeof(value) == TYPE_FLOAT) and float(value) >= 0.0 and float(value) <= 2147483647.0 and is_finite(float(value))
@@ -88,6 +89,51 @@ static func parse_json(raw_text: String) -> Dictionary:
 			"stars": clampi(int(progress.get("stars", 0)), 0, 5)
 		}
 
+	var equipment_source: Variant = source.get("equipment", [])
+	if not equipment_source is Array:
+		return {"error":"O inventário de equipamentos do save web é inválido."}
+	var equipment: Array = []
+	var equipment_by_uid: Dictionary = {}
+	var equipment_ids: Dictionary = {}
+	for gear in equipment_source:
+		if not gear is Dictionary:
+			return {"error":"Há um equipamento inválido no save web."}
+		var item_id := str(gear.get("itemId", ""))
+		var uid := str(gear.get("uid", ""))
+		var gear_level := int(gear.get("level", 1))
+		if not EquipmentCatalog.ITEMS.has(item_id) or uid.is_empty() or equipment_by_uid.has(uid) or equipment_ids.has(item_id) or gear_level < 1 or gear_level > 20:
+			return {"error":"Equipamento desconhecido, duplicado ou com nível inválido: " + item_id}
+		var clean_gear := {"uid":uid,"itemId":item_id,"level":gear_level}
+		equipment.append(clean_gear)
+		equipment_by_uid[uid] = clean_gear
+		equipment_ids[item_id] = true
+	var equipped_source: Variant = source.get("equipped", {})
+	if not equipped_source is Dictionary:
+		return {"error":"Os espaços equipados do save web são inválidos."}
+	var equipped: Dictionary = {}
+	var equipped_uids: Dictionary = {}
+	for hero_id_value in equipped_source.keys():
+		var hero_id := str(hero_id_value)
+		var slots_source: Variant = equipped_source[hero_id_value]
+		if not owned_ids.has(hero_id) or not slots_source is Dictionary:
+			return {"error":"Equipamento associado a um herói não possuído ou inválido: " + hero_id}
+		var slots: Dictionary = {}
+		for slot in slots_source.keys():
+			var uid := str(slots_source[slot])
+			if not EquipmentCatalog.SLOTS.has(str(slot)) or not equipment_by_uid.has(uid) or equipped_uids.has(uid):
+				return {"error":"Espaço ou identificador de equipamento inválido."}
+			var gear: Dictionary = equipment_by_uid[uid]
+			var def: Dictionary = EquipmentCatalog.ITEMS[str(gear["itemId"])]
+			if str(def["slot"]) != str(slot):
+				return {"error":"O tipo de equipamento não corresponde ao espaço equipado."}
+			slots[str(slot)] = uid
+			equipped_uids[uid] = true
+		if not slots.is_empty():
+			equipped[hero_id] = slots
+	var inventory_source: Variant = source.get("inventory", [])
+	if not inventory_source is Array:
+		return {"error":"A lista de itens do inventário é inválida."}
+
 	var mapped := {
 		"schema_version": GameState.SAVE_VERSION,
 		"gems": int(source["gems"]),
@@ -105,6 +151,9 @@ static func parse_json(raw_text: String) -> Dictionary:
 		"pets": pets,
 		"active_pet": active_pet,
 		"pet_progress": pet_progress,
+		"equipment": equipment,
+		"equipped": equipped,
+		"inventory": inventory_source.duplicate(true),
 		# Preserve the exact web export so not-yet-ported systems are not discarded.
 		"web_import_snapshot_json": raw_text,
 		"web_import_source_schema": schema

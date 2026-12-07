@@ -6,6 +6,8 @@ const GuardianArt = preload("res://scripts/pixel_guardian.gd")
 const TowerRules = preload("res://scripts/tower_rules.gd")
 const GachaRules = preload("res://scripts/gacha_rules.gd")
 const WebSaveImporter = preload("res://scripts/web_save_importer.gd")
+const EquipmentRules = preload("res://scripts/equipment_rules.gd")
+const EquipmentCatalog = preload("res://scripts/equipment_catalog.gd")
 
 var failures := 0
 
@@ -101,6 +103,40 @@ func _run_ui_smoke() -> void:
 	_check(_find_named(app, "SummonTicket10") != null, "Summon portal must expose ten-ticket summon.")
 	_check(GachaRules.RARITY_TABLE.size() == 7, "Summon portal must expose all seven rarity tiers.")
 	_check(WebSaveImporter != null, "Web save importer must be loadable.")
+	state["gold"] = 5000
+	state["equipment"] = []
+	app.call("_navigate", "inventory")
+	await process_frame
+	_check(_find_named(app, "EquipmentHeroSelect") != null, "Inventory must expose the owned hero selector.")
+	_check(_find_named(app, "Forge_iron-sword") != null, "Forge must expose the native equipment catalog.")
+	_check(EquipmentCatalog.ITEMS.size() == 9 and EquipmentRules != null, "Inventory must load all nine native gear definitions.")
+	var forge_button := _find_named(app, "Forge_iron-sword") as Button
+	_check(forge_button != null and not forge_button.disabled, "Forge action must be available when the player has enough gold.")
+	if forge_button != null:
+		forge_button.emit_signal("pressed")
+		await process_frame
+	var live_state: Dictionary = game_state.get("data")
+	_check(live_state["equipment"].size() == 1 and live_state["gold"] == 4820, "Forge button must spend gold and add the equipment.")
+	var equip_button := _find_named(app, "EquipGear_iron-sword") as Button
+	_check(equip_button != null, "Owned gear must expose an equip action.")
+	if equip_button != null:
+		equip_button.emit_signal("pressed")
+		await process_frame
+	live_state = game_state.get("data")
+	var equipped_uid := str(live_state["equipped"]["golem"]["weapon"])
+	_check(not equipped_uid.is_empty(), "Equip button must assign the item to the selected hero.")
+	var upgrade_button := _find_named(app, "UpgradeGear_iron-sword") as Button
+	if upgrade_button != null:
+		upgrade_button.emit_signal("pressed")
+		await process_frame
+	live_state = game_state.get("data")
+	_check(int(live_state["equipment"][0]["level"]) == 2, "Upgrade button must increase gear level.")
+	var remove_button := _find_named(app, "Unequip_weapon") as Button
+	if remove_button != null:
+		remove_button.emit_signal("pressed")
+		await process_frame
+	live_state = game_state.get("data")
+	_check(not live_state["equipped"].has("golem") or not live_state["equipped"]["golem"].has("weapon"), "Unequip button must remove the gear slot.")
 	app.call("_navigate", "settings")
 	await process_frame
 	_check(_find_named(app, "ImportWebSave") != null, "Settings must expose web save import.")
@@ -108,5 +144,5 @@ func _run_ui_smoke() -> void:
 		push_error("Godot UI smoke failed: %d assertion(s)." % failures)
 		quit(1)
 		return
-	print("Godot UI smoke: landscape shell, 12 Tower monsters, battlefield HUD, four party slots, combat actions, heroes, pets, summon portal and web save import loaded; 0 failures.")
+	print("Godot UI smoke: landscape shell, 12 Tower monsters, battlefield HUD, four party slots, combat actions, heroes, pets, summon portal, equipment inventory, forge and web save import loaded; 0 failures.")
 	quit(0)

@@ -70,3 +70,26 @@ jobs:
             exit 1
           fi
           echo "$UI_OUTPUT" | grep -F "Godot UI smoke: landscape shell, 12 Tower monsters, 12-stage campaign, five-floor dungeon map, daily entry persistence, unique dungeon pixel art, campaign battle, battlefield HUD, four party slots, combat actions, heroes, pets, summon portal, equipment inventory, forge and web save import loaded; 0 failures."
+
+      - name: Install virtual display for rendered screenshots
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb
+      - name: Capture rendered reference screens
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/reinos-eter-reference-shots
+          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 "$GODOT_BIN" --path godot --script res://tests/capture_reference_screens.gd 2>&1 | tee /tmp/godot-visual-capture.log
+          if grep -E "SCRIPT ERROR:|ERROR:" /tmp/godot-visual-capture.log; then
+            echo "Rendered visual capture emitted script or engine errors."
+            exit 1
+          fi
+          grep -F "Godot reference screenshots: 8 screens captured successfully." /tmp/godot-visual-capture.log
+      - name: Upload rendered reference screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: reinos-eter-reference-screens
+          path: /tmp/reinos-eter-reference-shots/*.png
+          if-no-files-found: error
+          retention-days: 14

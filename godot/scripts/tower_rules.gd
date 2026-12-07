@@ -418,9 +418,13 @@ static func pet_skill(state: Dictionary, battle: Dictionary, enemy_roll: float =
 	return {"effect": effect, "damage": damage, "incoming": incoming, "regenerated": regenerated, "won": bool(battle["won"]), "lost": bool(battle["done"]) and not bool(battle["won"]), "status_damage": status_damage, "enemy_status_damage": enemy_status_damage}
 
 static func claim_victory(state: Dictionary, battle: Dictionary) -> Dictionary:
-	if not bool(battle["done"]) or not bool(battle["won"]) or bool(battle["reward_claimed"]):
+	if str(battle.get("kind", "")) != "tower":
+		return {"error": "Esta batalha não pertence à Torre."}
+	if not bool(battle.get("done", false)) or not bool(battle.get("won", false)) or bool(battle.get("reward_claimed", false)):
 		return {"error": "Vitória inválida ou recompensa já resgatada"}
 	var wave := int(state.get("wave", 0))
+	if int(battle.get("wave", -1)) != wave:
+		return {"error": "O progresso da Torre mudou. Reabra a Torre antes de resgatar."}
 	var reward_bonus := float(team_passives(state)["reward_bonus"])
 	var multiplier := (1.0 + minf(5.0, float(wave) * 0.05)) * (1.0 + reward_bonus)
 	var gold := roundi((100.0 + roundi(float(team_power(state)) * 0.1)) * multiplier)

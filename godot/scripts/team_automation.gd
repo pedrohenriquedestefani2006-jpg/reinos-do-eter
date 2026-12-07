@@ -6,6 +6,17 @@ const EquipmentRules = preload("res://scripts/equipment_rules.gd")
 const EquipmentCatalog = preload("res://scripts/equipment_catalog.gd")
 
 # Deterministic recommendation only: no state mutation, currency spending or RNG.
+static func _team_effective_score(state: Dictionary) -> float:
+	var power := float(TowerRules.team_power(state))
+	var passive := TowerRules.team_passives(state)
+	var synergy := TowerRules.team_synergy(state)
+	var pet := TowerRules.pet_bonuses(state)
+	var offense := float(passive["damage_bonus"]) + float(synergy["damage_bonus"]) + float(pet["damage_bonus"])
+	var defense := float(passive["damage_reduction"]) + float(synergy["damage_reduction"]) + float(pet["damage_reduction"])
+	return power * (1.0 + offense + defense * 0.8) + float(passive["regeneration"]) * 35.0 + float(synergy["healing_bonus"]) * 100.0 + float(passive["reward_bonus"]) * 40.0
+
+# Greedy deterministic selection values team power together with the actual
+# passive and role bonuses used by combat. It never changes the source save.
 static func recommend_team(state: Dictionary, limit: int = 4) -> Dictionary:
 	var candidates: Array = []
 	var seen: Dictionary = {}
@@ -16,31 +27,91 @@ static func recommend_team(state: Dictionary, limit: int = 4) -> Dictionary:
 		if hero_id.is_empty() or seen.has(hero_id) or not TowerRules.HEROES.has(hero_id):
 			continue
 		seen[hero_id] = true
-		candidates.append({"id": hero_id, "power": TowerRules.hero_power(state, hero_id)})
-	candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		if int(a["power"]) == int(b["power"]):
-			return str(a["id"]) < str(b["id"])
-		return int(a["power"]) > int(b["power"])
-	)
-	var chosen: Array = []
-	for candidate in candidates:
-		if chosen.size() >= clampi(limit, 1, 4):
-			break
-		chosen.append(str(candidate["id"]))
-	if chosen.is_empty():
+		candidates.append(hero_id)
+	candidates.sort()
+	if candidates.is_empty():
 		return {"error":"Nenhum guardião válido está disponível."}
+	var chosen: Array = []
+	var remaining := candidates.duplicate()
+	var slot_limit := mini(clampi(limit, 1, 4), candidates.size())
+	for _slot in range(slot_limit):
+		var best_id := ""
+		var best_score := -INF
+		for candidate_id in remaining:
+			var preview := state.duplicate(true)
+			preview["team"] = chosen.duplicate()
+			preview["team"].append(candidate_id)
+			var score := _team_effective_score(preview)
+			if score > best_score or (is_equal_approx(score, best_score) and (best_id.is_empty() or candidate_id < best_id)):
+				best_score = score
+				best_id = candidate_id
+		chosen.append(best_id)
+		remaining.erase(best_id)
 	while chosen.size() < 4:
 		chosen.append(null)
 	var preview_state := state.duplicate(true)
 	preview_state["team"] = chosen.duplicate()
-	var current_power := TowerRules.team_power(state)
-	var recommended_power := TowerRules.team_power(preview_state)
+	var current_score := _team_effective_score(state)
+	var recommended_score := _team_effective_score(preview_state)
 	return {
 		"team": chosen,
-		"current_power": current_power,
-		"recommended_power": recommended_power,
-		"power_delta": recommended_power - current_power,
-		"synergy": TowerRules.team_synergy(preview_state)
+		"current_power": TowerRules.team_power(state),
+		"recommended_power": TowerRules.team_power(preview_state),
+		"power_delta": TowerRules.team_power(preview_state) - TowerRules.team_power(state),
+		"current_score": current_score,
+		"recommended_score": recommended_score,
+		"score_delta": recommended_score - current_score,
+		"synergy": TowerRules.team_synergy(preview_state),
+		"passives": TowerRules.team_passives(preview_state)
+	}
+
+static func _pet_score(state: Dictionary, pet_id: String) -> float:
+	var pet: Dictionary = TowerRules.PETS.get(pet_id, {})
+	if pet.is_empty():
+		return -INF
+	var growth := TowerRules.pet_growth_multiplier(state, pet_id)
+	var damage := float(pet.get("damageBonus", 0.0)) * growth
+	var reduction := float(pet.get("damageReduction", 0.0)) * growth
+	var passive_score := damage * 100.0 + reduction * 120.0
+	var skill_score := 0.0
+	match str(pet.get("skillType", "")):
+		"heal": skill_score = 18.0 if float(TowerRules.team_passives(state)["regeneration"]) < 4.0 else 10.0
+		"siphon": skill_score = 16.0
+		"void": skill_score = 15.0
+		"weaken": skill_score = 13.0
+		"guard": skill_score = 12.0
+		"focus": skill_score = 10.0
+		"blast": skill_score = 9.0
+	if damage < 0.05 and reduction < 0.05:
+		skill_score += 3.0
+	return passive_score + skill_score
+
+static func recommend_pet(state: Dictionary) -> Dictionary:
+	var owned: Array = []
+	var seen: Dictionary = {}
+	for raw_id in state.get("pets", []):
+		var pet_id := str(raw_id)
+		if TowerRules.PETS.has(pet_id) and not seen.has(pet_id):
+			seen[pet_id] = true
+			owned.append(pet_id)
+	owned.sort()
+	if owned.is_empty():
+		return {"error":"Nenhum mascote desbloqueado está disponível."}
+	var best_id := ""
+	var best_score := -INF
+	for pet_id in owned:
+		var score := _pet_score(state, pet_id)
+		if score > best_score or (is_equal_approx(score, best_score) and (best_id.is_empty() or pet_id < best_id)):
+			best_score = score
+			best_id = pet_id
+	var current_id := str(state.get("active_pet", ""))
+	return {
+		"pet_id": best_id,
+		"current_pet_id": current_id,
+		"current_score": _pet_score(state, current_id),
+		"recommended_score": best_score,
+		"score_delta": best_score - _pet_score(state, current_id),
+		"pet": TowerRules.PETS[best_id]
 	}
 
 # Selects the strongest owned piece per slot for one owned hero. The function

@@ -175,6 +175,10 @@ func _run_ui_smoke() -> void:
 	app.call("_select_hero", "golem")
 	await process_frame
 	_check(_find_named(app, "SelectedHeroToggle") != null, "Owned hero detail must expose the team equip/remove action.")
+	state = game_state.get("data")
+	state["pets"] = ["wisp", "fox", "drake", "celestial"]
+	state["pet_progress"] = {"wisp":{"level":1,"stars":0},"fox":{"level":1,"stars":0},"drake":{"level":1,"stars":0},"celestial":{"level":1,"stars":0}}
+	var pet_currency_before := [int(state["gold"]), int(state["gems"]), int(state["tickets"]), int(state["pet_essence"])]
 	app.call("_show_pets")
 	await process_frame
 	host = app.get("content_host")
@@ -186,6 +190,19 @@ func _run_ui_smoke() -> void:
 			break
 	_check(pet_scroll != null and pet_scroll.get_child_count() == 1, "Pet catalog must be scrollable.")
 	_check(_find_named(app, "RecommendBestPet") != null, "Pet screen must expose preview-first best-pet recommendation.")
+	var pet_currency_before_copy := pet_currency_before.duplicate()
+	var recommend_pet_button := _find_named(app, "RecommendBestPet") as Button
+	if recommend_pet_button != null:
+		recommend_pet_button.emit_signal("pressed")
+		await process_frame
+	var pet_dialog := _find_named(app, "ConfirmRecommendedPet") as ConfirmationDialog
+	_check(pet_dialog != null and pet_dialog.visible, "Pet recommendation must require explicit confirmation.")
+	if pet_dialog != null:
+		pet_dialog.confirmed.emit()
+		await process_frame
+	state = game_state.get("data")
+	_check(str(state["active_pet"]) == "celestial", "Confirming the recommendation must equip the best owned pet.")
+	_check(pet_currency_before_copy == [int(state["gold"]), int(state["gems"]), int(state["tickets"]), int(state["pet_essence"])], "Pet recommendation must not spend currencies.")
 	app.call("_navigate", "summon")
 	await process_frame
 	app.call("_normalize_panels")

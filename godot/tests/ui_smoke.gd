@@ -175,6 +175,7 @@ func _run_ui_smoke() -> void:
 	app.call("_select_hero", "golem")
 	await process_frame
 	_check(_find_named(app, "SelectedHeroToggle") != null, "Owned hero detail must expose the team equip/remove action.")
+	state = game_state.get("data")
 	state["pets"] = ["wisp", "fox", "drake", "celestial"]
 	state["pet_progress"] = {"wisp":{"level":1,"stars":0},"fox":{"level":1,"stars":0},"drake":{"level":1,"stars":0},"celestial":{"level":1,"stars":0}}
 	var pet_currency_before := [int(state["gold"]), int(state["gems"]), int(state["tickets"]), int(state["pet_essence"])]

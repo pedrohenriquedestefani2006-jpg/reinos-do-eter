@@ -68,7 +68,7 @@ static func team_passives(state: Dictionary) -> Dictionary:
 	return {
 		"damage_bonus": minf(0.24, damage),
 		"damage_reduction": minf(0.18, reduction),
-		"regeneration": minf(0.06, regeneration),
+		"regeneration": minf(6.0, regeneration),
 		"reward_bonus": minf(0.4, reward),
 		"active": active
 	}

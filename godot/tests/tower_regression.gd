@@ -4,6 +4,8 @@ const GameState = preload("res://scripts/game_state.gd")
 const TowerRules = preload("res://scripts/tower_rules.gd")
 const GachaRules = preload("res://scripts/gacha_rules.gd")
 const WebSaveImporter = preload("res://scripts/web_save_importer.gd")
+const EquipmentRules = preload("res://scripts/equipment_rules.gd")
+const EquipmentCatalog = preload("res://scripts/equipment_catalog.gd")
 
 var failures := 0
 var groups_passed := 0
@@ -12,6 +14,7 @@ func _initialize() -> void:
 	_test_full_catalog()
 	_test_native_summon_parity()
 	_test_web_save_import()
+	_test_native_equipment_and_forge()
 	_test_initial_state_and_web_parity()
 	_test_enemy_scaling()
 	_test_basic_attack_reward_and_save()
@@ -374,7 +377,7 @@ func _test_web_save_import() -> void:
 		"petProgress": {"wisp": {"level": 2, "stars": 1}, "moss": {"level": 3, "stars": 2}},
 		"stage": 8,
 		"bossWins": 3,
-		"equipment": [{"uid": "web-gear-1", "itemId": "iron-sword"}],
+		"equipment": [{"uid": "web-gear-1", "itemId": "iron-sword", "level": 3}],
 		"equipped": {"golem": {"weapon": "web-gear-1"}},
 		"inventory": [{"id": "legacy-material", "amount": 12}],
 		"dungeon": {"day": "2026-12-07", "entries": 2, "floor": 4},
@@ -387,11 +390,14 @@ func _test_web_save_import() -> void:
 		_group_done()
 		return
 	var imported: Dictionary = result["data"]
-	_check(imported["schema_version"] == 4)
+	_check(imported["schema_version"] == 5)
 	_check(imported["gems"] == 1234 and imported["gold"] == 5678 and imported["tickets"] == 4)
 	_check(imported["essence"] == 9 and imported["pet_essence"] == 6)
 	_check(imported["level"] == 12 and imported["xp"] == 55 and imported["wave"] == 17 and imported["clears"] == 10)
 	_check(imported["pity"] == 37)
+	_check(imported["equipment"].size() == 1 and imported["equipment"][0]["level"] == 3)
+	_check(imported["equipped"]["golem"]["weapon"] == "web-gear-1")
+	_check(imported["inventory"].size() == 1)
 	_check(imported["owned"].size() == 2 and imported["owned"][0]["stars"] == 2 and imported["owned"][0]["ascension"] == 1)
 	_check(imported["team"] == ["golem", "crimson", null, null])
 	_check(imported["pets"] == ["wisp", "moss"] and imported["active_pet"] == "moss")
@@ -414,6 +420,7 @@ func _test_web_save_import() -> void:
 	var loaded: Dictionary = reloaded.load_game(save_path, backup_path)
 	_check(loaded["web_import_snapshot_json"] == raw_text, "Imported web snapshot must survive native save/reload.")
 	_check(loaded["pity"] == 37 and loaded["wave"] == 17 and loaded["gems"] == 1234)
+	_check(loaded["equipment"].size() == 1 and loaded["equipped"]["golem"]["weapon"] == "web-gear-1")
 	for path in [save_path, backup_path]:
 		if FileAccess.file_exists(path):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
@@ -429,4 +436,36 @@ func _test_web_save_import() -> void:
 	var old_schema: Dictionary = source.duplicate(true)
 	old_schema["schemaVersion"] = 8
 	_check(WebSaveImporter.parse_json(JSON.stringify(old_schema)).has("error"), "Unsupported web schemas must be rejected explicitly.")
+	_group_done()
+
+
+func _test_native_equipment_and_forge() -> void:
+	var state: Dictionary = GameState.fresh_state()
+	state["gold"] = 5000
+	_check(EquipmentCatalog.ITEMS.size() == 9, "Native equipment catalog must contain all nine web equipment definitions.")
+	var original_power := TowerRules.hero_power(state, "golem")
+	var forged := EquipmentRules.forge(state, "iron-sword", "test-iron-sword")
+	_check(not forged.has("error") and state["gold"] == 4820 and state["equipment"].size() == 1)
+	_check(EquipmentRules.forge(state, "iron-sword", "duplicate").has("error"), "Forge must prevent duplicate equipment IDs.")
+	_check(EquipmentRules.forge(state, "missing-gear", "missing").has("error"), "Forge must reject unknown equipment.")
+	var cost := EquipmentRules.upgrade_cost(state, "test-iron-sword")
+	_check(cost == 117, "Level-one upgrade cost must match web formula.")
+	var upgraded := EquipmentRules.upgrade(state, "test-iron-sword")
+	_check(not upgraded.has("error") and upgraded["level"] == 2 and state["gold"] == 4703)
+	var equipped := EquipmentRules.equip(state, "golem", "test-iron-sword")
+	_check(not equipped.has("error") and state["equipped"]["golem"]["weapon"] == "test-iron-sword")
+	_check(TowerRules.hero_power(state, "golem") == roundi(205.0 + 13.44), "Gear stats and level scaling must contribute to hero power.")
+	_check(not EquipmentRules.equip(state, "crimson", "test-iron-sword").has("error"))
+	_check(not state["equipped"]["golem"].has("weapon") and state["equipped"]["crimson"]["weapon"] == "test-iron-sword", "A gear item must never be equipped by two heroes.")
+	_check(EquipmentRules.unequip(state, "crimson", "weapon")["uid"] == "test-iron-sword")
+	_check(TowerRules.hero_power(state, "golem") == original_power)
+	_check(EquipmentRules.upgrade_cost(state, "unknown-uid") == -1)
+	var broke: Dictionary = GameState.fresh_state()
+	broke["gold"] = 10
+	_check(EquipmentRules.forge(broke, "iron-sword", "poor").has("error"), "Insufficient gold must not forge an item.")
+	var maxed: Dictionary = GameState.fresh_state()
+	maxed["equipment"] = [{"uid":"max-gear","itemId":"iron-sword","level":20}]
+	_check(EquipmentRules.upgrade_cost(maxed, "max-gear") == -1, "Equipment level must cap at 20.")
+	var persisted: Dictionary = GameState.new()._normalize(state)
+	_check(persisted["equipment"].size() == 1 and persisted["equipped"].is_empty())
 	_group_done()

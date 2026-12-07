@@ -3,6 +3,7 @@ extends "res://scripts/app.gd"
 const ArenaArt = preload("res://scripts/pixel_arena.gd")
 const GuardianArt = preload("res://scripts/pixel_guardian.gd")
 const GachaRules = preload("res://scripts/gacha_rules.gd")
+const WebSaveImporter = preload("res://scripts/web_save_importer.gd")
 
 # Full-bleed landscape presentation inspired by the supplied gameplay reference.
 # All combat rules and state transitions remain in the parent application.
@@ -233,6 +234,12 @@ func _navigate(destination: String) -> void:
 		page = destination
 		_show_summon()
 		return
+	if destination == "settings":
+		if not battle.is_empty():
+			battle.clear()
+		page = destination
+		_show_settings()
+		return
 	super._navigate(destination)
 
 func _show_summon() -> void:
@@ -299,3 +306,60 @@ func _perform_summon(count: int, use_tickets: bool) -> void:
 		received.append(line)
 	status_message = "INVOCADO(S): " + " | ".join(received)
 	_show_summon()
+
+
+func _show_settings() -> void:
+	_clear_content()
+	_add_title("CONFIGURAÇÕES & MIGRAÇÃO", "Traga seu progresso da versão web sem descartar dados que ainda não foram portados.")
+	var panel := _make_panel()
+	content_host.add_child(panel)
+	_add_label(panel, "IMPORTAR SAVE DA VERSÃO WEB", 12, COLORS["gold"])
+	_add_label(panel, "Na versão web, abra Inventário & Forja e toque em EXPORTAR SAVE. Selecione aqui o arquivo reinos-do-eter-save.json.", 9, COLORS["text"])
+	_add_label(panel, "Moedas, nível, experiência, heróis, equipe, mascotes, evolução, Torre e garantia serão transferidos para os sistemas nativos disponíveis.", 8, COLORS["muted"])
+	_add_label(panel, "O JSON original completo também fica preservado no save nativo. Equipamentos, forja, campanha, masmorra e chefes ainda não estão ativos em Godot; esses dados não serão descartados, mas ainda não serão usados no jogo nativo.", 8, COLORS["muted"])
+	var import_button := _make_button("IMPORTAR ARQUIVO JSON DA VERSÃO WEB", true)
+	import_button.name = "ImportWebSave"
+	import_button.pressed.connect(_on_import_web_save_pressed)
+	content_host.add_child(import_button)
+	if not status_message.is_empty():
+		_add_label(content_host, status_message, 9, COLORS["green"])
+
+func _on_import_web_save_pressed() -> void:
+	var result := DisplayServer.file_dialog_show(
+		"Importar save do Reinos do Éter",
+		"",
+		"reinos-do-eter-save.json",
+		false,
+		DisplayServer.FILE_DIALOG_MODE_OPEN_FILE,
+		PackedStringArray(["*.json;Arquivo JSON;application/json"]),
+		_on_web_save_selected
+	)
+	if result != OK:
+		status_message = "Falha: não foi possível abrir o seletor de arquivos."
+		_show_settings()
+
+func _on_web_save_selected(status: bool, selected_paths: PackedStringArray, _filter_index: int) -> void:
+	if not status or selected_paths.is_empty():
+		return
+	var raw_text := FileAccess.get_file_as_string(selected_paths[0])
+	if raw_text.is_empty():
+		status_message = "Falha: o arquivo está vazio ou não pôde ser lido."
+		_show_settings()
+		return
+	var imported := WebSaveImporter.parse_json(raw_text)
+	if imported.has("error"):
+		status_message = "Falha: " + str(imported["error"])
+		_show_settings()
+		return
+	var previous_state: Dictionary = game_state.data.duplicate(true)
+	game_state.data = imported["data"]
+	if not game_state.save_game():
+		game_state.data = previous_state
+		status_message = "Falha: não foi possível salvar a migração. O progresso anterior foi mantido."
+		_show_settings()
+		return
+	var owned_count := int(game_state.data["owned"].size())
+	var wave := int(game_state.data["wave"])
+	status_message = "Importação concluída: %d heróis, onda %d. O arquivo web original completo foi preservado para os sistemas ainda não migrados." % [owned_count, wave]
+	_update_resources()
+	_show_settings()

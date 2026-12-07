@@ -55,7 +55,7 @@ jobs:
             echo "Tower regression emitted script or engine errors."
             exit 1
           fi
-          echo "$TEST_OUTPUT" | grep -F "Godot Tower regression: 12 groups passed, 0 failures."
+          echo "$TEST_OUTPUT" | grep -F "Godot Tower regression: 13 groups passed, 0 failures."
       - name: Run native UI smoke
         shell: bash
         run: |
@@ -69,4 +69,4 @@ jobs:
             echo "Native UI smoke emitted script or engine errors."
             exit 1
           fi
-          echo "$UI_OUTPUT" | grep -F "Godot UI smoke: landscape shell, 12 Tower monsters, battlefield HUD, four party slots, combat actions, heroes, pets and summon portal loaded; 0 failures."
+          echo "$UI_OUTPUT" | grep -F "Godot UI smoke: landscape shell, 12 Tower monsters, battlefield HUD, four party slots, combat actions, heroes, pets, summon portal and web save import loaded; 0 failures."

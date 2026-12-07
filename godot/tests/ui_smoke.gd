@@ -5,6 +5,7 @@ const ArenaArt = preload("res://scripts/pixel_arena.gd")
 const GuardianArt = preload("res://scripts/pixel_guardian.gd")
 const TowerRules = preload("res://scripts/tower_rules.gd")
 const GachaRules = preload("res://scripts/gacha_rules.gd")
+const WebSaveImporter = preload("res://scripts/web_save_importer.gd")
 
 var failures := 0
 
@@ -99,9 +100,13 @@ func _run_ui_smoke() -> void:
 	_check(_find_named(app, "SummonTicket1") != null, "Summon portal must expose ticket summon.")
 	_check(_find_named(app, "SummonTicket10") != null, "Summon portal must expose ten-ticket summon.")
 	_check(GachaRules.RARITY_TABLE.size() == 7, "Summon portal must expose all seven rarity tiers.")
+	_check(WebSaveImporter != null, "Web save importer must be loadable.")
+	app.call("_navigate", "settings")
+	await process_frame
+	_check(_find_named(app, "ImportWebSave") != null, "Settings must expose web save import.")
 	if failures > 0:
 		push_error("Godot UI smoke failed: %d assertion(s)." % failures)
 		quit(1)
 		return
-	print("Godot UI smoke: landscape shell, 12 Tower monsters, battlefield HUD, four party slots, combat actions, heroes, pets and summon portal loaded; 0 failures.")
+	print("Godot UI smoke: landscape shell, 12 Tower monsters, battlefield HUD, four party slots, combat actions, heroes, pets, summon portal and web save import loaded; 0 failures.")
 	quit(0)

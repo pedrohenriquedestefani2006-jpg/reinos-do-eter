@@ -3,6 +3,7 @@ extends SceneTree
 const GameState = preload("res://scripts/game_state.gd")
 const TowerRules = preload("res://scripts/tower_rules.gd")
 const GachaRules = preload("res://scripts/gacha_rules.gd")
+const WebSaveImporter = preload("res://scripts/web_save_importer.gd")
 
 var failures := 0
 var groups_passed := 0
@@ -10,6 +11,7 @@ var groups_passed := 0
 func _initialize() -> void:
 	_test_full_catalog()
 	_test_native_summon_parity()
+	_test_web_save_import()
 	_test_initial_state_and_web_parity()
 	_test_enemy_scaling()
 	_test_basic_attack_reward_and_save()
@@ -238,7 +240,7 @@ func _test_legacy_save_migration() -> void:
 	file.close()
 	var loaded := GameState.new()
 	var migrated: Dictionary = loaded.load_game(path, backup, "user://tower_legacy_corrupt.json")
-	_check(migrated["schema_version"] == 3)
+	_check(migrated["schema_version"] == 4)
 	_check(migrated["wave"] == 7 and migrated["gold"] == 1234 and migrated["gems"] == 777)
 	_check(migrated["owned"].size() == 3)
 	_check(migrated["pets"] == ["wisp"] and migrated["active_pet"] == "wisp")
@@ -347,3 +349,84 @@ func _test_native_summon_parity() -> void:
 	for path in [save_path, backup_path]:
 		if FileAccess.file_exists(path):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
+func _test_web_save_import() -> void:
+	var source := {
+		"schemaVersion": 9,
+		"gems": 1234,
+		"gold": 5678,
+		"tickets": 4,
+		"essence": 9,
+		"petEssence": 6,
+		"level": 12,
+		"xp": 55,
+		"wave": 17,
+		"clears": 10,
+		"pity": 37,
+		"owned": [
+			{"id": "golem", "level": 7, "stars": 2, "ascension": 1},
+			{"id": "crimson", "level": 5, "stars": 1, "ascension": 0}
+		],
+		"team": ["golem", "crimson", null, null],
+		"pets": ["wisp", "moss"],
+		"activePet": "moss",
+		"petProgress": {"wisp": {"level": 2, "stars": 1}, "moss": {"level": 3, "stars": 2}},
+		"stage": 8,
+		"bossWins": 3,
+		"equipment": [{"uid": "web-gear-1", "itemId": "iron-sword"}],
+		"equipped": {"golem": {"weapon": "web-gear-1"}},
+		"inventory": [{"id": "legacy-material", "amount": 12}],
+		"dungeon": {"day": "2026-12-07", "entries": 2, "floor": 4},
+		"worldBoss": {"day": "2026-12-07", "attempts": 1, "bestDamage": 900, "totalDamage": 900, "defeats": 0}
+	}
+	var raw_text := JSON.stringify(source)
+	var result := WebSaveImporter.parse_json(raw_text)
+	_check(not result.has("error"), "Current web save schema must import.")
+	if result.has("error"):
+		_group_done()
+		return
+	var imported: Dictionary = result["data"]
+	_check(imported["schema_version"] == 4)
+	_check(imported["gems"] == 1234 and imported["gold"] == 5678 and imported["tickets"] == 4)
+	_check(imported["essence"] == 9 and imported["pet_essence"] == 6)
+	_check(imported["level"] == 12 and imported["xp"] == 55 and imported["wave"] == 17 and imported["clears"] == 10)
+	_check(imported["pity"] == 37)
+	_check(imported["owned"].size() == 2 and imported["owned"][0]["stars"] == 2 and imported["owned"][0]["ascension"] == 1)
+	_check(imported["team"] == ["golem", "crimson", null, null])
+	_check(imported["pets"] == ["wisp", "moss"] and imported["active_pet"] == "moss")
+	_check(imported["pet_progress"]["moss"]["level"] == 3 and imported["pet_progress"]["moss"]["stars"] == 2)
+	_check(imported["web_import_source_schema"] == 9)
+	_check(imported["web_import_snapshot_json"] == raw_text, "Original web JSON must be preserved exactly.")
+	var preserved: Dictionary = JSON.parse_string(imported["web_import_snapshot_json"])
+	_check(preserved["equipment"].size() == 1 and preserved["inventory"][0]["amount"] == 12)
+	_check(preserved["stage"] == 8 and preserved["dungeon"]["floor"] == 4 and preserved["worldBoss"]["bestDamage"] == 900)
+
+	var save_path := "user://web_import_roundtrip.json"
+	var backup_path := "user://web_import_roundtrip_backup.json"
+	for path in [save_path, backup_path]:
+		if FileAccess.file_exists(path):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	var store := GameState.new()
+	store.data = imported
+	_check(store.save_game(save_path, backup_path))
+	var reloaded := GameState.new()
+	var loaded: Dictionary = reloaded.load_game(save_path, backup_path)
+	_check(loaded["web_import_snapshot_json"] == raw_text, "Imported web snapshot must survive native save/reload.")
+	_check(loaded["pity"] == 37 and loaded["wave"] == 17 and loaded["gems"] == 1234)
+	for path in [save_path, backup_path]:
+		if FileAccess.file_exists(path):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+	var malformed := WebSaveImporter.parse_json("{broken")
+	_check(malformed.has("error"), "Malformed JSON must be rejected.")
+	var unknown_hero: Dictionary = source.duplicate(true)
+	unknown_hero["owned"][0]["id"] = "unknown-hero"
+	_check(WebSaveImporter.parse_json(JSON.stringify(unknown_hero)).has("error"), "Unknown hero IDs must not be silently discarded.")
+	var invalid_team: Dictionary = source.duplicate(true)
+	invalid_team["team"] = ["golem", "golem", null, null]
+	_check(WebSaveImporter.parse_json(JSON.stringify(invalid_team)).has("error"), "Duplicate team slots must be rejected.")
+	var old_schema: Dictionary = source.duplicate(true)
+	old_schema["schemaVersion"] = 8
+	_check(WebSaveImporter.parse_json(JSON.stringify(old_schema)).has("error"), "Unsupported web schemas must be rejected explicitly.")
+	_group_done()

@@ -53,3 +53,14 @@ As telas de Inventário e Configurações continuam explicitamente como placehol
 - Duplicates add one star until five stars; further duplicates grant 50 crystals and one essence.
 - Native save schema v3 persists pity and continues to normalize earlier v1/v2 saves.
 - Regression tests cover single/ten pulls, currency validation, pity, duplicates, max-star compensation and save/reload. UI smoke checks the landscape summon portal.
+
+
+## Web save migration
+
+- Export the current web save from **Inventário & Forja → EXPORTAR SAVE**.
+- In the native Godot app, open **Opções → IMPORTAR ARQUIVO JSON DA VERSÃO WEB**. On Android, Godot 4.7's native Storage Access Framework picker is used.
+- The importer accepts the current web schema v9 and validates currencies, hero IDs, team ownership/uniqueness, pets, active pet and pity before changing state.
+- Supported native fields are mapped to native schema v4. The exact original JSON is also preserved in `web_import_snapshot_json`, so equipment, inventory, campaign, dungeon and boss data are not discarded while their native systems are pending.
+- Import writes through the existing backup-aware save path and restores the previous in-memory state if saving fails.
+- The import does not claim that not-yet-ported systems are playable in Godot; their data remains available in the preserved snapshot.
+- Regression coverage includes malformed/unsupported files, unknown IDs, duplicate team slots, mapped progression, snapshot preservation and save/reload.

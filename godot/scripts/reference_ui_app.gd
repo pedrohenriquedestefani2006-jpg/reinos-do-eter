@@ -13,14 +13,14 @@ func _build_shell() -> void:
 	backdrop.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	backdrop.stretch_mode = TextureRect.STRETCH_SCALE
 	backdrop.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	backdrop.modulate = Color(0.92, 0.84, 1.0, 0.9)
+	backdrop.modulate = Color(1.0, 0.96, 1.0, 0.96)
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(backdrop)
 
 	var shade := ColorRect.new()
 	shade.name = "ReferenceShade"
-	shade.color = Color(0.035, 0.018, 0.075, 0.32)
+	shade.color = Color(0.035, 0.018, 0.075, 0.16)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(shade)
@@ -103,7 +103,7 @@ func _build_shell() -> void:
 	main_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	main_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var main_fill := Color("#261b4c")
-	main_fill.a = 0.84
+	main_fill.a = 0.58
 	main_panel.add_theme_stylebox_override("panel", _panel_style(main_fill, Color("#e4bd62")))
 	body.add_child(main_panel)
 	var margin := MarginContainer.new()

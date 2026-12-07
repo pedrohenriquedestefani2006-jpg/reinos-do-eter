@@ -420,7 +420,8 @@ static func pet_skill(state: Dictionary, battle: Dictionary, enemy_roll: float =
 static func claim_victory(state: Dictionary, battle: Dictionary) -> Dictionary:
 	if str(battle.get("kind", "")) != "tower":
 		return {"error": "Esta batalha não pertence à Torre."}
-	if not bool(battle.get("done", false)) or not bool(battle.get("won", false)) or bool(battle.get("reward_claimed", false)):
+	var enemy: Dictionary = battle.get("enemy", {})
+	if not bool(battle.get("done", false)) or not bool(battle.get("won", false)) or bool(battle.get("reward_claimed", false)) or enemy.is_empty() or int(enemy.get("hp", 1)) > 0:
 		return {"error": "Vitória inválida ou recompensa já resgatada"}
 	var wave := int(state.get("wave", 0))
 	if int(battle.get("wave", -1)) != wave:

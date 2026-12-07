@@ -4,7 +4,7 @@ class_name EterGameState
 const SAVE_PATH := "user://reinos_do_eter_save.json"
 const BACKUP_PATH := "user://reinos_do_eter_save_backup.json"
 const CORRUPT_PATH := "user://reinos_do_eter_save_corrupt.json"
-const SAVE_VERSION := 3
+const SAVE_VERSION := 4
 const INITIAL_TEAM := ["golem", "crimson", "jade"]
 const INITIAL_PETS := ["wisp"]
 
@@ -20,6 +20,8 @@ static func fresh_state() -> Dictionary:
 		"gold": 500,
 		"tickets": 5,
 		"pity": 0,
+		"web_import_snapshot_json": "",
+		"web_import_source_schema": 0,
 		"essence": 0,
 		"pet_essence": 0,
 		"level": 1,
@@ -103,6 +105,8 @@ func _normalize(raw: Dictionary) -> Dictionary:
 		result[key] = clampi(int(raw.get(key, result[key])), 0, 49) if key == "pity" else maxi(0, int(raw.get(key, result[key])))
 	result["level"] = maxi(1, int(raw.get("level", result["level"])))
 	result["schema_version"] = SAVE_VERSION
+	result["web_import_snapshot_json"] = str(raw.get("web_import_snapshot_json", ""))
+	result["web_import_source_schema"] = clampi(int(raw.get("web_import_source_schema", 0)), 0, 9)
 
 	# Migra saves v1 (que não tinham catálogo/ownership) sem perder a equipe antiga.
 	var valid_heroes := EterTowerCatalog.hero_ids()

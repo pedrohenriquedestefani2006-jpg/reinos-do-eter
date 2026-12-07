@@ -73,6 +73,9 @@ static func parse_json(raw_text: String) -> Dictionary:
 	if not pets.has(active_pet):
 		return {"error": "O mascote ativo não pertence à coleção do save."}
 
+	var stage_value: Variant = source.get("stage", 1)
+	if not _valid_nonnegative_number(stage_value) or int(stage_value) < 1 or int(stage_value) > 13:
+		return {"error": "O progresso da campanha no save web está inválido."}
 	var pity := int(source.get("pity", 0))
 	if pity < 0 or pity > 49:
 		return {"error": "O contador de garantia do save está fora do intervalo permitido."}
@@ -145,6 +148,7 @@ static func parse_json(raw_text: String) -> Dictionary:
 		"level": maxi(1, int(source.get("level", 1))),
 		"xp": maxi(0, int(source.get("xp", 0))),
 		"wave": maxi(0, int(source.get("wave", 0))),
+		"stage": int(stage_value),
 		"clears": maxi(0, int(source.get("clears", 0))),
 		"team": team,
 		"owned": owned,

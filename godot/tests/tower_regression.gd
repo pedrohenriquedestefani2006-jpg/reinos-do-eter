@@ -277,7 +277,7 @@ func _test_save_backup_and_corrupt_recovery() -> void:
 
 func _test_native_summon_parity() -> void:
 	var state: Dictionary = GameState.fresh_state()
-	var single := EterGachaRules.summon(state, 1, false, [0.0, 0.999])
+	var single := GachaRules.summon(state, 1, false, [0.0, 0.999])
 	_check(not single.has("error"), "Single gem summon should succeed.")
 	_check(single["spent"] == 100 and state["gems"] == 400)
 	_check(single["results"].size() == 1)
@@ -290,7 +290,7 @@ func _test_native_summon_parity() -> void:
 	var ticket_rolls: Array = []
 	for index in range(20):
 		ticket_rolls.append(0.0)
-	var ten := EterGachaRules.summon(ticket_state, 10, true, ticket_rolls)
+	var ten := GachaRules.summon(ticket_state, 10, true, ticket_rolls)
 	_check(not ten.has("error"), "Ten-ticket summon should succeed.")
 	_check(ten["spent"] == 10 and ticket_state["tickets"] == 0)
 	_check(ten["results"].size() == 10)
@@ -298,36 +298,52 @@ func _test_native_summon_parity() -> void:
 
 	var pity_state: Dictionary = GameState.fresh_state()
 	pity_state["pity"] = 49
-	var pity_result := EterGachaRules.summon(pity_state, 1, false, [0.899, 0.0])
+	var pity_result := GachaRules.summon(pity_state, 1, false, [0.899, 0.0])
 	_check(not pity_result.has("error"))
 	_check(pity_result["results"][0]["rarity"] == "Mítico")
 	_check(pity_state["pity"] == 0, "Mythic pity must reset the counter.")
 	pity_state["pity"] = 49
-	var secret_result := EterGachaRules.summon(pity_state, 1, false, [0.95, 0.0])
+	var secret_result := GachaRules.summon(pity_state, 1, false, [0.95, 0.0])
 	_check(not secret_result.has("error"))
 	_check(secret_result["results"][0]["rarity"] == "Secreto")
 	_check(pity_state["pity"] == 0)
 
 	var duplicate_state: Dictionary = GameState.fresh_state()
 	duplicate_state["owned"] = [{"id": "golem", "level": 1, "stars": 0, "ascension": 0}]
-	var duplicate := EterGachaRules.summon(duplicate_state, 1, false, [0.0, 0.0])
+	var duplicate := GachaRules.summon(duplicate_state, 1, false, [0.0, 0.0])
 	_check(duplicate["results"][0]["duplicate"] == true)
 	_check(duplicate_state["owned"][0]["stars"] == 1)
 	duplicate_state["owned"][0]["stars"] = 5
-	var max_duplicate := EterGachaRules.summon(duplicate_state, 1, false, [0.0, 0.0])
+	var max_duplicate := GachaRules.summon(duplicate_state, 1, false, [0.0, 0.0])
 	_check(max_duplicate["results"][0]["compensation_gems"] == 50)
 	_check(max_duplicate["results"][0]["essence_gained"] == 1)
 	_check(duplicate_state["gems"] == 350 and duplicate_state["essence"] == 1)
 
 	var insufficient := GameState.fresh_state()
 	insufficient["gems"] = 99
-	var denied := EterGachaRules.summon(insufficient, 1, false, [0.0, 0.0])
+	var denied := GachaRules.summon(insufficient, 1, false, [0.0, 0.0])
 	_check(denied.has("error") and insufficient["gems"] == 99)
-	var invalid_count := EterGachaRules.summon(insufficient, 5, false)
+	var invalid_count := GachaRules.summon(insufficient, 5, false)
 	_check(invalid_count.has("error") and insufficient["gems"] == 99)
 	var incomplete_state: Dictionary = GameState.fresh_state()
 	incomplete_state["tickets"] = 10
-	var incomplete := EterGachaRules.summon(incomplete_state, 10, true, [0.0, 0.0])
+	var incomplete := GachaRules.summon(incomplete_state, 10, true, [0.0, 0.0])
 	_check(incomplete_state["tickets"] == 10, "Incomplete rolls must not consume tickets.")
 	_check(incomplete.has("error"), "Incomplete deterministic rolls must not charge tickets.")
 	_group_done()
+
+	var persisted_state: Dictionary = GameState.fresh_state()
+	persisted_state["pity"] = 37
+	var save_path := "user://gacha_pity_save.json"
+	var backup_path := "user://gacha_pity_backup.json"
+	for path in [save_path, backup_path]:
+		if FileAccess.file_exists(path):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	var save_store := GameState.new()
+	save_store.data = persisted_state
+	_check(save_store.save_game(save_path, backup_path))
+	var reloaded := GameState.new()
+	_check(reloaded.load_game(save_path, backup_path)["pity"] == 37, "Pity progress must persist across reload.")
+	for path in [save_path, backup_path]:
+		if FileAccess.file_exists(path):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))

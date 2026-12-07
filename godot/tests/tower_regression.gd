@@ -115,6 +115,15 @@ func _test_dungeon_daily_entries_rewards_and_persistence() -> void:
 	var no_team: Dictionary = GameState.fresh_state()
 	no_team["team"] = [null, null, null, null]
 	_check(DungeonRules.new_encounter(no_team, DAY).has("error"), "Dungeon must reject an empty team.")
+	var defeat_state: Dictionary = GameState.fresh_state()
+	var defeat := DungeonRules.new_encounter(defeat_state, DAY)
+	defeat["enemy"]["hp"] = 100000
+	defeat["enemy"]["max_hp"] = 100000
+	defeat["enemy"]["atk"] = 10000
+	defeat["team_hp"] = 1.0
+	var defeat_result := TowerRules.basic_attack(defeat_state, defeat, 0.0, 0.5, 0.5)
+	_check(bool(defeat_result.get("lost", false)) and int(defeat_state["dungeon"]["entries"]) == 1)
+	_check(int(defeat_state["gold"]) == 500 and int(defeat_state["dungeon"]["floor"]) == 1, "Dungeon defeat consumes the entry but grants no reward or floor progress.")
 	var reward_state: Dictionary = GameState.fresh_state()
 	var reward_battle := DungeonRules.new_encounter(reward_state, DAY)
 	reward_battle["done"] = true
@@ -148,8 +157,8 @@ func _test_dungeon_daily_entries_rewards_and_persistence() -> void:
 		TowerRules.retreat(encounter)
 	_check(DungeonRules.status(attempts, DAY)["remaining"] == 0)
 	_check(DungeonRules.new_encounter(attempts, DAY).has("error"), "The fourth daily entry must be rejected.")
-	var tomorrow := DungeonRules.status(attempts, "2026-12-08")
-	_check(tomorrow["remaining"] == 3 and tomorrow["floor"] == 1, "Daily entries reset on the next local day while floor progress remains.")
+	var tomorrow := DungeonRules.status(reward_state, "2026-12-08")
+	_check(tomorrow["remaining"] == 3 and tomorrow["floor"] == 2, "Daily entries reset on the next local day while floor progress remains.")
 	var final_state: Dictionary = GameState.fresh_state()
 	final_state["dungeon"] = {"day": DAY, "entries": 1, "floor": 5}
 	var final_battle := DungeonRules.new_encounter(final_state, DAY)

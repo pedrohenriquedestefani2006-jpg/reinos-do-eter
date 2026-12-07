@@ -35,7 +35,7 @@ static func hero_power(state: Dictionary, hero_id: String) -> int:
 			var level := maxi(1, int(owned.get("level", 1)))
 			var stars := clampi(int(owned.get("stars", 0)), 0, 5)
 			var ascension := clampi(int(owned.get("ascension", 0)), 0, 3)
-			var power := float(int(base["atk"]) + int(base["hp"]))
+			var power := float(int(base["atk"]) + int(base["hp"])) + EterEquipmentRules.hero_gear_bonus(state, hero_id)
 			power *= 1.0 + float(level - 1) * 0.12
 			power *= 1.0 + float(stars) * 0.18
 			power *= 1.0 + float(ascension) * 0.12

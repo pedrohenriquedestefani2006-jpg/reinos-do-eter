@@ -1,5 +1,7 @@
 extends "res://scripts/app.gd"
 
+const ArenaArt = preload("res://scripts/pixel_arena.gd")
+
 # Full-bleed landscape presentation inspired by the supplied gameplay reference.
 # All combat rules and state transitions remain in the parent application.
 
@@ -104,10 +106,20 @@ func _show_battle() -> void:
 	arena.name = "Battlefield"
 	arena.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	content_host.add_child(arena)
+	var arena_art := ArenaArt.new()
+	arena_art.name = "ArenaArt"
+	arena_art.custom_minimum_size = Vector2(0, 150)
+	arena_art.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	arena_art.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	arena.add_child(arena_art)
 	var arena_row := HBoxContainer.new()
-	arena_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	arena_row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	arena_row.add_theme_constant_override("separation", 14)
-	arena.add_child(arena_row)
+	arena_row.add_theme_constant_override("margin_left", 10)
+	arena_row.add_theme_constant_override("margin_right", 10)
+	arena_row.add_theme_constant_override("margin_top", 4)
+	arena_row.add_theme_constant_override("margin_bottom", 4)
+	arena_art.add_child(arena_row)
 
 	var enemy_art := EnemyArt.new()
 	enemy_art.set_enemy(str(enemy["name"]))

@@ -66,6 +66,8 @@ func _run_ui_smoke() -> void:
 	_check(_find_named(app, "OpenCampaign") != null and _find_named(app, "OpenTower") != null, "Home screen must expose separate campaign and Tower entries.")
 	app.call("_navigate", "dungeon")
 	await process_frame
+	app.call("_normalize_panels")
+	_check(_panels_have_valid_layout(app), "Dungeon panels must stack their summary text vertically.")
 	_check(_find_named(app, "DungeonFloor_01") != null, "Dungeon map must expose the current first floor.")
 	_check(_find_named(app, "DungeonFloor_02") != null and (_find_named(app, "DungeonFloor_02") as Button).disabled, "Future dungeon floors must remain locked.")
 	for floor_id in range(1, 6):
@@ -85,6 +87,8 @@ func _run_ui_smoke() -> void:
 	_check(int(state["dungeon"]["entries"]) == 1 and str(app.get("page")) == "dungeon", "Retreat must not refund the consumed dungeon entry.")
 	app.call("_navigate", "campaign")
 	await process_frame
+	app.call("_normalize_panels")
+	_check(_panels_have_valid_layout(app), "Campaign panels must stack their summary text vertically.")
 	_check(_find_named(app, "CampaignStage_01") != null, "Campaign map must expose the current first stage.")
 	_check(_find_named(app, "CampaignStage_02") != null and (_find_named(app, "CampaignStage_02") as Button).disabled, "Future campaign stages must remain locked.")
 	for stage_id in range(1, 13):
@@ -148,6 +152,8 @@ func _run_ui_smoke() -> void:
 	_check(pet_scroll != null and pet_scroll.get_child_count() == 1, "Pet catalog must be scrollable.")
 	app.call("_navigate", "summon")
 	await process_frame
+	app.call("_normalize_panels")
+	_check(_panels_have_valid_layout(app), "Summon panels must stack their rates and guarantee text vertically.")
 	_check(_find_named(app, "SummonGem1") != null, "Summon portal must expose single gem summon.")
 	_check(_find_named(app, "SummonGem10") != null, "Summon portal must expose ten gem summon.")
 	_check(_find_named(app, "SummonTicket1") != null, "Summon portal must expose ticket summon.")
@@ -158,6 +164,8 @@ func _run_ui_smoke() -> void:
 	state["equipment"] = []
 	app.call("_navigate", "inventory")
 	await process_frame
+	app.call("_normalize_panels")
+	_check(_panels_have_valid_layout(app), "Inventory panels must stack labels, selectors and controls vertically.")
 	_check(_find_named(app, "EquipmentHeroSelect") != null, "Inventory must expose the owned hero selector.")
 	_check(_find_named(app, "Forge_iron-sword") != null, "Forge must expose the native equipment catalog.")
 	_check(EquipmentCatalog.ITEMS.size() == 9 and EquipmentRules != null, "Inventory must load all nine native gear definitions.")

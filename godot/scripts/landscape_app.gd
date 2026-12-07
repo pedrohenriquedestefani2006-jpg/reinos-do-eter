@@ -370,11 +370,19 @@ func _on_web_save_selected(status: bool, selected_paths: PackedStringArray, _fil
 func _show_inventory() -> void:
 	_clear_content()
 	_add_title("INVENTÁRIO & FORJA", "Equipe armas, armaduras e relíquias. Aprimore até o nível 20.")
+	var outer_scroll := ScrollContainer.new()
+	outer_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	outer_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content_host.add_child(outer_scroll)
+	var screen := VBoxContainer.new()
+	screen.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	screen.add_theme_constant_override("separation", 6)
+	outer_scroll.add_child(screen)
 	var summary := _make_panel()
-	content_host.add_child(summary)
+	screen.add_child(summary)
 	_add_label(summary, "OURO %d  ·  EQUIPAMENTOS %d/9  ·  PODER DA EQUIPE %d" % [int(game_state.data["gold"]), game_state.data["equipment"].size(), EterTowerRules.team_power(game_state.data)], 10, COLORS["gold"])
 	var hero_panel := _make_panel()
-	content_host.add_child(hero_panel)
+	screen.add_child(hero_panel)
 	_add_label(hero_panel, "GUARDIÃO PARA EQUIPAR", 9, COLORS["gold"])
 	var hero_select := OptionButton.new()
 	hero_select.name = "EquipmentHeroSelect"
@@ -386,12 +394,18 @@ func _show_inventory() -> void:
 		hero_select.set_item_metadata(hero_select.item_count - 1, hero_id)
 	hero_panel.add_child(hero_select)
 	if hero_select.item_count > 0:
-		hero_select.select(0)
+		var selected_index := 0
+		for index in range(hero_select.item_count):
+			if str(hero_select.get_item_metadata(index)) == selected_equipment_hero:
+				selected_index = index
+				break
+		hero_select.select(selected_index)
+		selected_equipment_hero = str(hero_select.get_item_metadata(selected_index))
 	var slots_panel := _make_panel()
-	content_host.add_child(slots_panel)
+	screen.add_child(slots_panel)
 	_add_label(slots_panel, "EQUIPAMENTO DO GUARDIÃO", 9, COLORS["gold"])
 	if hero_select.item_count > 0:
-		var selected_hero := str(hero_select.get_item_metadata(0))
+		var selected_hero := selected_equipment_hero
 		var equipped_slots: Dictionary = game_state.data["equipped"].get(selected_hero, {})
 		for slot in EquipmentCatalog.SLOTS:
 			var uid := str(equipped_slots.get(slot, ""))
@@ -414,13 +428,12 @@ func _show_inventory() -> void:
 				remove.name = "Unequip_" + slot
 				remove.pressed.connect(_on_unequip_gear.bind(selected_hero, slot))
 				row.add_child(remove)
-	var change_note := _add_label(hero_panel, "Selecione um guardião para ver e alterar seus espaços. A peça só pode ficar equipada em um herói por vez.", 8, COLORS["muted"])
 	hero_select.item_selected.connect(func(index: int) -> void:
-		var hero_id := str(hero_select.get_item_metadata(index))
-		_show_inventory_for_hero(hero_id)
+		selected_equipment_hero = str(hero_select.get_item_metadata(index))
+		_show_inventory()
 	)
 	var gear_panel := _make_panel()
-	content_host.add_child(gear_panel)
+	screen.add_child(gear_panel)
 	_add_label(gear_panel, "SEU EQUIPAMENTO", 9, COLORS["gold"])
 	var gear_scroll := ScrollContainer.new()
 	gear_scroll.custom_minimum_size = Vector2(0, 88)
@@ -454,7 +467,7 @@ func _show_inventory() -> void:
 		upgrade_button.pressed.connect(_on_upgrade_gear.bind(str(item["uid"])))
 		row.add_child(upgrade_button)
 	var forge_panel := _make_panel()
-	content_host.add_child(forge_panel)
+	screen.add_child(forge_panel)
 	_add_label(forge_panel, "FORJA · PROJETOS DISPONÍVEIS", 9, COLORS["gold"])
 	var forge_scroll := ScrollContainer.new()
 	forge_scroll.custom_minimum_size = Vector2(0, 110)
@@ -485,7 +498,7 @@ func _show_inventory() -> void:
 		forge_button.pressed.connect(_on_forge_gear.bind(str(item_id)))
 		row.add_child(forge_button)
 	if not status_message.is_empty():
-		_add_label(content_host, status_message, 8, COLORS["green"])
+		_add_label(screen, status_message, 8, COLORS["green"])
 
 func _show_inventory_for_hero(hero_id: String) -> void:
 	# Rebuild the selected hero's equipment view while retaining the scrollable catalog.

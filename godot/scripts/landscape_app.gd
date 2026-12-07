@@ -11,6 +11,7 @@ const DungeonRules = preload("res://scripts/dungeon_rules.gd")
 const DungeonArt = preload("res://scripts/pixel_dungeon_enemy.gd")
 
 # Full-bleed landscape presentation inspired by the supplied gameplay reference.
+# Combat viewport sizing is tuned for the automated 640x360 landscape capture.
 # All combat rules and state transitions remain in the parent application.
 
 var selected_equipment_hero: String = ""

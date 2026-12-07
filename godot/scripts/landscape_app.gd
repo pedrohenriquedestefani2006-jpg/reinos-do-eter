@@ -178,7 +178,7 @@ func _show_battle() -> void:
 		var details := VBoxContainer.new()
 		details.add_theme_constant_override("separation", 2)
 		card.add_child(details)
-		var hero_id = game_state.data["team"][slot]
+		var hero_id = game_state.data["team"][slot] if slot < game_state.data["team"].size() else null
 		if hero_id == null:
 			_add_label(details, "VAGA %d" % (slot + 1), 8, COLORS["muted"])
 			_add_label(details, "LIVRE", 10, COLORS["text"])

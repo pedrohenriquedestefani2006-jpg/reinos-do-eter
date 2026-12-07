@@ -141,9 +141,15 @@ func _run_ui_smoke() -> void:
 	var auto_balances := [int(auto_state["gold"]), int(auto_state["gems"]), int(auto_state["tickets"])]
 	app.call("_toggle_auto_battle")
 	_check(bool(app.get("auto_battle_enabled")), "Auto battle toggle must enable the automation loop.")
+	_check(auto_balances == [int(auto_state["gold"]), int(auto_state["gems"]), int(auto_state["tickets"])], "Enabling automation must not spend currencies.")
+	app.call("_on_auto_battle_tick")
+	_check(int(auto_state["wave"]) == 1 and app.get("battle").is_empty(), "An automated Tower victory must claim its normal reward and advance exactly one wave.")
+	var earned_gold := int(auto_state["gold"])
+	app.call("_on_auto_battle_tick")
+	_check(not app.get("battle").is_empty() and int(app.get("battle")["wave"]) == 1, "Auto progression must start the next Tower encounter after a saved victory.")
+	_check(bool(app.get("auto_battle_enabled")) and int(auto_state["gold"]) >= earned_gold, "Auto progression must remain active without reducing earned gold.")
 	app.call("_toggle_auto_battle")
 	_check(not bool(app.get("auto_battle_enabled")), "Auto battle toggle must stop the automation loop immediately.")
-	_check(auto_balances == [int(auto_state["gold"]), int(auto_state["gems"]), int(auto_state["tickets"])], "Enabling and disabling automation must not spend currencies.")
 	var party := _find_named(app, "PartyRoster")
 	_check(party != null and party.get_child_count() == 1 and party.get_child(0).get_child_count() == 4, "Landscape combat must show four party slots.")
 	for slot in range(3):
@@ -189,6 +195,7 @@ func _run_ui_smoke() -> void:
 	_check(_find_named(app, "SummonTicket10") != null, "Summon portal must expose ten-ticket summon.")
 	_check(GachaRules.RARITY_TABLE.size() == 7, "Summon portal must expose all seven rarity tiers.")
 	_check(WebSaveImporter != null, "Web save importer must be loadable.")
+	state = game_state.get("data")
 	state["gold"] = 5000
 	state["equipment"] = []
 	app.call("_navigate", "inventory")

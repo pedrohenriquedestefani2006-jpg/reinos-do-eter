@@ -118,7 +118,8 @@ func _show_battle() -> void:
 	var hud_caption := "FASE %02d" % int(battle.get("stage", 1)) if battle_kind == "story" else "ANDAR %d" % int(battle.get("floor", 1)) if battle_kind == "dungeon" else "ONDA %03d" % (int(battle["wave"]) + 1)
 	var wave_label := _add_label(hud, hud_caption, 17, COLORS["gold"])
 	wave_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var team_label := _add_label(hud, "EQUIPE  %.0f%%" % float(battle["team_hp"]), 10, COLORS["green"])
+	var team_label := _add_label(hud, "PV %.0f%%" % float(battle["team_hp"]), 9, COLORS["green"])
+	team_label.custom_minimum_size.x = 62
 	team_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 
 	var arena := _make_panel()
@@ -127,15 +128,15 @@ func _show_battle() -> void:
 	content_host.add_child(arena)
 	var arena_art := ArenaArt.new()
 	arena_art.name = "ArenaArt"
-	arena_art.custom_minimum_size = Vector2(0, 150)
+	arena_art.custom_minimum_size = Vector2(0, 88)
 	arena_art.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	arena_art.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	arena.add_child(arena_art)
 	var arena_row := HBoxContainer.new()
 	arena_row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	arena_row.add_theme_constant_override("separation", 14)
-	arena_row.add_theme_constant_override("margin_left", 10)
-	arena_row.add_theme_constant_override("margin_right", 10)
+	arena_row.add_theme_constant_override("separation", 6)
+	arena_row.add_theme_constant_override("margin_left", 5)
+	arena_row.add_theme_constant_override("margin_right", 5)
 	arena_row.add_theme_constant_override("margin_top", 4)
 	arena_row.add_theme_constant_override("margin_bottom", 4)
 	arena_art.add_child(arena_row)
@@ -150,32 +151,32 @@ func _show_battle() -> void:
 		var standard_enemy := EnemyArt.new()
 		standard_enemy.set_enemy(str(enemy["name"]))
 		enemy_art = standard_enemy
-	enemy_art.custom_minimum_size = Vector2(190, 150)
+	enemy_art.custom_minimum_size = Vector2(104, 82)
 	enemy_art.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	arena_row.add_child(enemy_art)
 
 	var enemy_info := VBoxContainer.new()
 	enemy_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	enemy_info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	enemy_info.add_theme_constant_override("separation", 4)
+	enemy_info.add_theme_constant_override("separation", 1)
 	arena_row.add_child(enemy_info)
 	_add_label(enemy_info, "CHEFE / INIMIGO", 8, COLORS["muted"])
-	_add_label(enemy_info, str(enemy["name"]), 15, COLORS["gold"])
-	_add_label(enemy_info, "PV  %d / %d" % [int(enemy["hp"]), int(enemy["max_hp"])], 10, COLORS["text"])
+	_add_label(enemy_info, str(enemy["name"]), 11, COLORS["gold"])
+	_add_label(enemy_info, "PV %d/%d" % [int(enemy["hp"]), int(enemy["max_hp"])], 8, COLORS["text"])
 	var hp_bar := ProgressBar.new()
 	hp_bar.max_value = float(enemy["max_hp"])
 	hp_bar.value = float(enemy["hp"])
 	hp_bar.show_percentage = false
-	hp_bar.custom_minimum_size.y = 11
+	hp_bar.custom_minimum_size.y = 7
 	enemy_info.add_child(hp_bar)
-	_add_label(enemy_info, "ATQ %d   ·   TURNO %d" % [int(enemy["atk"]), int(battle["turn"])], 9, COLORS["muted"])
+	_add_label(enemy_info, "ATQ %d · TURNO %d" % [int(enemy["atk"]), int(battle["turn"])], 7, COLORS["muted"])
 
 	var action_row := HBoxContainer.new()
 	action_row.name = "CombatActions"
 	action_row.add_theme_constant_override("separation", 5)
 	content_host.add_child(action_row)
 	var attack := _make_button("⚔ ATACAR", true)
-	attack.custom_minimum_size.y = 36
+	attack.custom_minimum_size.y = 28
 	attack.disabled = bool(battle["done"])
 	attack.pressed.connect(_on_attack)
 	action_row.add_child(attack)
@@ -184,7 +185,7 @@ func _show_battle() -> void:
 	var hero_skill_name := str(active_hero["skill"])
 	var hero_button_text := "%s · %d" % [hero_skill_name, int(battle["skill_cooldown"])] if int(battle["skill_cooldown"]) > 0 else hero_skill_name
 	var hero_button := _make_button(hero_button_text)
-	hero_button.custom_minimum_size.y = 36
+	hero_button.custom_minimum_size.y = 28
 	hero_button.disabled = bool(battle["done"]) or int(battle["skill_cooldown"]) > 0
 	hero_button.pressed.connect(_on_hero_skill)
 	action_row.add_child(hero_button)
@@ -193,13 +194,13 @@ func _show_battle() -> void:
 	var pet_skill_name := str(active_pet["skillName"])
 	var pet_button_text := "%s · %d" % [pet_skill_name, int(battle["pet_skill_cooldown"])] if int(battle["pet_skill_cooldown"]) > 0 else pet_skill_name
 	var pet_button := _make_button(pet_button_text)
-	pet_button.custom_minimum_size.y = 36
+	pet_button.custom_minimum_size.y = 28
 	pet_button.disabled = bool(battle["done"]) or int(battle["pet_skill_cooldown"]) > 0
 	pet_button.pressed.connect(_on_pet_skill)
 	action_row.add_child(pet_button)
 
 	var retreat := _make_button("RECUAR")
-	retreat.custom_minimum_size.y = 36
+	retreat.custom_minimum_size.y = 28
 	retreat.pressed.connect(_on_retreat)
 	action_row.add_child(retreat)
 
@@ -229,17 +230,17 @@ func _show_battle() -> void:
 			var hero: Dictionary = EterTowerRules.HEROES.get(str(hero_id), {})
 			var guardian := GuardianArt.new()
 			guardian.name = "GuardianArt_%d" % slot
-			guardian.custom_minimum_size = Vector2(42, 58)
+			guardian.custom_minimum_size = Vector2(24, 32)
 			guardian.set_guardian(str(hero_id), str(hero.get("role", "Ataque")))
 			card_body.add_child(guardian)
-			_add_label(details, str(hero.get("name", "Guardião")), 9, COLORS["gold"])
-			_add_label(details, "PODER %d" % EterTowerRules.hero_power(game_state.data, str(hero_id)), 8, COLORS["text"])
+			_add_label(details, str(hero.get("name", "Guardião")), 7, COLORS["gold"])
+			_add_label(details, "P %d" % EterTowerRules.hero_power(game_state.data, str(hero_id)), 7, COLORS["text"])
 			var hero_level := 1
 			for owned_hero in game_state.data["owned"]:
 				if str(owned_hero["id"]) == str(hero_id):
 					hero_level = int(owned_hero["level"])
 					break
-			_add_label(details, "NÍVEL %d" % hero_level, 7, COLORS["muted"])
+			_add_label(details, "NV %d" % hero_level, 6, COLORS["muted"])
 
 	var log := _add_label(content_host, str(battle.get("last_message", "A batalha começou!")), 8, COLORS["muted"])
 	if bool(battle["done"]) and not bool(battle["won"]):

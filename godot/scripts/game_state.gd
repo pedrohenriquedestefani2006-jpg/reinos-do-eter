@@ -100,7 +100,7 @@ func _write_text(path: String, content: String) -> bool:
 func _normalize(raw: Dictionary) -> Dictionary:
 	var result := fresh_state()
 	for key in ["gems", "gold", "tickets", "pity", "essence", "pet_essence", "xp", "clears", "wave"]:
-		result[key] = maxi(0, int(raw.get(key, result[key])))
+		result[key] = clampi(int(raw.get(key, result[key])), 0, 49) if key == "pity" else maxi(0, int(raw.get(key, result[key])))
 	result["level"] = maxi(1, int(raw.get("level", result["level"])))
 	result["schema_version"] = SAVE_VERSION
 

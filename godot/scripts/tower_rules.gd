@@ -21,6 +21,8 @@ const ENEMIES := [
 const CRIT_CHANCE := 0.08
 const CRIT_MULTIPLIER := 1.75
 const MAX_HERO_LEVEL := 10000
+const BOSS_HP_MULTIPLIER := 0.8
+const BOSS_ATK_MULTIPLIER := 0.8
 
 static func hero_data(state: Dictionary) -> Dictionary:
 	for hero_id in state.get("team", []):
@@ -110,12 +112,17 @@ static func new_encounter(state: Dictionary) -> Dictionary:
 	var wave := maxi(0, int(state.get("wave", 0)))
 	var index := mini(ENEMIES.size() - 1, wave)
 	var base: Dictionary = ENEMIES[index]
+	var is_boss := (wave + 1) % ENEMIES.size() == 0
 	var hp := int(base["hp"]) + wave * 65
+	var atk := int(base["atk"]) + floori(float(wave) / 2.0)
+	if is_boss:
+		hp = roundi(float(hp) * BOSS_HP_MULTIPLIER)
+		atk = roundi(float(atk) * BOSS_ATK_MULTIPLIER)
 	return {
 		"kind": "tower",
-		"is_boss": (wave + 1) % ENEMIES.size() == 0,
+		"is_boss": is_boss,
 		"wave": wave,
-		"enemy": {"name": base["name"], "hp": hp, "max_hp": hp, "atk": int(base["atk"]) + floori(float(wave) / 2.0)},
+		"enemy": {"name": base["name"], "hp": hp, "max_hp": hp, "atk": atk},
 		"team_hp": 100.0,
 		"turn": 0,
 		"done": false,

@@ -10,6 +10,62 @@ const CampaignRules = preload("res://scripts/campaign_rules.gd")
 const DungeonRules = preload("res://scripts/dungeon_rules.gd")
 const DungeonArt = preload("res://scripts/pixel_dungeon_enemy.gd")
 const SummonPortalArt = preload("res://scripts/pixel_summon_portal.gd")
+const CombatAutomation = preload("res://scripts/combat_automation.gd")
+
+var auto_battle_enabled := false
+var auto_battle_mode := ""
+var auto_battle_timer: Timer
+
+func _ready() -> void:
+	super._ready()
+	auto_battle_timer = Timer.new()
+	auto_battle_timer.name = "AutoBattleTimer"
+	auto_battle_timer.wait_time = 0.75
+	auto_battle_timer.one_shot = false
+	auto_battle_timer.timeout.connect(_on_auto_battle_tick)
+	add_child(auto_battle_timer)
+
+func _stop_auto_battle() -> void:
+	auto_battle_enabled = false
+	auto_battle_mode = ""
+	if is_instance_valid(auto_battle_timer):
+		auto_battle_timer.stop()
+
+func _toggle_auto_battle() -> void:
+	if auto_battle_enabled:
+		_stop_auto_battle()
+		status_message = "Automação pausada. Você voltou ao controle manual."
+	else:
+		if battle.is_empty() or bool(battle.get("done", false)):
+			status_message = "Inicie um encontro antes de ativar a automação."
+			_show_battle()
+			return
+		auto_battle_enabled = true
+		auto_battle_mode = str(battle.get("kind", "tower"))
+		status_message = "Automação ativa: combate e avanço automático. Toque em AUTO para parar."
+		auto_battle_timer.start()
+	_show_battle()
+
+func _on_auto_battle_tick() -> void:
+	if not auto_battle_enabled:
+		return
+	if battle.is_empty():
+		match auto_battle_mode:
+			"tower": _begin_tower()
+			"story": _begin_campaign_stage()
+			"dungeon": _begin_dungeon_floor()
+			_: _stop_auto_battle()
+		if battle.is_empty():
+			_stop_auto_battle()
+		return
+	if bool(battle.get("done", false)):
+		_stop_auto_battle()
+		return
+	match CombatAutomation.choose_action(game_state.data, battle):
+		"hero_skill": _on_hero_skill()
+		"pet_skill": _on_pet_skill()
+		"attack": _on_attack()
+		_: _stop_auto_battle()
 
 # Full-bleed landscape presentation inspired by the supplied gameplay reference.
 # All combat rules and state transitions remain in the parent application.
@@ -199,6 +255,12 @@ func _show_battle() -> void:
 	pet_button.pressed.connect(_on_pet_skill)
 	action_row.add_child(pet_button)
 
+	var auto_button := _make_button("AUTO: LIGADO" if auto_battle_enabled else "AUTO: OFF", auto_battle_enabled)
+	auto_button.name = "AutoBattleToggle"
+	auto_button.custom_minimum_size.y = 28
+	auto_button.pressed.connect(_toggle_auto_battle)
+	action_row.add_child(auto_button)
+
 	var retreat := _make_button("RECUAR")
 	retreat.custom_minimum_size.y = 28
 	retreat.pressed.connect(_on_retreat)
@@ -259,6 +321,7 @@ func _show_battle() -> void:
 
 
 func _navigate(destination: String) -> void:
+	_stop_auto_battle()
 	if destination == "campaign":
 		if not battle.is_empty():
 			battle.clear()
@@ -433,6 +496,7 @@ func _resolve_action(result: Dictionary, action_name: String) -> void:
 		if bool(result.get("won", false)):
 			_claim_encounter_reward()
 		elif bool(result.get("lost", false)):
+			_stop_auto_battle()
 			status_message = "Sua equipe foi derrotada. A entrada foi consumida; o andar continua disponível na próxima tentativa."
 			_show_battle()
 		else:
@@ -440,6 +504,8 @@ func _resolve_action(result: Dictionary, action_name: String) -> void:
 		return
 	if battle_kind != "story":
 		super._resolve_action(result, action_name)
+		if bool(result.get("lost", false)) or (bool(result.get("won", false)) and status_message.to_lower().contains("save falhou")):
+			_stop_auto_battle()
 		return
 	if result.has("error"):
 		status_message = str(result["error"])
@@ -452,6 +518,7 @@ func _resolve_action(result: Dictionary, action_name: String) -> void:
 	if bool(result.get("won", false)):
 		_claim_encounter_reward()
 	elif bool(result.get("lost", false)):
+		_stop_auto_battle()
 		status_message = "Sua equipe foi derrotada. A fase continua disponível; fortaleça os guardiões e tente novamente."
 		_show_battle()
 	else:
@@ -466,6 +533,7 @@ func _claim_encounter_reward() -> void:
 		_show_battle()
 		return
 	if not game_state.save_game():
+		_stop_auto_battle()
 		game_state.data = previous_state
 		battle["reward_claimed"] = false
 		battle["last_message"] = "Vitória confirmada, mas o save falhou. Tente resgatar novamente."
@@ -489,6 +557,7 @@ func _claim_encounter_reward() -> void:
 		_show_dungeon()
 
 func _on_retreat() -> void:
+	_stop_auto_battle()
 	if str(battle.get("kind", "")) == "story":
 		EterTowerRules.retreat(battle)
 		battle.clear()

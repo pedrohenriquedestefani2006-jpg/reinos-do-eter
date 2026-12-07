@@ -62,9 +62,8 @@ func _test_campaign_progression_rewards_and_save() -> void:
 	state["stage"] = 2
 	_check(CampaignRules.claim_victory(state, stale).has("error"), "A stale encounter must not claim the next stage's reward.")
 	state["stage"] = 1
-	first["done"] = true
-	first["won"] = true
-	first["enemy"]["hp"] = 0
+	var action := TowerRules.basic_attack(state, first, 0.0, 0.5, 0.5)
+	_check(bool(action.get("won", false)) and bool(first["done"]), "Campaign stage must resolve through the shared native combat engine.")
 	var reward := CampaignRules.claim_victory(state, first)
 	_check(not reward.has("error"))
 	_check(reward["stage_completed"] == 1 and reward["next_stage"] == 2)
@@ -81,6 +80,10 @@ func _test_campaign_progression_rewards_and_save() -> void:
 	_check(store.save_game(path, backup))
 	var loaded := GameState.new()
 	_check(loaded.load_game(path, backup)["stage"] == 2, "Campaign progress must survive save/reload.")
+	var legacy_stage: Dictionary = GameState.new()._normalize({"schema_version": 5, "wave": 4})
+	_check(legacy_stage["stage"] == 1 and legacy_stage["schema_version"] == 6, "Legacy saves must default to the first campaign stage without losing schema migration.")
+	var bounded_stage: Dictionary = GameState.new()._normalize({"stage": 99})
+	_check(bounded_stage["stage"] == 13, "Campaign progress must be clamped to the completed marker.")
 	for file_path in [path, backup]:
 		if FileAccess.file_exists(file_path):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(file_path))
@@ -498,6 +501,9 @@ func _test_web_save_import() -> void:
 	var old_schema: Dictionary = source.duplicate(true)
 	old_schema["schemaVersion"] = 8
 	_check(WebSaveImporter.parse_json(JSON.stringify(old_schema)).has("error"), "Unsupported web schemas must be rejected explicitly.")
+	var invalid_stage: Dictionary = source.duplicate(true)
+	invalid_stage["stage"] = 14
+	_check(WebSaveImporter.parse_json(JSON.stringify(invalid_stage)).has("error"), "Out-of-range campaign progress must be rejected during import.")
 	_group_done()
 
 

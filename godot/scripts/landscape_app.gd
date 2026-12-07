@@ -275,12 +275,14 @@ func _show_summon() -> void:
 		_add_label(feedback, status_message, 9, COLORS["green"] if not status_message.begins_with("Falha") else COLORS["red"])
 
 func _perform_summon(count: int, use_tickets: bool) -> void:
+	var previous_state: Dictionary = game_state.data.duplicate(true)
 	var outcome := GachaRules.summon(game_state.data, count, use_tickets)
 	if outcome.has("error"):
 		status_message = "Falha: " + str(outcome["error"])
 		_show_summon()
 		return
 	if not game_state.save_game():
+		game_state.data = previous_state
 		status_message = "Falha: não foi possível salvar a invocação. Verifique o armazenamento antes de continuar."
 		_show_summon()
 		return

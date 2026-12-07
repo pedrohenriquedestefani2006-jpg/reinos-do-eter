@@ -55,9 +55,13 @@ func _capture_all() -> void:
 	await _capture(app, "07-tower")
 	app.call("_begin_tower")
 	await _capture(app, "08-combat")
+	app.call("_navigate", "bosses")
+	await _capture(app, "09-bosses")
+	app.call("_begin_boss", "elder-dragon")
+	await _capture(app, "10-boss-combat")
 	_check(failures == 0, "Reference screenshot capture had failures.")
 	if failures == 0:
-		print("Godot reference screenshots: 8 screens captured successfully.")
+		print("Godot reference screenshots: 10 screens captured successfully.")
 		quit(0)
 	else:
 		quit(1)

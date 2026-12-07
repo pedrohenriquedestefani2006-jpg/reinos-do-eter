@@ -71,6 +71,21 @@ jobs:
           fi
           echo "$SIM_OUTPUT" | grep -F "Seeded multi-mode combat simulation: 2112 deterministic scenarios across 8 fixed RNG seeds (4224 repeated combat resolutions), 0 failures."
 
+      - name: Run boss progression and equipment simulations
+        shell: bash
+        run: |
+          set -euo pipefail
+          BOSS_OUTPUT="$("$GODOT_BIN" --headless --path godot --script res://tests/boss_progression_simulation.gd 2>&1)" || {
+            echo "$BOSS_OUTPUT"
+            exit 1
+          }
+          echo "$BOSS_OUTPUT"
+          if grep -E "SCRIPT ERROR:|ERROR:" <<< "$BOSS_OUTPUT"; then
+            echo "Boss progression simulation emitted script or engine errors."
+            exit 1
+          fi
+          echo "$BOSS_OUTPUT" | grep -F "Boss progression simulation: 2592 deterministic scenarios across hero/pet progression and three real equipment tiers (5184 repeated combat resolutions), 0 failures."
+
       - name: Run native UI smoke
         shell: bash
         run: |

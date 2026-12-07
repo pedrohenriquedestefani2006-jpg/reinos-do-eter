@@ -500,55 +500,6 @@ func _show_inventory() -> void:
 	if not status_message.is_empty():
 		_add_label(screen, status_message, 8, COLORS["green"])
 
-func _show_inventory_for_hero(hero_id: String) -> void:
-	# Rebuild the selected hero's equipment view while retaining the scrollable catalog.
-	_show_inventory()
-	var selector := _find_control(content_host, "EquipmentHeroSelect") as OptionButton
-	if selector == null:
-		return
-	for index in range(selector.item_count):
-		if str(selector.get_item_metadata(index)) == hero_id:
-			selector.select(index)
-			break
-	var slots_panel: PanelContainer = null
-	for child in content_host.get_children():
-		if child is PanelContainer and child.get_child_count() > 0:
-			var first := child.get_child(0)
-			if first is Label and first.text == "EQUIPAMENTO DO GUARDIÃO":
-				slots_panel = child
-				break
-	if slots_panel == null:
-		return
-	for child in slots_panel.get_children():
-		if child is HBoxContainer:
-			slots_panel.remove_child(child)
-			child.queue_free()
-	var equipped_slots: Dictionary = game_state.data["equipped"].get(hero_id, {})
-	for slot in EquipmentCatalog.SLOTS:
-		var uid := str(equipped_slots.get(slot, ""))
-		var gear := EquipmentRules.owned_item(game_state.data, uid)
-		var def: Dictionary = EquipmentRules.definition(str(gear.get("itemId", "")))
-		var row := HBoxContainer.new()
-		slots_panel.add_child(row)
-		var label := Label.new()
-		label.text = "%s: %s" % [EquipmentCatalog.SLOT_NAMES[slot], "vazio" if gear.is_empty() else "%s · Nv.%d" % [def["name"], gear["level"]]]
-		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		label.add_theme_font_size_override("font_size", 8)
-		row.add_child(label)
-		if not gear.is_empty():
-			var remove := _make_button("RETIRAR")
-			remove.pressed.connect(_on_unequip_gear.bind(hero_id, slot))
-			row.add_child(remove)
-
-func _find_control(node: Node, target_name: String) -> Node:
-	if node.name == target_name:
-		return node
-	for child in node.get_children():
-		var found := _find_control(child, target_name)
-		if found != null:
-			return found
-	return null
-
 func _on_forge_gear(item_id: String) -> void:
 	var previous: Dictionary = game_state.data.duplicate(true)
 	var uid := "%s-%s-%s" % [item_id, str(Time.get_ticks_usec()), str(randi())]

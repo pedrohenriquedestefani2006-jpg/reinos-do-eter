@@ -123,6 +123,7 @@ func _navigate(destination: String) -> void:
 		"heroes": _show_heroes()
 		"pets": _show_pets()
 		"inventory", "settings": _show_placeholder(page)
+		"bosses": _show_bosses()
 
 func _show_home() -> void:
 	_clear_content()
@@ -151,6 +152,50 @@ func _show_home() -> void:
 	copy.add_child(tower_enter)
 	_add_label(content_host, status_message, 10, COLORS["green"])
 	_add_label(content_host, "A versão web continua preservada como referência de regras e conteúdo.", 9, COLORS["muted"])
+
+func _show_bosses() -> void:
+	_clear_content()
+	_add_title("DESAFIOS DOS CHEFES", "Derrote os três guardiões em sequência. Cada chefe possui uma fase de fúria e um ataque especial.")
+	var progress := _make_panel()
+	content_host.add_child(progress)
+	_add_label(progress, "CHEFES DERROTADOS  %d/3  ·  VITÓRIAS  %d" % [game_state.data.get("boss_clears", []).size(), int(game_state.data.get("boss_wins", 0))], 11, COLORS["gold"])
+	for boss_variant in BossRules.BOSSES:
+		var boss: Dictionary = boss_variant
+		var unlocked := BossRules.is_unlocked(game_state.data, str(boss["id"]))
+		var cleared: bool = game_state.data.get("boss_clears", []).has(str(boss["id"]))
+		var card := _make_panel()
+		card.name = "BossCard_" + str(boss["id"])
+		content_host.add_child(card)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		card.add_child(row)
+		var art := EnemyArt.new()
+		art.set_enemy(str(boss["name"]))
+		art.custom_minimum_size = Vector2(64, 64)
+		row.add_child(art)
+		var details := VBoxContainer.new()
+		details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(details)
+		_add_label(details, str(boss["name"]) + ("  ·  CONCLUÍDO" if cleared else ""), 10, COLORS["gold"])
+		_add_label(details, "PV %d  ·  ATQ %d  ·  %d cristais  ·  %d essência" % [boss["hp"], boss["atk"], boss["gems"], boss["essence"]], 8, COLORS["text"])
+		var signature: Dictionary = boss["signature"]
+		_add_label(details, "Especial: %s · %d de dano/turno por %d turnos" % [signature["label"], int(signature["damage"]), int(signature["turns"])], 8, COLORS["muted"])
+		var challenge := _make_button("ENFRENTAR" if unlocked else "BLOQUEADO", unlocked and not cleared)
+		challenge.name = "ChallengeBoss_" + str(boss["id"])
+		challenge.disabled = not unlocked
+		challenge.pressed.connect(_begin_boss.bind(str(boss["id"])))
+		row.add_child(challenge)
+	if not status_message.is_empty():
+		_add_label(content_host, status_message, 8, COLORS["green"])
+
+func _begin_boss(boss_id: String) -> void:
+	battle = BossRules.new_encounter(game_state.data, boss_id)
+	if battle.has("error"):
+		status_message = str(battle["error"])
+		_show_bosses()
+		return
+	status_message = "Desafio iniciado: %s." % str(battle["enemy"]["name"])
+	_show_battle()
 
 func _show_tower() -> void:
 	_clear_content()
@@ -199,7 +244,10 @@ func _begin_tower() -> void:
 
 func _show_battle() -> void:
 	_clear_content()
-	_add_title("TORRE · ONDA %d" % (int(battle["wave"]) + 1), "Combate por turnos · cada ação provoca a resposta do inimigo.")
+	if str(battle.get("kind", "")) == "boss":
+		_add_title("CHEFE · %s" % str(battle.get("enemy", {}).get("name", "DESAFIO")), "Chefe em duas fases · ataques especiais aplicam efeitos persistentes.")
+	else:
+		_add_title("TORRE · ONDA %d" % (int(battle["wave"]) + 1), "Combate por turnos · cada ação provoca a resposta do inimigo.")
 	var enemy: Dictionary = battle["enemy"]
 	var enemy_panel := _make_panel()
 	content_host.add_child(enemy_panel)
@@ -278,7 +326,8 @@ func _resolve_action(result: Dictionary, action_name: String) -> void:
 		message = "%s · %s · contra-ataque: %d." % [action_name, result["effect"], int(result.get("incoming", 0))]
 	battle["last_message"] = message
 	if bool(result.get("won", false)):
-		var reward := EterTowerRules.claim_victory(game_state.data, battle)
+		var is_boss := str(battle.get("kind", "")) == "boss"
+		var reward := BossRules.claim_victory(game_state.data, battle) if is_boss else EterTowerRules.claim_victory(game_state.data, battle)
 		if reward.has("error"):
 			status_message = str(reward["error"])
 		else:
@@ -288,7 +337,10 @@ func _resolve_action(result: Dictionary, action_name: String) -> void:
 				status_message = "VITÓRIA! Recompensas na sessão atual, mas o save falhou. Não feche o jogo antes de tentar novamente."
 		battle.clear()
 		_update_resources()
-		_show_tower()
+		if is_boss:
+			_show_bosses()
+		else:
+			_show_tower()
 	elif bool(result.get("lost", false)):
 		status_message = "Sua equipe foi derrotada. Fortaleça os guardiões e tente novamente."
 		_show_battle()
@@ -296,10 +348,14 @@ func _resolve_action(result: Dictionary, action_name: String) -> void:
 		_show_battle()
 
 func _on_retreat() -> void:
+	var from_boss := str(battle.get("kind", "")) == "boss"
 	EterTowerRules.retreat(battle)
 	battle.clear()
 	status_message = "Você recuou. O progresso e os recursos não foram alterados."
-	_show_tower()
+	if from_boss:
+		_show_bosses()
+	else:
+		_show_tower()
 
 func _show_heroes() -> void:
 	_clear_content()

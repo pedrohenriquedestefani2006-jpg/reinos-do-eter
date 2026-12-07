@@ -12,14 +12,14 @@ func _draw() -> void:
 	var sx := size.x / 640.0
 	var sy := size.y / 106.0
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(sx, sy))
-	var void := Color("#17102d")
+	var void_color := Color("#17102d")
 	var violet := Color("#38245e")
 	var purple := Color("#6e438f")
 	var lilac := Color("#bd8ce0")
 	var gold := Color("#e6bd62")
 	var glow := Color("#fff0ae")
 	var shadow := Color("#100b20")
-	draw_rect(Rect2(0, 0, 640, 106), void)
+	draw_rect(Rect2(0, 0, 640, 106), void_color)
 	# Starfield and floating runes.
 	for p in [Vector2(18, 17), Vector2(54, 73), Vector2(102, 26), Vector2(151, 83), Vector2(203, 14), Vector2(248, 67), Vector2(396, 22), Vector2(455, 82), Vector2(503, 18), Vector2(558, 71), Vector2(611, 31)]:
 		draw_rect(Rect2(p, Vector2(3, 3)), glow)
@@ -29,7 +29,7 @@ func _draw() -> void:
 	draw_rect(Rect2(276, 13, 88, 84), gold)
 	draw_rect(Rect2(282, 19, 76, 78), violet)
 	draw_rect(Rect2(290, 25, 60, 72), lilac)
-	draw_rect(Rect2(296, 31, 48, 66), void)
+	draw_rect(Rect2(296, 31, 48, 66), void_color)
 	draw_rect(Rect2(303, 37, 36, 60), purple)
 	draw_rect(Rect2(309, 43, 24, 54), Color("#d6a8ed"))
 	draw_rect(Rect2(315, 49, 12, 48), Color("#3e245f"))

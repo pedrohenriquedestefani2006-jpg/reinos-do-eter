@@ -4,6 +4,7 @@ const WolfArt = preload("res://scripts/pixel_wolf.gd")
 const EnemyArt = preload("res://scripts/pixel_enemy.gd")
 const EterTeamAutomation = preload("res://scripts/team_automation.gd")
 const BossRules = preload("res://scripts/boss_rules.gd")
+const BossArt = preload("res://scripts/pixel_boss.gd")
 
 var game_state := EterGameState.new()
 var battle: Dictionary = {}
@@ -170,8 +171,9 @@ func _show_bosses() -> void:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 8)
 		card.add_child(row)
-		var art := EnemyArt.new()
-		art.set_enemy(str(boss["name"]))
+		var art := BossArt.new()
+		art.name = "BossPixelArt_" + str(boss["id"])
+		art.set_boss(str(boss["id"]))
 		art.custom_minimum_size = Vector2(64, 64)
 		row.add_child(art)
 		var details := VBoxContainer.new()
@@ -255,8 +257,14 @@ func _show_battle() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
 	enemy_panel.add_child(row)
-	var art := EnemyArt.new()
-	art.set_enemy(str(enemy["name"]))
+	var art: Control
+	if str(battle.get("kind", "")) == "boss":
+		art = BossArt.new()
+		art.name = "BossPixelArt"
+		(art as EterPixelBoss).set_boss(str(battle.get("boss_id", "")))
+	else:
+		art = EnemyArt.new()
+		(art as EterPixelEnemy).set_enemy(str(enemy["name"]))
 	art.custom_minimum_size = Vector2(92, 92)
 	row.add_child(art)
 	var info := VBoxContainer.new()

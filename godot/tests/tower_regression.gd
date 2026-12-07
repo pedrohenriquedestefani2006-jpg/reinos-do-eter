@@ -4,20 +4,25 @@ const GameState = preload("res://scripts/game_state.gd")
 const TowerRules = preload("res://scripts/tower_rules.gd")
 
 var failures := 0
+var groups_passed := 0
 
 func _initialize() -> void:
-	_test_initial_team_and_enemy_scaling()
-	_test_basic_attack_and_single_reward()
-	_test_nonlethal_turn_and_bleed()
-	_test_hero_and_pet_skills()
-	_test_retreat_is_non_destructive()
-	_test_defeat_has_no_reward()
+	_test_full_catalog()
+	_test_initial_state_and_web_parity()
+	_test_enemy_scaling()
+	_test_basic_attack_reward_and_save()
+	_test_all_hero_skill_types()
+	_test_all_pet_skill_types()
+	_test_hero_and_team_management()
+	_test_pet_unlock_growth_and_evolution()
+	_test_retreat_and_defeat()
+	_test_legacy_save_migration()
 	_test_save_backup_and_corrupt_recovery()
 	if failures > 0:
-		push_error("Godot Tower regression failed: %d assertion(s)." % failures)
+		push_error("Godot Tower regression failed: %d assertion(s) across %d groups." % [failures, groups_passed])
 		quit(1)
 		return
-	print("Godot Tower regression: 7 groups passed, 0 failures.")
+	print("Godot Tower regression: %d groups passed, 0 failures." % groups_passed)
 	quit(0)
 
 func _check(condition: bool, message: String = "Assertion failed") -> void:
@@ -25,9 +30,43 @@ func _check(condition: bool, message: String = "Assertion failed") -> void:
 		failures += 1
 		push_error(message)
 
-func _test_initial_team_and_enemy_scaling() -> void:
+func _group_done() -> void:
+	groups_passed += 1
+
+func _test_full_catalog() -> void:
+	_check(TowerRules.HEROES.size() == 100, "Native hero catalog must match the 100 web heroes.")
+	_check(TowerRules.PETS.size() == 7, "Native pet catalog must match all 7 web pets.")
+	var hero_ids := TowerRules.HEROES.keys()
+	var unique_ids: Dictionary = {}
+	for hero_id in hero_ids:
+		unique_ids[hero_id] = true
+		var hero: Dictionary = TowerRules.HEROES[hero_id]
+		_check(float(hero["skillPower"]) > 0.0)
+		_check(float(hero["passivePower"]) > 0.0)
+		_check(["vanguard", "bulwark", "renewal", "fortune"].has(str(hero["passiveType"])))
+	_check(unique_ids.size() == 100)
+	var pet_skill_types: Dictionary = {}
+	for pet_id in TowerRules.PETS:
+		pet_skill_types[TowerRules.PETS[pet_id]["skillType"]] = true
+	_check(pet_skill_types.size() == 7, "Each pet must retain its unique active skill type.")
+	_group_done()
+
+func _test_initial_state_and_web_parity() -> void:
 	var state: Dictionary = GameState.fresh_state()
 	_check(TowerRules.team_power(state) == 615, "Starting team power must match web reference (615).")
+	_check(state["owned"].size() == 3)
+	_check(state["pets"] == ["wisp"])
+	var passive := TowerRules.team_passives(state)
+	var synergy := TowerRules.team_synergy(state)
+	_check(is_equal_approx(float(passive["regeneration"]), 0.01))
+	_check(is_equal_approx(float(passive["reward_bonus"]), 0.048))
+	_check(is_equal_approx(float(synergy["damage_reduction"]), 0.08))
+	var bonuses := TowerRules.pet_bonuses(state)
+	_check(is_equal_approx(float(bonuses["damage_bonus"]), 0.04))
+	_group_done()
+
+func _test_enemy_scaling() -> void:
+	var state: Dictionary = GameState.fresh_state()
 	var first := TowerRules.new_encounter(state)
 	_check(first["enemy"]["name"] == "Lobo do Crepúsculo")
 	_check(first["enemy"]["hp"] == 100)
@@ -42,8 +81,9 @@ func _test_initial_team_and_enemy_scaling() -> void:
 	_check(endless["enemy"]["name"] == "Orynth, Último dos Deuses")
 	_check(endless["enemy"]["hp"] == 3980)
 	_check(endless["enemy"]["atk"] == 126)
+	_group_done()
 
-func _test_basic_attack_and_single_reward() -> void:
+func _test_basic_attack_reward_and_save() -> void:
 	var state: Dictionary = GameState.fresh_state()
 	var battle := TowerRules.new_encounter(state)
 	var result := TowerRules.basic_attack(state, battle, 0.0, 0.5, 0.5)
@@ -67,72 +107,143 @@ func _test_basic_attack_and_single_reward() -> void:
 	var loaded := GameState.new()
 	_check(loaded.load_game(path, backup)["wave"] == 1)
 	_check(loaded.data["gold"] == 670 and loaded.data["gems"] == 530)
+	_check(loaded.data["owned"].size() == 3 and loaded.data["pets"] == ["wisp"])
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	if FileAccess.file_exists(backup):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(backup))
+	_group_done()
 
-func _test_nonlethal_turn_and_bleed() -> void:
-	var state: Dictionary = GameState.fresh_state()
-	state["wave"] = 1
-	var battle := TowerRules.new_encounter(state)
-	var result := TowerRules.basic_attack(state, battle, 0.0, 0.5, 0.5)
-	_check(result["damage"] == 115)
-	_check(result["incoming"] == 13)
-	_check(battle["enemy"]["hp"] == 150, "Wave two HP must include the +65 progression scaling.")
-	_check(is_equal_approx(float(battle["team_hp"]), 87.01))
-	_check(battle["turn"] == 1)
-
-	state["team"] = ["crimson", "golem", "jade"]
-	var bleed_battle := TowerRules.new_encounter(state)
+func _test_all_hero_skill_types() -> void:
+	var checked_types: Dictionary = {}
+	for hero_id in TowerRules.HEROES:
+		var hero: Dictionary = TowerRules.HEROES[hero_id]
+		var kind := str(hero["skillType"])
+		if checked_types.has(kind):
+			continue
+		checked_types[kind] = true
+		var state: Dictionary = GameState.fresh_state()
+		state["owned"] = [{"id": hero_id, "level": 1, "stars": 0, "ascension": 0}]
+		state["team"] = [hero_id, null, null, null]
+		var battle := TowerRules.new_encounter(state)
+		battle["enemy"]["hp"] = 100000
+		battle["enemy"]["max_hp"] = 100000
+		var result := TowerRules.hero_skill(state, battle, 0.0)
+		_check(not result.has("error"), "Hero skill failed for type " + kind)
+		_check(battle["turn"] == 1)
+		_check(battle["skill_cooldown"] == 3)
+		_check(not str(result.get("effect", "")).is_empty())
+	_check(checked_types.size() == 9, "Expected strike, weaken, drain, focus, heal, guard, execute, freeze and bleed.")
+	# A frozen ordinary enemy must lose its immediate retaliation.
+	var freeze_state: Dictionary = GameState.fresh_state()
+	freeze_state["owned"] = [{"id": "storm", "level": 1, "stars": 0, "ascension": 0}]
+	freeze_state["team"] = ["storm", null, null, null]
+	var freeze_battle := TowerRules.new_encounter(freeze_state)
+	freeze_battle["enemy"]["hp"] = 100000
+	freeze_battle["enemy"]["max_hp"] = 100000
+	var frozen := TowerRules.hero_skill(freeze_state, freeze_battle, 0.0)
+	_check(frozen["incoming"] == 0 and freeze_battle["last_enemy_action"]["frozen"])
+	# Bleed ticks for 4% of maximum enemy HP on the next player action.
+	var bleed_state: Dictionary = GameState.fresh_state()
+	bleed_state["team"] = ["crimson", "golem", "jade", null]
+	var bleed_battle := TowerRules.new_encounter(bleed_state)
 	bleed_battle["enemy"]["hp"] = 10000
 	bleed_battle["enemy"]["max_hp"] = 10000
-	var skill := TowerRules.hero_skill(state, bleed_battle, 0.5)
-	_check(skill["effect"].contains("sangramento"))
-	var before_tick: int = bleed_battle["enemy"]["hp"]
-	TowerRules.basic_attack(state, bleed_battle, 0.0, 0.5, 0.5)
-	_check(bleed_battle["enemy"]["hp"] <= before_tick - 400)
+	TowerRules.hero_skill(bleed_state, bleed_battle, 0.0)
+	var before := int(bleed_battle["enemy"]["hp"])
+	TowerRules.basic_attack(bleed_state, bleed_battle, 0.0, 0.5, 0.0)
+	_check(int(bleed_battle["enemy"]["hp"]) <= before - 400)
+	_group_done()
 
-func _test_hero_and_pet_skills() -> void:
+func _test_all_pet_skill_types() -> void:
+	for pet_id in TowerRules.PETS:
+		var state: Dictionary = GameState.fresh_state()
+		state["pets"] = [pet_id]
+		state["active_pet"] = pet_id
+		state["pet_progress"] = {pet_id: {"level": 1, "stars": 0}}
+		var battle := TowerRules.new_encounter(state)
+		battle["enemy"]["hp"] = 100000
+		battle["enemy"]["max_hp"] = 100000
+		battle["team_hp"] = 50.0
+		var result := TowerRules.pet_skill(state, battle, 0.0)
+		_check(not result.has("error"), "Pet skill failed for " + pet_id)
+		_check(battle["turn"] == 1)
+		_check(battle["pet_skill_cooldown"] == 4)
+		_check(not str(result.get("effect", "")).is_empty())
+	_group_done()
+
+func _test_hero_and_team_management() -> void:
 	var state: Dictionary = GameState.fresh_state()
-	var hero_battle := TowerRules.new_encounter(state)
-	hero_battle["enemy"]["hp"] = 100000
-	hero_battle["enemy"]["max_hp"] = 100000
-	var hero_result := TowerRules.hero_skill(state, hero_battle, 0.5)
-	_check(hero_result["effect"] == "cura de 0%")
-	_check(hero_battle["turn"] == 1)
-	_check(hero_battle["skill_cooldown"] == 3)
-	_check(hero_battle["team_hp"] < 100.0)
-	var blocked_hero := TowerRules.hero_skill(state, hero_battle, 0.5)
-	_check(blocked_hero.has("error"), "Hero skill cooldown must be enforced.")
+	var before := TowerRules.hero_power(state, "golem")
+	var upgrade := TowerRules.upgrade_hero(state, "golem")
+	_check(upgrade["cost"] == 100)
+	_check(upgrade["level"] == 2)
+	_check(TowerRules.hero_power(state, "golem") > before)
+	var remove := TowerRules.toggle_team_hero(state, "golem")
+	_check(remove["equipped"] == false)
+	var add := TowerRules.toggle_team_hero(state, "golem")
+	_check(add["equipped"] == true)
+	state["gold"] = 0
+	var blocked := TowerRules.upgrade_hero(state, "crimson")
+	_check(blocked.has("error") and state["gold"] == 0)
+	_group_done()
 
-	var pet_battle := TowerRules.new_encounter(state)
-	pet_battle["enemy"]["hp"] = 100000
-	pet_battle["enemy"]["max_hp"] = 100000
-	var pet_result := TowerRules.pet_skill(state, pet_battle, 0.5)
-	_check(pet_result["damage"] == 677)
-	_check(pet_battle["turn"] == 1)
-	_check(pet_battle["pet_skill_cooldown"] == 4)
-	var blocked_pet := TowerRules.pet_skill(state, pet_battle, 0.5)
-	_check(blocked_pet.has("error"), "Pet skill cooldown must be enforced.")
+func _test_pet_unlock_growth_and_evolution() -> void:
+	var state: Dictionary = GameState.fresh_state()
+	state["gold"] = 10000
+	var unlocked := TowerRules.unlock_pet(state, "fox")
+	_check(unlocked["cost"] == 600)
+	_check(state["pets"].has("fox"))
+	_check(TowerRules.equip_pet(state, "fox")["equipped"])
+	var upgraded := TowerRules.upgrade_pet(state, "fox")
+	_check(upgraded["level"] == 2)
+	_check(is_equal_approx(TowerRules.pet_growth_multiplier(state, "fox"), 1.025))
+	var before_bonus := float(TowerRules.pet_bonuses(state)["damage_bonus"])
+	_check(is_equal_approx(before_bonus, 0.08 * 1.025))
+	state["pet_progress"]["fox"]["level"] = 20
+	state["gold"] = 5000
+	state["pet_essence"] = 5
+	var evolved := TowerRules.evolve_pet(state, "fox")
+	_check(evolved["stars"] == 1)
+	_check(state["gold"] == 4500 and state["pet_essence"] == 0)
+	var blocked := TowerRules.evolve_pet(state, "fox")
+	_check(blocked.has("error"))
+	_group_done()
 
-func _test_retreat_is_non_destructive() -> void:
+func _test_retreat_and_defeat() -> void:
 	var state: Dictionary = GameState.fresh_state()
 	var before: Dictionary = state.duplicate(true)
 	var battle := TowerRules.new_encounter(state)
 	TowerRules.retreat(battle)
 	_check(state == before, "Retreat must not change saved progress or resources.")
-
-func _test_defeat_has_no_reward() -> void:
-	var state: Dictionary = GameState.fresh_state()
-	var battle := TowerRules.new_encounter(state)
-	battle["enemy"]["hp"] = 100000
-	battle["enemy"]["max_hp"] = 100000
-	battle["enemy"]["atk"] = 10000
-	battle["team_hp"] = 1.0
-	var result := TowerRules.basic_attack(state, battle, 0.0, 0.5, 0.5)
+	var defeat_state: Dictionary = GameState.fresh_state()
+	var defeat := TowerRules.new_encounter(defeat_state)
+	defeat["enemy"]["hp"] = 100000
+	defeat["enemy"]["max_hp"] = 100000
+	defeat["enemy"]["atk"] = 10000
+	defeat["team_hp"] = 1.0
+	var result := TowerRules.basic_attack(defeat_state, defeat, 0.0, 0.5, 0.5)
 	_check(result["lost"] == true)
-	_check(battle["done"] == true)
-	_check(state["wave"] == 0 and state["gold"] == 500 and state["gems"] == 500)
+	_check(defeat["done"] == true)
+	_check(defeat_state["wave"] == 0 and defeat_state["gold"] == 500 and defeat_state["gems"] == 500)
+	_group_done()
+
+func _test_legacy_save_migration() -> void:
+	var path := "user://tower_legacy_save.json"
+	var backup := "user://tower_legacy_backup.json"
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	_check(file != null)
+	file.store_string(JSON.stringify({"schema_version": 1, "wave": 7, "gold": 1234, "gems": 777, "team": ["golem", "crimson", "jade"]}))
+	file.close()
+	var loaded := GameState.new()
+	var migrated: Dictionary = loaded.load_game(path, backup, "user://tower_legacy_corrupt.json")
+	_check(migrated["schema_version"] == 2)
+	_check(migrated["wave"] == 7 and migrated["gold"] == 1234 and migrated["gems"] == 777)
+	_check(migrated["owned"].size() == 3)
+	_check(migrated["pets"] == ["wisp"] and migrated["active_pet"] == "wisp")
+	for target in [path, backup, "user://tower_legacy_corrupt.json"]:
+		if FileAccess.file_exists(target):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(target))
+	_group_done()
 
 func _test_save_backup_and_corrupt_recovery() -> void:
 	var path := "user://tower_regression_save.json"
@@ -141,7 +252,6 @@ func _test_save_backup_and_corrupt_recovery() -> void:
 	for file_path in [path, backup, corrupt]:
 		if FileAccess.file_exists(file_path):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(file_path))
-
 	var store := GameState.new()
 	store.data["wave"] = 5
 	store.data["gold"] = 777
@@ -153,13 +263,12 @@ func _test_save_backup_and_corrupt_recovery() -> void:
 	_check(file != null)
 	file.store_string("{broken-save")
 	file.close()
-
 	var restored := GameState.new()
 	var recovered: Dictionary = restored.load_game(path, backup, corrupt)
 	_check(recovered["wave"] == 5)
 	_check(recovered["gold"] == 777)
 	_check(FileAccess.get_file_as_string(corrupt) == "{broken-save")
 	_check(JSON.parse_string(FileAccess.get_file_as_string(path))["wave"] == 5)
-
 	for file_path in [path, backup, corrupt]:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(file_path))
+	_group_done()

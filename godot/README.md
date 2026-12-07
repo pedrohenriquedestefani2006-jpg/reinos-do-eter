@@ -9,6 +9,7 @@ Esta pasta contém a migração Android nativa em Godot 4.7.2. A versão web na 
 - Catálogo completo dos 100 heróis e 7 mascotes, sincronizado com `src/data.js`.
 - Save schema v2 com migração de saves nativos v1, ownership de heróis/mascotes, níveis, estrelas e recuperação do último backup válido.
 - Primeira fatia jogável da Torre: inimigos e progressão de ondas, ataque/crítico, passivas, sinergias de equipe, nove tipos de habilidade de herói, sete habilidades de mascote, cooldowns, efeitos de sangramento/congelamento, vitória, derrota, recuo e recompensas.
+- Doze artes pixel originais distintas para os inimigos da Torre, exibidas tanto na prévia da onda quanto no combate.
 - Gestão nativa de heróis: equipe até quatro guardiões, remover/equipar heróis possuídos e evoluir nível.
 - Gestão nativa de mascotes: desbloquear, equipar, evoluir nível e estrelas, com custos e bônus correspondentes à referência web.
 - Botões de habilidades na batalha exibem os nomes do herói e do mascote atualmente equipados.

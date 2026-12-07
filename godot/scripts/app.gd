@@ -1,6 +1,7 @@
 extends Control
 
 const WolfArt = preload("res://scripts/pixel_wolf.gd")
+const EnemyArt = preload("res://scripts/pixel_enemy.gd")
 
 var game_state := EterGameState.new()
 var battle: Dictionary = {}
@@ -168,7 +169,8 @@ func _show_tower() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	enemy_panel.add_child(row)
-	var art := WolfArt.new()
+	var art := EnemyArt.new()
+	art.set_enemy(str(enemy["name"]))
 	art.custom_minimum_size = Vector2(88, 88)
 	row.add_child(art)
 	var details := VBoxContainer.new()
@@ -198,7 +200,8 @@ func _show_battle() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
 	enemy_panel.add_child(row)
-	var art := WolfArt.new()
+	var art := EnemyArt.new()
+	art.set_enemy(str(enemy["name"]))
 	art.custom_minimum_size = Vector2(92, 92)
 	row.add_child(art)
 	var info := VBoxContainer.new()

@@ -1,5 +1,8 @@
 extends SceneTree
 
+const EnemyArt = preload("res://scripts/pixel_enemy.gd")
+const TowerRules = preload("res://scripts/tower_rules.gd")
+
 var failures := 0
 
 func _initialize() -> void:

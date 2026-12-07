@@ -287,16 +287,31 @@ func _test_enemy_scaling() -> void:
 	_check(first["enemy"]["name"] == "Lobo do Crepúsculo")
 	_check(first["enemy"]["hp"] == 100)
 	_check(first["enemy"]["atk"] == 9)
+	_check(not bool(first["is_boss"]), "The opening encounter must remain a normal enemy.")
 	state["wave"] = 5
 	var later := TowerRules.new_encounter(state)
 	_check(later["enemy"]["name"] == "Aracnídea Carmesim")
 	_check(later["enemy"]["hp"] == 1255)
 	_check(later["enemy"]["atk"] == 46)
+	_check(not bool(later["is_boss"]), "Intermediate non-boss scaling must remain unchanged.")
+	state["wave"] = 10
+	var pre_boss := TowerRules.new_encounter(state)
+	_check(pre_boss["enemy"]["hp"] == 3350 and pre_boss["enemy"]["atk"] == 109)
+	_check(not bool(pre_boss["is_boss"]), "The encounter before Orynth must retain its original stats.")
+	state["wave"] = 11
+	var first_boss := TowerRules.new_encounter(state)
+	_check(bool(first_boss["is_boss"]) and first_boss["enemy"]["name"] == "Orynth, Último dos Deuses")
+	_check(first_boss["enemy"]["hp"] == 3132 and first_boss["enemy"]["max_hp"] == 3132)
+	_check(first_boss["enemy"]["atk"] == 100, "First Tower boss must apply the tested 20% HP/ATK reduction.")
 	state["wave"] = 12
 	var endless := TowerRules.new_encounter(state)
-	_check(endless["enemy"]["name"] == "Orynth, Último dos Deuses")
-	_check(endless["enemy"]["hp"] == 3980)
-	_check(endless["enemy"]["atk"] == 126)
+	_check(not bool(endless["is_boss"]), "Wave 13 must not receive boss tuning.")
+	_check(endless["enemy"]["hp"] == 3980 and endless["enemy"]["atk"] == 126, "Non-boss wave scaling must remain unchanged.")
+	state["wave"] = 23
+	var final_boss := TowerRules.new_encounter(state)
+	_check(bool(final_boss["is_boss"]) and final_boss["enemy"]["name"] == "Orynth, Último dos Deuses")
+	_check(final_boss["enemy"]["hp"] == 3756 and final_boss["enemy"]["max_hp"] == 3756)
+	_check(final_boss["enemy"]["atk"] == 105, "The later Tower boss must use the same 20% reduction.")
 	_group_done()
 
 func _test_basic_attack_reward_and_save() -> void:

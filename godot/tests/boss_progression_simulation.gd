@@ -199,6 +199,11 @@ func _run_case(state: Dictionary, scenario: Dictionary, preset: Dictionary, tier
 	_check(case_state == immutable_before, "Boss combat must not mutate progression state or currencies.")
 	var repeat_state: Dictionary = immutable_before.duplicate(true)
 	var repeat_battle: Dictionary = _new_encounter(repeat_state, str(scenario["mode"]), int(scenario["index"]))
+	if str(scenario["mode"]) == "tower":
+		var repeat_hp := maxi(1, roundi(float(repeat_battle["enemy"]["hp"]) * float(tuning["hp"])))
+		repeat_battle["enemy"]["hp"] = repeat_hp
+		repeat_battle["enemy"]["max_hp"] = repeat_hp
+		repeat_battle["enemy"]["atk"] = maxi(1, roundi(float(repeat_battle["enemy"]["atk"]) * float(tuning["atk"])))
 	var repeat_result := _simulate(repeat_state, repeat_battle, seed_value)
 	_check(result == repeat_result, "Same boss/preset/gear/seed must reproduce identical combat results.")
 	var key := "%s|%s|%s|%s|%s" % [str(scenario["mode"]),formation,str(preset["id"]),tier,str(tuning["id"])]

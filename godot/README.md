@@ -5,6 +5,8 @@ Esta pasta contém a migração Android nativa em Godot 4.7.2. A versão web na 
 ## O que já está migrado
 
 - Projeto horizontal com viewport lógico 640×360, orientação Android landscape, escala inteira e filtro nearest para pixel art.
+- Shell nativo de jogo em tela horizontal: HUD superior compacto de recursos, navegação lateral estreita e área principal ampla.
+- Apresentação de combate em estilo gameplay: onda e integridade no topo, campo de batalha com inimigo pixel art em destaque, barra de vida, ações de combate e quatro cards de equipe na faixa inferior.
 - Navegação nativa: Início, Torre, Heróis, Mascotes, Inventário e Configurações.
 - Catálogo completo dos 100 heróis e 7 mascotes, sincronizado com `src/data.js`.
 - Save schema v2 com migração de saves nativos v1, ownership de heróis/mascotes, níveis, estrelas e recuperação do último backup válido.
@@ -13,6 +15,10 @@ Esta pasta contém a migração Android nativa em Godot 4.7.2. A versão web na 
 - Gestão nativa de heróis: equipe até quatro guardiões, remover/equipar heróis possuídos e evoluir nível.
 - Gestão nativa de mascotes: desbloquear, equipar, evoluir nível e estrelas, com custos e bônus correspondentes à referência web.
 - Botões de habilidades na batalha exibem os nomes do herói e do mascote atualmente equipados.
+
+## Direção visual
+
+A tela nativa agora usa a segunda referência enviada pelo usuário como direção de composição, não como arte a copiar: orientação horizontal, campo de batalha dominante, HUD compacto, navegação lateral, ações acessíveis e equipe em cards no rodapé. A identidade original de Reinos do Éter continua usando roxo, dourado e monstros/heróis próprios. Esta etapa é uma fundação de layout e hierarquia; ainda não equivale a uma arte final completa de cenário ou a animações de combate.
 
 ## Paridade e validação
 
@@ -24,7 +30,7 @@ Comandos:
     godot --headless --path godot --quit-after 3
     godot --headless --path godot --script res://tests/tower_regression.gd
 
-O CI fixa Godot 4.7.2 e executa importação, inicialização da cena e testes headless.
+O CI fixa Godot 4.7.2 e executa importação, inicialização da cena e testes headless. O smoke visual estrutural também exige HUD de batalha, campo de batalha, quatro slots de equipe e os quatro comandos de combate.
 
 ## Ainda não migrado
 
@@ -35,4 +41,4 @@ O CI fixa Godot 4.7.2 e executa importação, inicialização da cena e testes h
 - Áudio, animações completas e conteúdo visual de todas as 100 cartas e 7 mascotes.
 - Export APK/AAB e testes em aparelho Android físico.
 
-As telas de Inventário e Configurações continuam explicitamente como placeholders. Esta entrega amplia a Torre e a gestão de equipe/mascotes, mas ainda não é paridade total nem release Android.
+As telas de Inventário e Configurações continuam explicitamente como placeholders. A mudança visual atualiza a apresentação nativa da migração; não remove a Torre nem declara paridade total ou release Android.

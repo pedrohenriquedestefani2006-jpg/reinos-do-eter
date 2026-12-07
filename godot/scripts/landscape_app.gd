@@ -591,11 +591,22 @@ func _show_summon() -> void:
 	feature_panel.custom_minimum_size = Vector2(0, 112)
 	feature_panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	content_host.add_child(feature_panel)
-	var portal := SummonPortalArt.new()
+	var portal := TextureRect.new()
 	portal.name = "SummonPortalArt"
+	portal.texture = load("res://assets/backgrounds/summon_wisteria_banner.png")
+	portal.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	portal.stretch_mode = TextureRect.STRETCH_SCALE
+	portal.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	portal.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	portal.custom_minimum_size = Vector2(0, 106)
 	portal.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	feature_panel.add_child(portal)
+	var banner_shade := ColorRect.new()
+	banner_shade.name = "SummonBannerShade"
+	banner_shade.color = Color(0.025, 0.012, 0.055, 0.24)
+	banner_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	banner_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	portal.add_child(banner_shade)
 	var feature_row := HBoxContainer.new()
 	feature_row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	feature_row.add_theme_constant_override("separation", 12)
@@ -604,15 +615,15 @@ func _show_summon() -> void:
 	feature_row.add_theme_constant_override("margin_top", 5)
 	feature_row.add_theme_constant_override("margin_bottom", 5)
 	portal.add_child(feature_row)
+	var feature_copy := VBoxContainer.new()
+	feature_copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	feature_copy.add_theme_constant_override("separation", 3)
+	feature_row.add_child(feature_copy)
 	var featured_guardian := GuardianArt.new()
 	featured_guardian.name = "FeaturedSummonGuardian"
 	featured_guardian.custom_minimum_size = Vector2(76, 94)
 	featured_guardian.set_guardian("astral-empress", "Suporte")
 	feature_row.add_child(featured_guardian)
-	var feature_copy := VBoxContainer.new()
-	feature_copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	feature_copy.add_theme_constant_override("separation", 3)
-	feature_row.add_child(feature_copy)
 	_add_label(feature_copy, "PORTAL DO ÉTER", 10, COLORS["gold"])
 	_add_label(feature_copy, "Ecos de Wisteria", 15, COLORS["text"])
 	_add_label(feature_copy, "GUARDIÃ EM DESTAQUE · RARIDADE MÍTICA", 8, Color("#e2b9f3"))

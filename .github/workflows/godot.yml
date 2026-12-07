@@ -86,6 +86,21 @@ jobs:
           fi
           echo "$BOSS_OUTPUT" | grep -F "Boss progression simulation: 10368 deterministic scenarios with production Tower boss stats, real equipment and sixteen fixed RNG seeds (20736 repeated combat resolutions), 0 failures."
 
+      - name: Run native boss rules regression
+        shell: bash
+        run: |
+          set -euo pipefail
+          BOSS_RULES_OUTPUT="$("$GODOT_BIN" --headless --path godot --script res://tests/boss_rules_regression.gd 2>&1)" || {
+            echo "$BOSS_RULES_OUTPUT"
+            exit 1
+          }
+          echo "$BOSS_RULES_OUTPUT"
+          if grep -E "SCRIPT ERROR:|ERROR:" <<< "$BOSS_RULES_OUTPUT"; then
+            echo "Native boss rules regression emitted script or engine errors."
+            exit 1
+          fi
+          echo "$BOSS_RULES_OUTPUT" | grep -F "Native boss regression: 3 boss encounters, unlock chain, enrage, signature status, rewards and save migration; 0 failures."
+
       - name: Run native UI smoke
         shell: bash
         run: |

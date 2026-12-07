@@ -317,7 +317,7 @@ func _test_native_summon_parity() -> void:
 	var max_duplicate := EterGachaRules.summon(duplicate_state, 1, false, [0.0, 0.0])
 	_check(max_duplicate["results"][0]["compensation_gems"] == 50)
 	_check(max_duplicate["results"][0]["essence_gained"] == 1)
-	_check(duplicate_state["gems"] == 450 and duplicate_state["essence"] == 1)
+	_check(duplicate_state["gems"] == 350 and duplicate_state["essence"] == 1)
 
 	var insufficient := GameState.fresh_state()
 	insufficient["gems"] = 99

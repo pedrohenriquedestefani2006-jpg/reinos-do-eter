@@ -8,8 +8,8 @@ const TeamAutomation = preload("res://scripts/team_automation.gd")
 const CombatAutomation = preload("res://scripts/combat_automation.gd")
 
 const TOWER_WAVES := [0, 5, 11, 12, 23]
-const CAMPAIGN_STAGES := range(1, 13)
-const DUNGEON_FLOORS := range(1, 6)
+const CAMPAIGN_STAGES := [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+const DUNGEON_FLOORS := [1, 2, 3, 4, 5]
 const DUNGEON_DAY := "2099-01-01"
 const PETS := ["wisp", "fox", "drake", "celestial"]
 const FORMATIONS := ["starter", "raw_power", "tactical"]

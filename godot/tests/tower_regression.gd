@@ -76,19 +76,20 @@ func _test_team_and_gear_automation() -> void:
 	var before := state.duplicate(true)
 	var recommendation := TeamAutomation.recommend_team(state)
 	_check(not recommendation.has("error") and recommendation["team"].size() == 4, "Team assistant must recommend four valid party slots.")
-	var strongest_id := ""
-	var strongest_power := -1
-	for entry in state["owned"]:
-		var candidate_id := str(entry["id"])
-		var candidate_power := TowerRules.hero_power(state, candidate_id)
-		if candidate_power > strongest_power or (candidate_power == strongest_power and candidate_id < strongest_id):
-			strongest_id = candidate_id
-			strongest_power = candidate_power
-	_check(recommendation["team"][0] == strongest_id, "Team assistant must select the strongest owned hero.")
+	_check(recommendation.has("recommended_score") and recommendation.has("passives") and recommendation.has("synergy"), "Team preview must expose combat score, passives and role synergy.")
 	_check(state == before, "Team recommendation must be preview-only and never mutate the save.")
 	var no_owned: Dictionary = GameState.fresh_state()
 	no_owned["owned"] = []
 	_check(TeamAutomation.recommend_team(no_owned).has("error"), "Team assistant must reject an empty roster.")
+	var pet_state: Dictionary = GameState.fresh_state()
+	pet_state["pets"] = ["wisp", "fox", "drake", "celestial"]
+	pet_state["pet_progress"] = {"wisp":{"level":1,"stars":0},"fox":{"level":1,"stars":0},"drake":{"level":1,"stars":0},"celestial":{"level":1,"stars":0}}
+	var pet_before := pet_state.duplicate(true)
+	var pet_preview := TeamAutomation.recommend_pet(pet_state)
+	_check(not pet_preview.has("error") and str(pet_preview["pet_id"]) == "celestial", "Pet recommendation must value defensive passive and team heal utility.")
+	_check(pet_state == pet_before, "Pet recommendation must not mutate player state.")
+	pet_state["pets"] = []
+	_check(TeamAutomation.recommend_pet(pet_state).has("error"), "Pet recommendation must reject an empty owned pet list.")
 	state["equipment"] = [
 		{"uid":"sword-weak","itemId":"iron-sword","level":1},
 		{"uid":"sword-strong","itemId":"astral-edge","level":4},

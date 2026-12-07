@@ -2,6 +2,7 @@ extends Control
 
 const WolfArt = preload("res://scripts/pixel_wolf.gd")
 const EnemyArt = preload("res://scripts/pixel_enemy.gd")
+const EterTeamAutomation = preload("res://scripts/team_automation.gd")
 
 var game_state := EterGameState.new()
 var battle: Dictionary = {}
@@ -351,6 +352,10 @@ func _show_pets() -> void:
 	_add_title("MASCOTES", "Desbloqueie companheiros, equipe passivas e fortaleça habilidades.")
 	var active: Dictionary = EterTowerRules.pet_data(game_state.data)
 	_add_label(content_host, "ATIVO: %s  ·  Multiplicador de crescimento %.2fx" % [active["name"], EterTowerRules.pet_growth_multiplier(game_state.data)], 9, COLORS["gold"])
+	var recommend_pet := _make_button("RECOMENDAR MELHOR MASCOTE")
+	recommend_pet.name = "RecommendBestPet"
+	recommend_pet.pressed.connect(_on_recommend_pet_preview)
+	content_host.add_child(recommend_pet)
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.custom_minimum_size = Vector2(0, 190)
@@ -429,6 +434,37 @@ func _on_upgrade_hero(hero_id: String) -> void:
 	else:
 		_save_after_management("Herói evoluiu para o nível %d." % result["level"])
 	_show_heroes()
+
+
+func _on_recommend_pet_preview() -> void:
+	var preview := EterTeamAutomation.recommend_pet(game_state.data)
+	if preview.has("error"):
+		status_message = str(preview["error"])
+		_show_pets()
+		return
+	var pet: Dictionary = preview["pet"]
+	var current: Dictionary = EterTowerRules.PETS.get(str(preview["current_pet_id"]), {})
+	var current_name := str(current.get("name", "Nenhum"))
+	var dialog := ConfirmationDialog.new()
+	dialog.name = "ConfirmRecommendedPet"
+	dialog.title = "MELHOR MASCOTE"
+	dialog.dialog_text = "Mascote atual: %s\nRecomendado: %s · %s\nBônus passivos: +%d%% dano / -%d%% dano recebido\nHabilidade: %s\n\nDeseja equipar? Nenhum recurso será gasto." % [current_name, pet["name"], pet["rarity"], roundi(float(pet["damageBonus"]) * EterTowerRules.pet_growth_multiplier(game_state.data, str(preview["pet_id"])) * 100.0), roundi(float(pet["damageReduction"]) * EterTowerRules.pet_growth_multiplier(game_state.data, str(preview["pet_id"])) * 100.0), pet["skillName"]]
+	dialog.confirmed.connect(_apply_recommended_pet.bind(str(preview["pet_id"])))
+	add_child(dialog)
+	dialog.popup_centered()
+
+func _apply_recommended_pet(pet_id: String) -> void:
+	var previous: Dictionary = game_state.data.duplicate(true)
+	var result := EterTowerRules.equip_pet(game_state.data, pet_id)
+	if result.has("error"):
+		status_message = str(result["error"])
+	elif not game_state.save_game():
+		game_state.data = previous
+		status_message = "Falha ao salvar o mascote recomendado. O mascote anterior foi restaurado."
+	else:
+		status_message = "Melhor mascote equipado. Nenhum recurso foi gasto."
+	_update_resources()
+	_show_pets()
 
 func _on_unlock_pet(pet_id: String) -> void:
 	var result := EterTowerRules.unlock_pet(game_state.data, pet_id)

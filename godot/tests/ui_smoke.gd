@@ -185,6 +185,7 @@ func _run_ui_smoke() -> void:
 			pet_scroll = child
 			break
 	_check(pet_scroll != null and pet_scroll.get_child_count() == 1, "Pet catalog must be scrollable.")
+	_check(_find_named(app, "RecommendBestPet") != null, "Pet screen must expose preview-first best-pet recommendation.")
 	app.call("_navigate", "summon")
 	await process_frame
 	app.call("_normalize_panels")

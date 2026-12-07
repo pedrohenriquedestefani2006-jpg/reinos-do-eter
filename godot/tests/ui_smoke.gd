@@ -203,6 +203,8 @@ func _run_ui_smoke() -> void:
 	app.call("_normalize_panels")
 	_check(_panels_have_valid_layout(app), "Inventory panels must stack labels, selectors and controls vertically.")
 	_check(_find_named(app, "EquipmentHeroSelect") != null, "Inventory must expose the owned hero selector.")
+	_check(_find_named(app, "RecommendBestTeam") != null, "Inventory must expose preview-first best-team automation.")
+	_check(_find_named(app, "AutoEquipBest") != null, "Inventory must expose preview-first best-gear automation.")
 	_check(_find_named(app, "Forge_iron-sword") != null, "Forge must expose the native equipment catalog.")
 	_check(EquipmentCatalog.ITEMS.size() == 9 and EquipmentRules != null, "Inventory must load all nine native gear definitions.")
 	var forge_button := _find_named(app, "Forge_iron-sword") as Button

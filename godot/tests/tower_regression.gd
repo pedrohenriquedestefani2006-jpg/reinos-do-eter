@@ -10,6 +10,7 @@ const CampaignRules = preload("res://scripts/campaign_rules.gd")
 const DungeonRules = preload("res://scripts/dungeon_rules.gd")
 const TowerCatalog = preload("res://scripts/tower_catalog.gd")
 const CombatAutomation = preload("res://scripts/combat_automation.gd")
+const TeamAutomation = preload("res://scripts/team_automation.gd")
 
 var failures := 0
 var groups_passed := 0
@@ -19,6 +20,7 @@ func _initialize() -> void:
 	_test_gacha_catalog_integrity()
 	_test_hero_level_cap()
 	_test_combat_automation_decisions()
+	_test_team_and_gear_automation()
 	_test_native_summon_parity()
 	_test_web_save_import()
 	_test_native_equipment_and_forge()
@@ -62,6 +64,53 @@ func _test_combat_automation_decisions() -> void:
 	battle["done"] = true
 	_check(CombatAutomation.choose_action(state, battle) == "none", "Automation must never act after an encounter ends.")
 	_check(balances == [int(state["gold"]), int(state["gems"]), int(state["tickets"])], "Combat automation must not spend player currencies.")
+	_group_done()
+
+
+func _test_team_and_gear_automation() -> void:
+	var state: Dictionary = GameState.fresh_state()
+	state["owned"][0]["level"] = 99
+	state["owned"][0]["stars"] = 5
+	state["owned"][0]["ascension"] = 3
+	state["owned"].append({"id":"lion","level":5,"stars":1,"ascension":0})
+	var before := state.duplicate(true)
+	var recommendation := TeamAutomation.recommend_team(state)
+	_check(not recommendation.has("error") and recommendation["team"].size() == 4, "Team assistant must recommend four valid party slots.")
+	var strongest_id := ""
+	var strongest_power := -1
+	for entry in state["owned"]:
+		var candidate_id := str(entry["id"])
+		var candidate_power := TowerRules.hero_power(state, candidate_id)
+		if candidate_power > strongest_power or (candidate_power == strongest_power and candidate_id < strongest_id):
+			strongest_id = candidate_id
+			strongest_power = candidate_power
+	_check(recommendation["team"][0] == strongest_id, "Team assistant must select the strongest owned hero.")
+	_check(state == before, "Team recommendation must be preview-only and never mutate the save.")
+	var no_owned: Dictionary = GameState.fresh_state()
+	no_owned["owned"] = []
+	_check(TeamAutomation.recommend_team(no_owned).has("error"), "Team assistant must reject an empty roster.")
+	state["equipment"] = [
+		{"uid":"sword-weak","itemId":"iron-sword","level":1},
+		{"uid":"sword-strong","itemId":"astral-edge","level":4},
+		{"uid":"armor-best","itemId":"celestial-aegis","level":2},
+		{"uid":"relic-best","itemId":"void-core","level":1}
+	]
+	var gear_plan := TeamAutomation.recommend_gear(state, "golem")
+	_check(not gear_plan.has("error") and gear_plan["slots"].size() == 3, "Gear assistant must recommend the best owned item for each available slot.")
+	_check(str(gear_plan["slots"]["weapon"]) == "sword-strong", "Gear assistant must compare item stats and upgrade levels.")
+	var balances := [int(state["gold"]), int(state["gems"]), int(state["tickets"])]
+	var applied := TeamAutomation.apply_gear_plan(state, gear_plan)
+	_check(not applied.has("error") and applied["equipped_slots"] == 3, "Valid gear plan must equip all three slots.")
+	_check(state["equipped"]["golem"].size() == 3, "Gear plan must assign weapon, armor and relic.")
+	_check(balances == [int(state["gold"]), int(state["gems"]), int(state["tickets"])], "Gear automation must never spend currencies.")
+	var invalid_plan := {"hero_id":"not-owned","slots":{"weapon":"sword-strong"}}
+	var unchanged := state.duplicate(true)
+	_check(TeamAutomation.apply_gear_plan(state, invalid_plan).has("error"), "Gear plan must reject an unowned hero even with an empty plan.")
+	_check(state == unchanged, "Rejected gear plans must not mutate the save.")
+	var wrong_slot := {"hero_id":"golem","slots":{"weapon":"armor-best"}}
+	unchanged = state.duplicate(true)
+	_check(TeamAutomation.apply_gear_plan(state, wrong_slot).has("error"), "Gear plan must reject equipment assigned to the wrong slot.")
+	_check(state == unchanged, "Invalid gear plans must be atomic.")
 	_group_done()
 
 func _test_campaign_progression_rewards_and_save() -> void:

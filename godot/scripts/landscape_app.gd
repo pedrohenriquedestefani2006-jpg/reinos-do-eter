@@ -6,6 +6,7 @@ const GachaRules = preload("res://scripts/gacha_rules.gd")
 const WebSaveImporter = preload("res://scripts/web_save_importer.gd")
 const EquipmentRules = preload("res://scripts/equipment_rules.gd")
 const EquipmentCatalog = preload("res://scripts/equipment_catalog.gd")
+const TeamAutomation = preload("res://scripts/team_automation.gd")
 const CampaignRules = preload("res://scripts/campaign_rules.gd")
 const DungeonRules = preload("res://scripts/dungeon_rules.gd")
 const DungeonArt = preload("res://scripts/pixel_dungeon_enemy.gd")
@@ -745,6 +746,10 @@ func _show_inventory() -> void:
 	var summary := _make_panel()
 	screen.add_child(summary)
 	_add_label(summary, "OURO %d  ·  EQUIPAMENTOS %d/9  ·  PODER DA EQUIPE %d" % [int(game_state.data["gold"]), game_state.data["equipment"].size(), EterTowerRules.team_power(game_state.data)], 10, COLORS["gold"])
+	var recommend_team_button := _make_button("MONTAR MELHOR EQUIPE")
+	recommend_team_button.name = "RecommendBestTeam"
+	recommend_team_button.pressed.connect(_on_recommend_team_preview)
+	summary.add_child(recommend_team_button)
 	var hero_panel := _make_panel()
 	screen.add_child(hero_panel)
 	_add_label(hero_panel, "GUARDIÃO PARA EQUIPAR", 9, COLORS["gold"])
@@ -765,6 +770,11 @@ func _show_inventory() -> void:
 				break
 		hero_select.select(selected_index)
 		selected_equipment_hero = str(hero_select.get_item_metadata(selected_index))
+	var auto_gear_button := _make_button("EQUIPAR MELHORES PEÇAS")
+	auto_gear_button.name = "AutoEquipBest"
+	auto_gear_button.disabled = hero_select.item_count == 0 or game_state.data["equipment"].is_empty()
+	auto_gear_button.pressed.connect(_on_auto_equip_preview)
+	hero_panel.add_child(auto_gear_button)
 	var slots_panel := _make_panel()
 	screen.add_child(slots_panel)
 	_add_label(slots_panel, "EQUIPAMENTO DO GUARDIÃO", 9, COLORS["gold"])
@@ -863,6 +873,70 @@ func _show_inventory() -> void:
 		row.add_child(forge_button)
 	if not status_message.is_empty():
 		_add_label(screen, status_message, 8, COLORS["green"])
+
+
+func _on_recommend_team_preview() -> void:
+	var preview := TeamAutomation.recommend_team(game_state.data)
+	if preview.has("error"):
+		status_message = str(preview["error"])
+		_show_inventory()
+		return
+	var names: Array = []
+	for hero_id in preview["team"]:
+		if hero_id != null:
+			names.append(str(EterTowerRules.HEROES[str(hero_id)]["name"]))
+	var delta := int(preview["power_delta"])
+	var delta_text := "+%d" % delta if delta >= 0 else str(delta)
+	var dialog := ConfirmationDialog.new()
+	dialog.name = "ConfirmRecommendedTeam"
+	dialog.title = "MELHOR EQUIPE"
+	dialog.dialog_text = "Equipe sugerida: %s\nPoder atual: %d\nPoder sugerido: %d (%s)\n\nDeseja aplicar esta formação?" % [", ".join(names), int(preview["current_power"]), int(preview["recommended_power"]), delta_text]
+	dialog.confirmed.connect(_apply_recommended_team.bind(preview["team"]))
+	add_child(dialog)
+	dialog.popup_centered()
+
+func _apply_recommended_team(team: Array) -> void:
+	var previous: Dictionary = game_state.data.duplicate(true)
+	game_state.data["team"] = team.duplicate()
+	if not game_state.save_game():
+		game_state.data = previous
+		status_message = "Falha ao salvar a equipe sugerida. A formação anterior foi restaurada."
+	else:
+		status_message = "Melhor equipe aplicada. Nenhum recurso foi gasto."
+	_update_resources()
+	_show_inventory()
+
+func _on_auto_equip_preview() -> void:
+	var plan := TeamAutomation.recommend_gear(game_state.data, selected_equipment_hero)
+	if plan.has("error"):
+		status_message = str(plan["error"])
+		_show_inventory()
+		return
+	var descriptions: Array = []
+	for slot in plan["slots"]:
+		var item := EquipmentRules.owned_item(game_state.data, str(plan["slots"][slot]))
+		var definition := EquipmentRules.definition(str(item.get("itemId", "")))
+		descriptions.append("%s: %s · Nv.%d" % [EquipmentCatalog.SLOT_NAMES[str(slot)], definition.get("name", "—"), int(item.get("level", 1))])
+	var dialog := ConfirmationDialog.new()
+	dialog.name = "ConfirmBestGear"
+	dialog.title = "MELHOR EQUIPAMENTO"
+	dialog.dialog_text = "Guardião: %s\n%s\n\nDeseja aplicar o equipamento recomendado? Nenhum ouro será gasto." % [EterTowerRules.HEROES[selected_equipment_hero]["name"], "\n".join(descriptions)]
+	dialog.confirmed.connect(_apply_auto_gear_plan.bind(plan))
+	add_child(dialog)
+	dialog.popup_centered()
+
+func _apply_auto_gear_plan(plan: Dictionary) -> void:
+	var previous: Dictionary = game_state.data.duplicate(true)
+	var result := TeamAutomation.apply_gear_plan(game_state.data, plan)
+	if result.has("error"):
+		status_message = str(result["error"])
+	elif not game_state.save_game():
+		game_state.data = previous
+		status_message = "Falha ao salvar o equipamento recomendado. O estado anterior foi restaurado."
+	else:
+		status_message = "Melhor equipamento aplicado sem gastar recursos."
+	_update_resources()
+	_show_inventory()
 
 func _on_forge_gear(item_id: String) -> void:
 	var previous: Dictionary = game_state.data.duplicate(true)

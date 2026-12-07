@@ -19,12 +19,9 @@ const BOSS_ENCOUNTERS := [
 	{"mode":"campaign","index":12},
 	{"mode":"dungeon","index":5}
 ]
-# Hypothetical Tower-only what-if factors. These never alter production rules.
+# Production baseline only: TowerRules applies the validated 20% boss reduction.
 const TOWER_TUNING_VARIANTS := [
-	{"id":"baseline","hp":1.0,"atk":1.0},
-	{"id":"mild","hp":0.9,"atk":0.9},
-	{"id":"moderate","hp":0.8,"atk":0.8},
-	{"id":"strong","hp":0.7,"atk":0.7}
+	{"id":"baseline","hp":1.0,"atk":1.0}
 ]
 const PRESETS := [
 	{"id":"starter","hero_level":1,"hero_stars":0,"pet_level":1,"pet_stars":0,"gear_level":1},
@@ -38,7 +35,7 @@ const GEAR_TIERS := {
 }
 const DUNGEON_DAY := "2099-01-01"
 const MAX_TURNS := 250
-const EXPECTED_SCENARIOS := 20736
+const EXPECTED_SCENARIOS := 10368
 
 var failures := 0
 var aggregate: Dictionary = {}
@@ -50,7 +47,7 @@ func _initialize() -> void:
 		quit(1)
 		return
 	_print_report()
-	print("Boss tuning simulation: %d deterministic scenarios across progression, real equipment and Tower-only what-if factors (%d repeated combat resolutions), 0 failures." % [EXPECTED_SCENARIOS, EXPECTED_SCENARIOS * 2])
+	print("Boss progression simulation: %d deterministic scenarios with production Tower boss stats, real equipment and sixteen fixed RNG seeds (%d repeated combat resolutions), 0 failures." % [EXPECTED_SCENARIOS, EXPECTED_SCENARIOS * 2])
 	quit(0)
 
 func _check(condition: bool, message: String) -> void:
@@ -249,7 +246,7 @@ func _print_report() -> void:
 						100.0*float(row["wins"])/runs,float(row["turns"])/runs,
 						float(row["hp"])/runs,float(row["incoming"])/runs
 					])
-	print("TOWER WHAT-IF FACTORS (hypothetical only; production stats unchanged)")
+	print("Tower production baseline: validated 20% HP/ATK boss reduction is active.")
 	for tuning_index in range(1, TOWER_TUNING_VARIANTS.size()):
 		var tuning: Dictionary = TOWER_TUNING_VARIANTS[tuning_index]
 		print("TOWER FACTOR: ",str(tuning["id"])," hp=",str(tuning["hp"])," atk=",str(tuning["atk"]))

@@ -84,7 +84,7 @@ jobs:
             echo "Boss progression simulation emitted script or engine errors."
             exit 1
           fi
-          echo "$BOSS_OUTPUT" | grep -F "Boss tuning simulation: 20736 deterministic scenarios across progression, real equipment and Tower-only what-if factors (41472 repeated combat resolutions), 0 failures."
+          echo "$BOSS_OUTPUT" | grep -F "Boss progression simulation: 10368 deterministic scenarios with production Tower boss stats, real equipment and sixteen fixed RNG seeds (20736 repeated combat resolutions), 0 failures."
 
       - name: Run native UI smoke
         shell: bash

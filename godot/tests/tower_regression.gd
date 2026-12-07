@@ -2,6 +2,7 @@ extends SceneTree
 
 const GameState = preload("res://scripts/game_state.gd")
 const TowerRules = preload("res://scripts/tower_rules.gd")
+const GachaRules = preload("res://scripts/gacha_rules.gd")
 
 var failures := 0
 var groups_passed := 0
@@ -237,7 +238,7 @@ func _test_legacy_save_migration() -> void:
 	file.close()
 	var loaded := GameState.new()
 	var migrated: Dictionary = loaded.load_game(path, backup, "user://tower_legacy_corrupt.json")
-	_check(migrated["schema_version"] == 2)
+	_check(migrated["schema_version"] == 3)
 	_check(migrated["wave"] == 7 and migrated["gold"] == 1234 and migrated["gems"] == 777)
 	_check(migrated["owned"].size() == 3)
 	_check(migrated["pets"] == ["wisp"] and migrated["active_pet"] == "wisp")
@@ -276,7 +277,6 @@ func _test_save_backup_and_corrupt_recovery() -> void:
 
 func _test_native_summon_parity() -> void:
 	var state: Dictionary = GameState.fresh_state()
-	var common_rolls := [0.0, 0.0]
 	var single := EterGachaRules.summon(state, 1, false, [0.0, 0.999])
 	_check(not single.has("error"), "Single gem summon should succeed.")
 	_check(single["spent"] == 100 and state["gems"] == 400)
@@ -302,6 +302,7 @@ func _test_native_summon_parity() -> void:
 	_check(not pity_result.has("error"))
 	_check(pity_result["results"][0]["rarity"] == "Mítico")
 	_check(pity_state["pity"] == 0, "Mythic pity must reset the counter.")
+	pity_state["pity"] = 49
 	var secret_result := EterGachaRules.summon(pity_state, 1, false, [0.95, 0.0])
 	_check(not secret_result.has("error"))
 	_check(secret_result["results"][0]["rarity"] == "Secreto")
@@ -313,7 +314,7 @@ func _test_native_summon_parity() -> void:
 	_check(duplicate["results"][0]["duplicate"] == true)
 	_check(duplicate_state["owned"][0]["stars"] == 1)
 	duplicate_state["owned"][0]["stars"] = 5
-	var max_duplicate := EterGachaRules.summon(duplicate_state, 1, false, [0.0, 0.999])
+	var max_duplicate := EterGachaRules.summon(duplicate_state, 1, false, [0.0, 0.0])
 	_check(max_duplicate["results"][0]["compensation_gems"] == 50)
 	_check(max_duplicate["results"][0]["essence_gained"] == 1)
 	_check(duplicate_state["gems"] == 450 and duplicate_state["essence"] == 1)
@@ -324,6 +325,9 @@ func _test_native_summon_parity() -> void:
 	_check(denied.has("error") and insufficient["gems"] == 99)
 	var invalid_count := EterGachaRules.summon(insufficient, 5, false)
 	_check(invalid_count.has("error") and insufficient["gems"] == 99)
-	var incomplete := EterGachaRules.summon(GameState.fresh_state(), 10, true, [0.0, 0.0])
+	var incomplete_state: Dictionary = GameState.fresh_state()
+	incomplete_state["tickets"] = 10
+	var incomplete := EterGachaRules.summon(incomplete_state, 10, true, [0.0, 0.0])
+	_check(incomplete_state["tickets"] == 10, "Incomplete rolls must not consume tickets.")
 	_check(incomplete.has("error"), "Incomplete deterministic rolls must not charge tickets.")
 	_group_done()

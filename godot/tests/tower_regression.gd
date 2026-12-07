@@ -8,6 +8,7 @@ var groups_passed := 0
 
 func _initialize() -> void:
 	_test_full_catalog()
+	_test_native_summon_parity()
 	_test_initial_state_and_web_parity()
 	_test_enemy_scaling()
 	_test_basic_attack_reward_and_save()
@@ -271,4 +272,57 @@ func _test_save_backup_and_corrupt_recovery() -> void:
 	_check(JSON.parse_string(FileAccess.get_file_as_string(path))["wave"] == 5)
 	for file_path in [path, backup, corrupt]:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(file_path))
+	_group_done()
+
+func _test_native_summon_parity() -> void:
+	var state: Dictionary = GameState.fresh_state()
+	var common_rolls := [0.0, 0.0]
+	var single := EterGachaRules.summon(state, 1, false, common_rolls)
+	_check(not single.has("error"), "Single gem summon should succeed.")
+	_check(single["spent"] == 100 and state["gems"] == 400)
+	_check(single["results"].size() == 1)
+	_check(single["results"][0]["rarity"] == "Comum")
+	_check(state["pity"] == 1)
+	_check(state["owned"].size() == 4)
+
+	var ticket_state: Dictionary = GameState.fresh_state()
+	var ticket_rolls: Array = []
+	for index in range(20):
+		ticket_rolls.append(0.0)
+	var ten := EterGachaRules.summon(ticket_state, 10, true, ticket_rolls)
+	_check(not ten.has("error"), "Ten-ticket summon should succeed.")
+	_check(ten["spent"] == 10 and ticket_state["tickets"] == 0)
+	_check(ten["results"].size() == 10)
+	_check(ticket_state["pity"] == 10)
+
+	var pity_state: Dictionary = GameState.fresh_state()
+	pity_state["pity"] = 49
+	var pity_result := EterGachaRules.summon(pity_state, 1, false, [0.899, 0.0])
+	_check(not pity_result.has("error"))
+	_check(pity_result["results"][0]["rarity"] == "Mítico")
+	_check(pity_state["pity"] == 0, "Mythic pity must reset the counter.")
+	var secret_result := EterGachaRules.summon(pity_state, 1, false, [0.95, 0.0])
+	_check(not secret_result.has("error"))
+	_check(secret_result["results"][0]["rarity"] == "Secreto")
+	_check(pity_state["pity"] == 0)
+
+	var duplicate_state: Dictionary = GameState.fresh_state()
+	duplicate_state["owned"] = [{"id": "golem", "level": 1, "stars": 0, "ascension": 0}]
+	var duplicate := EterGachaRules.summon(duplicate_state, 1, false, [0.0, 0.999])
+	_check(duplicate["results"][0]["duplicate"] == true)
+	_check(duplicate_state["owned"][0]["stars"] == 1)
+	duplicate_state["owned"][0]["stars"] = 5
+	var max_duplicate := EterGachaRules.summon(duplicate_state, 1, false, [0.0, 0.999])
+	_check(max_duplicate["results"][0]["compensation_gems"] == 50)
+	_check(max_duplicate["results"][0]["essence_gained"] == 1)
+	_check(duplicate_state["gems"] == 450 and duplicate_state["essence"] == 1)
+
+	var insufficient := GameState.fresh_state()
+	insufficient["gems"] = 99
+	var denied := EterGachaRules.summon(insufficient, 1, false, [0.0, 0.0])
+	_check(denied.has("error") and insufficient["gems"] == 99)
+	var invalid_count := EterGachaRules.summon(insufficient, 5, false)
+	_check(invalid_count.has("error") and insufficient["gems"] == 99)
+	var incomplete := EterGachaRules.summon(GameState.fresh_state(), 10, true, [0.0, 0.0])
+	_check(incomplete.has("error"), "Incomplete deterministic rolls must not charge tickets.")
 	_group_done()

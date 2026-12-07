@@ -50,6 +50,7 @@ static func new_encounter(state: Dictionary) -> Dictionary:
 	var pet_id := str(state.get("active_pet", "wisp"))
 	return {
 		"kind": "story",
+		"is_boss": bool(info["boss"]),
 		"stage": stage_number,
 		"wave": stage_number - 1,
 		"chapter": int(info["chapter"]),

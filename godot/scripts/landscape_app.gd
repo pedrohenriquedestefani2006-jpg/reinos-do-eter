@@ -115,24 +115,25 @@ func _show_battle() -> void:
 	hud.add_theme_constant_override("separation", 8)
 	content_host.add_child(hud)
 	var hud_caption := "FASE %02d" % int(battle.get("stage", 1)) if battle_kind == "story" else "ANDAR %d" % int(battle.get("floor", 1)) if battle_kind == "dungeon" else "ONDA %03d" % (int(battle["wave"]) + 1)
-	var wave_label := _add_label(hud, hud_caption, 17, COLORS["gold"])
+	var wave_label := _add_label(hud, hud_caption, 12, COLORS["gold"])
 	wave_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var team_label := _add_label(hud, "EQUIPE  %.0f%%" % float(battle["team_hp"]), 10, COLORS["green"])
 	team_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 
 	var arena := _make_panel()
 	arena.name = "Battlefield"
+	arena.custom_minimum_size = Vector2(0, 92)
 	arena.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	content_host.add_child(arena)
 	var arena_art := ArenaArt.new()
 	arena_art.name = "ArenaArt"
-	arena_art.custom_minimum_size = Vector2(0, 150)
+	arena_art.custom_minimum_size = Vector2(0, 92)
 	arena_art.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	arena_art.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	arena.add_child(arena_art)
 	var arena_row := HBoxContainer.new()
 	arena_row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	arena_row.add_theme_constant_override("separation", 14)
+	arena_row.add_theme_constant_override("separation", 6)
 	arena_row.add_theme_constant_override("margin_left", 10)
 	arena_row.add_theme_constant_override("margin_right", 10)
 	arena_row.add_theme_constant_override("margin_top", 4)
@@ -149,14 +150,14 @@ func _show_battle() -> void:
 		var standard_enemy := EnemyArt.new()
 		standard_enemy.set_enemy(str(enemy["name"]))
 		enemy_art = standard_enemy
-	enemy_art.custom_minimum_size = Vector2(190, 150)
+	enemy_art.custom_minimum_size = Vector2(104, 88)
 	enemy_art.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	arena_row.add_child(enemy_art)
 
 	var enemy_info := VBoxContainer.new()
 	enemy_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	enemy_info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	enemy_info.add_theme_constant_override("separation", 4)
+	enemy_info.add_theme_constant_override("separation", 2)
 	arena_row.add_child(enemy_info)
 	_add_label(enemy_info, "CHEFE / INIMIGO", 8, COLORS["muted"])
 	_add_label(enemy_info, str(enemy["name"]), 15, COLORS["gold"])
@@ -171,10 +172,10 @@ func _show_battle() -> void:
 
 	var action_row := HBoxContainer.new()
 	action_row.name = "CombatActions"
-	action_row.add_theme_constant_override("separation", 5)
+	action_row.add_theme_constant_override("separation", 3)
 	content_host.add_child(action_row)
 	var attack := _make_button("⚔ ATACAR", true)
-	attack.custom_minimum_size.y = 36
+	attack.custom_minimum_size.y = 27
 	attack.disabled = bool(battle["done"])
 	attack.pressed.connect(_on_attack)
 	action_row.add_child(attack)
@@ -183,7 +184,7 @@ func _show_battle() -> void:
 	var hero_skill_name := str(active_hero["skill"])
 	var hero_button_text := "%s · %d" % [hero_skill_name, int(battle["skill_cooldown"])] if int(battle["skill_cooldown"]) > 0 else hero_skill_name
 	var hero_button := _make_button(hero_button_text)
-	hero_button.custom_minimum_size.y = 36
+	hero_button.custom_minimum_size.y = 27
 	hero_button.disabled = bool(battle["done"]) or int(battle["skill_cooldown"]) > 0
 	hero_button.pressed.connect(_on_hero_skill)
 	action_row.add_child(hero_button)
@@ -192,13 +193,13 @@ func _show_battle() -> void:
 	var pet_skill_name := str(active_pet["skillName"])
 	var pet_button_text := "%s · %d" % [pet_skill_name, int(battle["pet_skill_cooldown"])] if int(battle["pet_skill_cooldown"]) > 0 else pet_skill_name
 	var pet_button := _make_button(pet_button_text)
-	pet_button.custom_minimum_size.y = 36
+	pet_button.custom_minimum_size.y = 27
 	pet_button.disabled = bool(battle["done"]) or int(battle["pet_skill_cooldown"]) > 0
 	pet_button.pressed.connect(_on_pet_skill)
 	action_row.add_child(pet_button)
 
 	var retreat := _make_button("RECUAR")
-	retreat.custom_minimum_size.y = 36
+	retreat.custom_minimum_size.y = 27
 	retreat.pressed.connect(_on_retreat)
 	action_row.add_child(retreat)
 
@@ -206,7 +207,7 @@ func _show_battle() -> void:
 	party_panel.name = "PartyRoster"
 	content_host.add_child(party_panel)
 	var party := HBoxContainer.new()
-	party.add_theme_constant_override("separation", 5)
+	party.add_theme_constant_override("separation", 3)
 	party_panel.add_child(party)
 	for slot in range(4):
 		var card := PanelContainer.new()
@@ -219,7 +220,7 @@ func _show_battle() -> void:
 		card.add_child(card_body)
 		var details := VBoxContainer.new()
 		details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		details.add_theme_constant_override("separation", 2)
+		details.add_theme_constant_override("separation", 1)
 		card_body.add_child(details)
 		if hero_id == null:
 			_add_label(details, "VAGA %d" % (slot + 1), 8, COLORS["muted"])
@@ -228,7 +229,7 @@ func _show_battle() -> void:
 			var hero: Dictionary = EterTowerRules.HEROES.get(str(hero_id), {})
 			var guardian := GuardianArt.new()
 			guardian.name = "GuardianArt_%d" % slot
-			guardian.custom_minimum_size = Vector2(42, 58)
+			guardian.custom_minimum_size = Vector2(28, 38)
 			guardian.set_guardian(str(hero_id), str(hero.get("role", "Ataque")))
 			card_body.add_child(guardian)
 			_add_label(details, str(hero.get("name", "Guardião")), 9, COLORS["gold"])

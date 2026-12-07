@@ -135,7 +135,15 @@ func _run_ui_smoke() -> void:
 	var arena_art := _find_named(app, "ArenaArt")
 	_check(arena_art != null and arena_art.get_script() == ArenaArt, "Combat battlefield must include the original pixel-art arena backdrop.")
 	var actions := _find_named(app, "CombatActions")
-	_check(actions != null and actions.get_child_count() == 4, "Combat must expose attack, hero skill, pet skill and retreat actions.")
+	_check(actions != null and actions.get_child_count() == 5, "Combat must expose attack, hero skill, pet skill, auto toggle and retreat actions.")
+	_check(_find_named(app, "AutoBattleToggle") != null, "Combat must expose the opt-in auto battle toggle.")
+	var auto_state: Dictionary = app.get("game_state").data
+	var auto_balances := [int(auto_state["gold"]), int(auto_state["gems"]), int(auto_state["tickets"])]
+	app.call("_toggle_auto_battle")
+	_check(bool(app.get("auto_battle_enabled")), "Auto battle toggle must enable the automation loop.")
+	app.call("_toggle_auto_battle")
+	_check(not bool(app.get("auto_battle_enabled")), "Auto battle toggle must stop the automation loop immediately.")
+	_check(auto_balances == [int(auto_state["gold"]), int(auto_state["gems"]), int(auto_state["tickets"])], "Enabling and disabling automation must not spend currencies.")
 	var party := _find_named(app, "PartyRoster")
 	_check(party != null and party.get_child_count() == 1 and party.get_child(0).get_child_count() == 4, "Landscape combat must show four party slots.")
 	for slot in range(3):

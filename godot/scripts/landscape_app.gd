@@ -1,5 +1,7 @@
 extends "res://scripts/app.gd"
 
+const ArenaArt = preload("res://scripts/pixel_arena.gd")
+
 # Full-bleed landscape presentation inspired by the supplied gameplay reference.
 # All combat rules and state transitions remain in the parent application.
 
@@ -47,12 +49,12 @@ func _build_shell() -> void:
 	var nav := VBoxContainer.new()
 	nav.add_theme_constant_override("separation", 4)
 	nav_panel.add_child(nav)
-	_add_landscape_nav(nav, "⚔\nJOGAR", "home")
-	_add_landscape_nav(nav, "♜\nTORRE", "tower")
-	_add_landscape_nav(nav, "♙\nHERÓIS", "heroes")
-	_add_landscape_nav(nav, "✧\nMASC.", "pets")
-	_add_landscape_nav(nav, "◈\nBOLSA", "inventory")
-	_add_landscape_nav(nav, "⚙\nOPÇÕES", "settings")
+	_add_landscape_nav(nav, "⚔ JOGAR", "home")
+	_add_landscape_nav(nav, "♜ TORRE", "tower")
+	_add_landscape_nav(nav, "♙ HERÓIS", "heroes")
+	_add_landscape_nav(nav, "✧ MASC.", "pets")
+	_add_landscape_nav(nav, "◈ BOLSA", "inventory")
+	_add_landscape_nav(nav, "⚙ OPÇÕES", "settings")
 	var nav_spacer := Control.new()
 	nav_spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	nav.add_child(nav_spacer)
@@ -104,14 +106,24 @@ func _show_battle() -> void:
 	arena.name = "Battlefield"
 	arena.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	content_host.add_child(arena)
+	var arena_art := ArenaArt.new()
+	arena_art.name = "ArenaArt"
+	arena_art.custom_minimum_size = Vector2(0, 150)
+	arena_art.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	arena_art.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	arena.add_child(arena_art)
 	var arena_row := HBoxContainer.new()
-	arena_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	arena_row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	arena_row.add_theme_constant_override("separation", 14)
-	arena.add_child(arena_row)
+	arena_row.add_theme_constant_override("margin_left", 10)
+	arena_row.add_theme_constant_override("margin_right", 10)
+	arena_row.add_theme_constant_override("margin_top", 4)
+	arena_row.add_theme_constant_override("margin_bottom", 4)
+	arena_art.add_child(arena_row)
 
 	var enemy_art := EnemyArt.new()
 	enemy_art.set_enemy(str(enemy["name"]))
-	enemy_art.custom_minimum_size = Vector2(150, 132)
+	enemy_art.custom_minimum_size = Vector2(190, 150)
 	enemy_art.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	arena_row.add_child(enemy_art)
 

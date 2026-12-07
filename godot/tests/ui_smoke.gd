@@ -1,6 +1,7 @@
 extends SceneTree
 
 const EnemyArt = preload("res://scripts/pixel_enemy.gd")
+const ArenaArt = preload("res://scripts/pixel_arena.gd")
 const TowerRules = preload("res://scripts/tower_rules.gd")
 
 var failures := 0
@@ -58,6 +59,8 @@ func _run_ui_smoke() -> void:
 	_check(_find_enemy_art(app) != null, "Combat screen must render its matching monster.")
 	_check(_find_named(app, "CombatHud") != null, "Landscape combat HUD must be present.")
 	_check(_find_named(app, "Battlefield") != null, "Landscape battlefield panel must be present.")
+	var arena_art := _find_named(app, "ArenaArt")
+	_check(arena_art != null and arena_art.get_script() == ArenaArt, "Combat battlefield must include the original pixel-art arena backdrop.")
 	var actions := _find_named(app, "CombatActions")
 	_check(actions != null and actions.get_child_count() == 4, "Combat must expose attack, hero skill, pet skill and retreat actions.")
 	var party := _find_named(app, "PartyRoster")

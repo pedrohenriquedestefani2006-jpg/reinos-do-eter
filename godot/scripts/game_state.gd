@@ -104,7 +104,7 @@ func _normalize(raw: Dictionary) -> Dictionary:
 	result["schema_version"] = SAVE_VERSION
 
 	# Migra saves v1 (que não tinham catálogo/ownership) sem perder a equipe antiga.
-	var valid_heroes := TowerCatalog.hero_ids()
+	var valid_heroes := EterTowerCatalog.hero_ids()
 	var raw_owned: Variant = raw.get("owned", [])
 	var owned: Array = []
 	if raw_owned is Array:
@@ -145,7 +145,7 @@ func _normalize(raw: Dictionary) -> Dictionary:
 		team.append(null)
 	result["team"] = team
 
-	var valid_pets := TowerCatalog.pet_ids()
+	var valid_pets := EterTowerCatalog.pet_ids()
 	var raw_pets: Variant = raw.get("pets", INITIAL_PETS)
 	var pets: Array = []
 	if raw_pets is Array:

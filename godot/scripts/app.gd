@@ -327,7 +327,7 @@ func _show_heroes() -> void:
 		var actions := VBoxContainer.new()
 		actions.custom_minimum_size.x = 92
 		row.add_child(actions)
-		var is_equipped := game_state.data["team"].has(hero_id)
+		var is_equipped: bool = game_state.data["team"].has(hero_id)
 		var toggle := _make_button("REMOVER" if is_equipped else "EQUIPAR")
 		toggle.pressed.connect(_on_toggle_hero.bind(hero_id))
 		actions.add_child(toggle)
@@ -354,7 +354,7 @@ func _show_pets() -> void:
 	var costs := {"Comum": 150, "Incomum": 300, "Raro": 600, "Épico": 1200, "Lendário": 2500, "Mítico": 5000, "Secreto": 10000}
 	for pet_id in EterTowerRules.PETS.keys():
 		var pet: Dictionary = EterTowerRules.PETS[pet_id]
-		var owned := game_state.data["pets"].has(pet_id)
+		var owned: bool = game_state.data["pets"].has(pet_id)
 		var progress: Dictionary = game_state.data["pet_progress"].get(pet_id, {"level": 1, "stars": 0})
 		var card := _make_panel()
 		list.add_child(card)

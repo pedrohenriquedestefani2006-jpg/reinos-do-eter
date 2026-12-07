@@ -68,6 +68,7 @@ Inventário/Forja já é funcional para os nove equipamentos catalogados; Config
 
 ## Native boss challenges
 
+- Three original 16×16 pixel-art boss sprites are rendered in the challenge cards and battle view.
 - Three native boss encounters now mirror the web catalog: Elder Dragon, Void Matriarch and Orynth, with matching base HP, attack and reward values.
 - Bosses unlock sequentially; defeating the previous boss persists the clear and unlocks the next challenge.
 - Boss combat uses the shared native combat engine, including a 50% HP enrage phase (+25% attack), special attacks every third turn and boss-specific persistent effects (burn, poison or curse).

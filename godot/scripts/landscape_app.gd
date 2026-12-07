@@ -505,7 +505,10 @@ func _resolve_action(result: Dictionary, action_name: String) -> void:
 		return
 	if battle_kind != "story":
 		super._resolve_action(result, action_name)
-		if bool(result.get("lost", false)) or (bool(result.get("won", false)) and status_message.to_lower().contains("save falhou")):
+		if bool(result.get("lost", false)):
+			_stop_auto_battle()
+			_show_battle()
+		elif bool(result.get("won", false)) and status_message.to_lower().contains("save falhou"):
 			_stop_auto_battle()
 		return
 	if result.has("error"):

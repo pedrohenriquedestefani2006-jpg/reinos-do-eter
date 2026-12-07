@@ -6,6 +6,7 @@ const GachaRules = preload("res://scripts/gacha_rules.gd")
 const WebSaveImporter = preload("res://scripts/web_save_importer.gd")
 const EquipmentRules = preload("res://scripts/equipment_rules.gd")
 const EquipmentCatalog = preload("res://scripts/equipment_catalog.gd")
+const CampaignRules = preload("res://scripts/campaign_rules.gd")
 
 var failures := 0
 var groups_passed := 0
@@ -25,6 +26,7 @@ func _initialize() -> void:
 	_test_retreat_and_defeat()
 	_test_legacy_save_migration()
 	_test_save_backup_and_corrupt_recovery()
+	_test_campaign_progression_rewards_and_save()
 	if failures > 0:
 		push_error("Godot Tower regression failed: %d assertion(s) across %d groups." % [failures, groups_passed])
 		quit(1)
@@ -39,6 +41,65 @@ func _check(condition: bool, message: String = "Assertion failed") -> void:
 
 func _group_done() -> void:
 	groups_passed += 1
+
+func _test_campaign_progression_rewards_and_save() -> void:
+	var state: Dictionary = GameState.fresh_state()
+	_check(state["stage"] == 1, "A fresh campaign must start at stage one.")
+	_check(CampaignRules.status(state)["completed_count"] == 0)
+	_check(CampaignRules.stage_info(1)["name"] == "Lobo do Crepúsculo")
+	_check(CampaignRules.stage_info(12)["chapter_name"] == "O Abismo do Éter")
+	_check(CampaignRules.stage_info(0).is_empty() and CampaignRules.stage_info(13).is_empty())
+	var first := CampaignRules.new_encounter(state)
+	_check(not first.has("error") and first["kind"] == "story")
+	_check(first["stage"] == 1 and first["enemy"]["hp"] == 100 and first["enemy"]["atk"] == 9)
+	var no_team: Dictionary = GameState.fresh_state()
+	no_team["team"] = [null, null, null, null]
+	_check(CampaignRules.new_encounter(no_team).has("error"), "Campaign must reject an empty team.")
+	var stale := first.duplicate(true)
+	stale["done"] = true
+	stale["won"] = true
+	stale["enemy"]["hp"] = 0
+	state["stage"] = 2
+	_check(CampaignRules.claim_victory(state, stale).has("error"), "A stale encounter must not claim the next stage's reward.")
+	state["stage"] = 1
+	var action := TowerRules.basic_attack(state, first, 0.0, 0.5, 0.5)
+	_check(bool(action.get("won", false)) and bool(first["done"]), "Campaign stage must resolve through the shared native combat engine.")
+	var reward := CampaignRules.claim_victory(state, first)
+	_check(not reward.has("error"))
+	_check(reward["stage_completed"] == 1 and reward["next_stage"] == 2)
+	_check(reward["gold"] == 170 and reward["gems"] == 30 and reward["xp"] == 50)
+	_check(state["stage"] == 2 and state["gold"] == 670 and state["gems"] == 530 and state["clears"] == 1)
+	_check(CampaignRules.claim_victory(state, first).has("error"), "Campaign rewards must be one-time only.")
+	var path := "user://campaign_progress_save.json"
+	var backup := "user://campaign_progress_backup.json"
+	for file_path in [path, backup]:
+		if FileAccess.file_exists(file_path):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(file_path))
+	var store := GameState.new()
+	store.data = state.duplicate(true)
+	_check(store.save_game(path, backup))
+	var loaded := GameState.new()
+	_check(loaded.load_game(path, backup)["stage"] == 2, "Campaign progress must survive save/reload.")
+	var legacy_stage: Dictionary = GameState.new()._normalize({"schema_version": 5, "wave": 4})
+	_check(legacy_stage["stage"] == 1 and legacy_stage["schema_version"] == 6, "Legacy saves must default to the first campaign stage without losing schema migration.")
+	var bounded_stage: Dictionary = GameState.new()._normalize({"stage": 99})
+	_check(bounded_stage["stage"] == 13, "Campaign progress must be clamped to the completed marker.")
+	for file_path in [path, backup]:
+		if FileAccess.file_exists(file_path):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(file_path))
+	var final_state: Dictionary = GameState.fresh_state()
+	final_state["stage"] = 12
+	var final_battle := CampaignRules.new_encounter(final_state)
+	_check(final_battle["enemy"]["name"] == "Orynth, Último dos Deuses")
+	_check(final_battle["enemy"]["hp"] == 3915 and final_battle["enemy"]["atk"] == 125)
+	final_battle["done"] = true
+	final_battle["won"] = true
+	final_battle["enemy"]["hp"] = 0
+	var final_reward := CampaignRules.claim_victory(final_state, final_battle)
+	_check(not final_reward.has("error") and final_reward["campaign_completed"])
+	_check(final_state["stage"] == 13 and CampaignRules.status(final_state)["completed"])
+	_check(CampaignRules.new_encounter(final_state).has("error"), "Completed campaign must not create a thirteenth stage.")
+	_group_done()
 
 func _test_full_catalog() -> void:
 	_check(TowerRules.HEROES.size() == 100, "Native hero catalog must match the 100 web heroes.")
@@ -243,7 +304,7 @@ func _test_legacy_save_migration() -> void:
 	file.close()
 	var loaded := GameState.new()
 	var migrated: Dictionary = loaded.load_game(path, backup, "user://tower_legacy_corrupt.json")
-	_check(migrated["schema_version"] == 5)
+	_check(migrated["schema_version"] == 6)
 	_check(migrated["wave"] == 7 and migrated["gold"] == 1234 and migrated["gems"] == 777)
 	_check(migrated["owned"].size() == 3)
 	_check(migrated["pets"] == ["wisp"] and migrated["active_pet"] == "wisp")
@@ -390,7 +451,8 @@ func _test_web_save_import() -> void:
 		_group_done()
 		return
 	var imported: Dictionary = result["data"]
-	_check(imported["schema_version"] == 5)
+	_check(imported["schema_version"] == 6)
+	_check(imported["stage"] == 8, "Web campaign progress must import into the native stage field.")
 	_check(imported["gems"] == 1234 and imported["gold"] == 5678 and imported["tickets"] == 4)
 	_check(imported["essence"] == 9 and imported["pet_essence"] == 6)
 	_check(imported["level"] == 12 and imported["xp"] == 55 and imported["wave"] == 17 and imported["clears"] == 10)
@@ -439,6 +501,9 @@ func _test_web_save_import() -> void:
 	var old_schema: Dictionary = source.duplicate(true)
 	old_schema["schemaVersion"] = 8
 	_check(WebSaveImporter.parse_json(JSON.stringify(old_schema)).has("error"), "Unsupported web schemas must be rejected explicitly.")
+	var invalid_stage: Dictionary = source.duplicate(true)
+	invalid_stage["stage"] = 14
+	_check(WebSaveImporter.parse_json(JSON.stringify(invalid_stage)).has("error"), "Out-of-range campaign progress must be rejected during import.")
 	_group_done()
 
 

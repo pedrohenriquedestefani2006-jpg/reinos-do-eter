@@ -140,9 +140,14 @@ func _show_home() -> void:
 	_add_label(copy, "SANTUÁRIO DE WISTERIA", 12, COLORS["gold"])
 	_add_label(copy, "Reúna seus guardiões e suba pela Torre do Infinito.", 10, COLORS["text"])
 	_add_label(copy, "Versão nativa em construção · Godot 4.7.2", 9, COLORS["muted"])
-	var enter := _make_button("ABRIR TORRE DO INFINITO  ›", true)
-	enter.pressed.connect(_show_tower)
+	var enter := _make_button("ABRIR CAMPANHA  ›", true)
+	enter.name = "OpenCampaign"
+	enter.pressed.connect(func() -> void: _navigate("campaign"))
 	copy.add_child(enter)
+	var tower_enter := _make_button("TORRE DO INFINITO  ›")
+	tower_enter.name = "OpenTower"
+	tower_enter.pressed.connect(func() -> void: _navigate("tower"))
+	copy.add_child(tower_enter)
 	_add_label(content_host, status_message, 10, COLORS["green"])
 	_add_label(content_host, "A versão web continua preservada como referência de regras e conteúdo.", 9, COLORS["muted"])
 

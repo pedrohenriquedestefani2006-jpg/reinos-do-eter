@@ -4,7 +4,7 @@ class_name EterGameState
 const SAVE_PATH := "user://reinos_do_eter_save.json"
 const BACKUP_PATH := "user://reinos_do_eter_save_backup.json"
 const CORRUPT_PATH := "user://reinos_do_eter_save_corrupt.json"
-const SAVE_VERSION := 5
+const SAVE_VERSION := 6
 const EquipmentCatalog = preload("res://scripts/equipment_catalog.gd")
 const INITIAL_TEAM := ["golem", "crimson", "jade"]
 const INITIAL_PETS := ["wisp"]
@@ -31,6 +31,7 @@ static func fresh_state() -> Dictionary:
 		"level": 1,
 		"xp": 0,
 		"wave": 0,
+		"stage": 1,
 		"clears": 0,
 		"team": INITIAL_TEAM.duplicate(),
 		"owned": [
@@ -108,6 +109,7 @@ func _normalize(raw: Dictionary) -> Dictionary:
 	for key in ["gems", "gold", "tickets", "pity", "essence", "pet_essence", "xp", "clears", "wave"]:
 		result[key] = clampi(int(raw.get(key, result[key])), 0, 49) if key == "pity" else maxi(0, int(raw.get(key, result[key])))
 	result["level"] = maxi(1, int(raw.get("level", result["level"])))
+	result["stage"] = clampi(int(raw.get("stage", result["stage"])), 1, 13)
 	result["schema_version"] = SAVE_VERSION
 	result["web_import_snapshot_json"] = str(raw.get("web_import_snapshot_json", ""))
 	result["web_import_source_schema"] = clampi(int(raw.get("web_import_source_schema", 0)), 0, 9)

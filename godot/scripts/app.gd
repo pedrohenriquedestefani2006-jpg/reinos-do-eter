@@ -152,7 +152,7 @@ func _show_tower() -> void:
 	var summary := _make_panel()
 	content_host.add_child(summary)
 	_add_label(summary, "MELHOR ONDA  ·  %d" % wave, 14, COLORS["gold"])
-	var team_names: Array[String] = []
+	var team_names := PackedStringArray()
 	for hero_id in game_state.data["team"]:
 		if hero_id != null:
 			var hero_data: Dictionary = EterTowerRules.HEROES.get(str(hero_id), {})

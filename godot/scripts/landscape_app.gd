@@ -1,6 +1,7 @@
 extends "res://scripts/app.gd"
 
 const ArenaArt = preload("res://scripts/pixel_arena.gd")
+const GuardianArt = preload("res://scripts/pixel_guardian.gd")
 
 # Full-bleed landscape presentation inspired by the supplied gameplay reference.
 # All combat rules and state transitions remain in the parent application.
@@ -187,15 +188,24 @@ func _show_battle() -> void:
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		card.add_theme_stylebox_override("panel", _panel_style(Color("#241b3d"), COLORS["purple"]))
 		party.add_child(card)
-		var details := VBoxContainer.new()
-		details.add_theme_constant_override("separation", 2)
-		card.add_child(details)
 		var hero_id = game_state.data["team"][slot] if slot < game_state.data["team"].size() else null
+		var card_body := HBoxContainer.new()
+		card_body.add_theme_constant_override("separation", 4)
+		card.add_child(card_body)
+		var details := VBoxContainer.new()
+		details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		details.add_theme_constant_override("separation", 2)
+		card_body.add_child(details)
 		if hero_id == null:
 			_add_label(details, "VAGA %d" % (slot + 1), 8, COLORS["muted"])
 			_add_label(details, "LIVRE", 10, COLORS["text"])
 		else:
 			var hero: Dictionary = EterTowerRules.HEROES.get(str(hero_id), {})
+			var guardian := GuardianArt.new()
+			guardian.name = "GuardianArt_%d" % slot
+			guardian.custom_minimum_size = Vector2(42, 58)
+			guardian.set_guardian(str(hero_id), str(hero.get("role", "Ataque")))
+			card_body.add_child(guardian)
 			_add_label(details, str(hero.get("name", "Guardião")), 9, COLORS["gold"])
 			_add_label(details, "PODER %d" % EterTowerRules.hero_power(game_state.data, str(hero_id)), 8, COLORS["text"])
 			var hero_level := 1

@@ -2,6 +2,7 @@ extends SceneTree
 
 const EnemyArt = preload("res://scripts/pixel_enemy.gd")
 const ArenaArt = preload("res://scripts/pixel_arena.gd")
+const GuardianArt = preload("res://scripts/pixel_guardian.gd")
 const TowerRules = preload("res://scripts/tower_rules.gd")
 
 var failures := 0
@@ -65,6 +66,12 @@ func _run_ui_smoke() -> void:
 	_check(actions != null and actions.get_child_count() == 4, "Combat must expose attack, hero skill, pet skill and retreat actions.")
 	var party := _find_named(app, "PartyRoster")
 	_check(party != null and party.get_child_count() == 1 and party.get_child(0).get_child_count() == 4, "Landscape combat must show four party slots.")
+	var guardian_count := 0
+	for node in party.get_child(0).get_children():
+		for child in node.get_children():
+			if child.get_script() == GuardianArt:
+				guardian_count += 1
+	_check(guardian_count == 3, "The three currently equipped heroes must render original pixel-art guardian sprites.")
 	app.call("_on_retreat")
 	await process_frame
 	app.call("_show_heroes")

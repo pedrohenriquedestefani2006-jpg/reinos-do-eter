@@ -119,13 +119,15 @@ func _run_ui_smoke() -> void:
 	app.call("_show_heroes")
 	await process_frame
 	var host: VBoxContainer = app.get("content_host")
-	_check(host.get_child_count() >= 5, "Heroes screen must render summary, roster and scroll container.")
-	var hero_scroll: ScrollContainer = null
-	for child in host.get_children():
-		if child is ScrollContainer:
-			hero_scroll = child
-			break
-	_check(hero_scroll != null and hero_scroll.get_child_count() == 1, "Heroes roster must be scrollable.")
+	_check(host.get_child_count() >= 4, "Heroes screen must render title, summary, index and collection footer.")
+	var hero_scroll := _find_named(app, "HeroIndexScroll") as ScrollContainer
+	var hero_grid := _find_named(app, "HeroIndexGrid") as GridContainer
+	_check(hero_scroll != null and hero_scroll.get_child_count() == 1, "Hero index must be scrollable.")
+	_check(hero_grid != null and hero_grid.get_child_count() == 100, "Hero index must render all 100 compact catalog cards.")
+	_check(_find_named(app, "SelectedHeroDetails") != null and _find_named(app, "SelectedHeroPortrait") != null, "Hero index must show the selected hero portrait and detail panel.")
+	app.call("_select_hero", "golem")
+	await process_frame
+	_check(_find_named(app, "SelectedHeroToggle") != null, "Owned hero detail must expose the team equip/remove action.")
 	app.call("_show_pets")
 	await process_frame
 	host = app.get("content_host")

@@ -20,6 +20,7 @@ const ENEMIES := [
 ]
 const CRIT_CHANCE := 0.08
 const CRIT_MULTIPLIER := 1.75
+const MAX_HERO_LEVEL := 10000
 
 static func hero_data(state: Dictionary) -> Dictionary:
 	for hero_id in state.get("team", []):
@@ -438,6 +439,8 @@ static func claim_victory(state: Dictionary, battle: Dictionary) -> Dictionary:
 static func upgrade_hero(state: Dictionary, hero_id: String) -> Dictionary:
 	for hero in state.get("owned", []):
 		if str(hero["id"]) == hero_id:
+			if int(hero.get("level", 1)) >= MAX_HERO_LEVEL:
+				return {"error": "Herói já está no nível máximo (%d)." % MAX_HERO_LEVEL}
 			var cost := int(hero["level"]) * 100
 			if int(state["gold"]) < cost:
 				return {"error": "Ouro insuficiente"}

@@ -456,6 +456,8 @@ func _test_native_equipment_and_forge() -> void:
 	_check(not equipped.has("error") and state["equipped"]["golem"]["weapon"] == "test-iron-sword")
 	_check(TowerRules.hero_power(state, "golem") == roundi(205.0 + 13.44), "Gear stats and level scaling must contribute to hero power.")
 	_check(not EquipmentRules.equip(state, "crimson", "test-iron-sword").has("error"))
+	var equipped_save: Dictionary = GameState.new()._normalize(state)
+	_check(equipped_save["equipped"]["crimson"]["weapon"] == "test-iron-sword", "Equipped gear must survive native save normalization.")
 	_check(not state["equipped"]["golem"].has("weapon") and state["equipped"]["crimson"]["weapon"] == "test-iron-sword", "A gear item must never be equipped by two heroes.")
 	_check(EquipmentRules.unequip(state, "crimson", "weapon")["uid"] == "test-iron-sword")
 	_check(TowerRules.hero_power(state, "golem") == original_power)

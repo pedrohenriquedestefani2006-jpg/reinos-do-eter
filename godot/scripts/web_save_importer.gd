@@ -161,6 +161,8 @@ static func parse_json(raw_text: String) -> Dictionary:
 		"stage": int(stage_value),
 		"dungeon": {"day": dungeon_day, "entries": int(dungeon_entries), "floor": int(dungeon_floor)},
 		"clears": maxi(0, int(source.get("clears", 0))),
+		"boss_wins": maxi(0, int(source.get("bossWins", 0))),
+		"boss_clears": source.get("bossClears", []).duplicate(true) if source.get("bossClears", []) is Array else [],
 		"team": team,
 		"owned": owned,
 		"pets": pets,

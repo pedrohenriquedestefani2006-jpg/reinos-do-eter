@@ -86,6 +86,21 @@ jobs:
           fi
           echo "$BOSS_OUTPUT" | grep -F "Boss progression simulation: 10368 deterministic scenarios with production Tower boss stats, real equipment and sixteen fixed RNG seeds (20736 repeated combat resolutions), 0 failures."
 
+      - name: Run native boss rules regression
+        shell: bash
+        run: |
+          set -euo pipefail
+          BOSS_RULES_OUTPUT="$("$GODOT_BIN" --headless --path godot --script res://tests/boss_rules_regression.gd 2>&1)" || {
+            echo "$BOSS_RULES_OUTPUT"
+            exit 1
+          }
+          echo "$BOSS_RULES_OUTPUT"
+          if grep -E "SCRIPT ERROR:|ERROR:" <<< "$BOSS_RULES_OUTPUT"; then
+            echo "Native boss rules regression emitted script or engine errors."
+            exit 1
+          fi
+          echo "$BOSS_RULES_OUTPUT" | grep -F "Native boss regression: 3 boss encounters, unlock chain, enrage, signature status, rewards and save migration; 0 failures."
+
       - name: Run native UI smoke
         shell: bash
         run: |
@@ -99,7 +114,7 @@ jobs:
             echo "Native UI smoke emitted script or engine errors."
             exit 1
           fi
-          echo "$UI_OUTPUT" | grep -F "Godot UI smoke: landscape shell, 12 Tower monsters, 12-stage campaign, five-floor dungeon map, daily entry persistence, unique dungeon pixel art, campaign battle, battlefield HUD, four party slots, combat actions, heroes, pets, summon portal, equipment inventory, forge and web save import loaded; 0 failures."
+          echo "$UI_OUTPUT" | grep -F "Godot UI smoke: landscape shell, native boss challenge menu and battle, 12 Tower monsters, 12-stage campaign, five-floor dungeon map, daily entry persistence, unique dungeon pixel art, campaign battle, battlefield HUD, four party slots, combat actions, heroes, pets, summon portal, equipment inventory, forge and web save import loaded; 0 failures."
 
       - name: Install virtual display for rendered screenshots
         run: |

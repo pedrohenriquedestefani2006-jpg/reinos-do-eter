@@ -417,7 +417,28 @@ func _begin_campaign_stage() -> void:
 	status_message = "Fase %02d iniciada. Derrote %s." % [int(battle["stage"]), str(battle["enemy"]["name"])]
 	_show_battle()
 
-	func_placeholder
+func _resolve_action(result: Dictionary, action_name: String) -> void:
+	var battle_kind := str(battle.get("kind", ""))
+	if battle_kind == "dungeon":
+		if result.has("error"):
+			status_message = str(result["error"])
+			_show_battle()
+			return
+		var dungeon_message := "%s: %d de dano. Contra-ataque: %d." % [action_name, int(result.get("damage", 0)), int(result.get("incoming", 0))]
+		if result.has("effect"):
+			dungeon_message = "%s · %s · contra-ataque: %d." % [action_name, str(result["effect"]), int(result.get("incoming", 0))]
+		battle["last_message"] = dungeon_message
+		if bool(result.get("won", false)):
+			_claim_encounter_reward()
+		elif bool(result.get("lost", false)):
+			status_message = "Sua equipe foi derrotada. A entrada foi consumida; o andar continua disponível na próxima tentativa."
+			_show_battle()
+		else:
+			_show_battle()
+		return
+	if battle_kind != "story":
+		super._resolve_action(result, action_name)
+		return
 	if result.has("error"):
 		status_message = str(result["error"])
 		_show_battle()
@@ -427,7 +448,7 @@ func _begin_campaign_stage() -> void:
 		message = "%s · %s · contra-ataque: %d." % [action_name, str(result["effect"]), int(result.get("incoming", 0))]
 	battle["last_message"] = message
 	if bool(result.get("won", false)):
-		_claim_campaign_reward()
+		_claim_encounter_reward()
 	elif bool(result.get("lost", false)):
 		status_message = "Sua equipe foi derrotada. A fase continua disponível; fortaleça os guardiões e tente novamente."
 		_show_battle()

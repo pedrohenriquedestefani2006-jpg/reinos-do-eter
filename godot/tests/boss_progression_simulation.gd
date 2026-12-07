@@ -19,6 +19,13 @@ const BOSS_ENCOUNTERS := [
 	{"mode":"campaign","index":12},
 	{"mode":"dungeon","index":5}
 ]
+# Hypothetical Tower-only what-if factors. These never alter production rules.
+const TOWER_TUNING_VARIANTS := [
+	{"id":"baseline","hp":1.0,"atk":1.0},
+	{"id":"mild","hp":0.9,"atk":0.9},
+	{"id":"moderate","hp":0.8,"atk":0.8},
+	{"id":"strong","hp":0.7,"atk":0.7}
+]
 const PRESETS := [
 	{"id":"starter","hero_level":1,"hero_stars":0,"pet_level":1,"pet_stars":0,"gear_level":1},
 	{"id":"midgame","hero_level":10,"hero_stars":2,"pet_level":10,"pet_stars":2,"gear_level":10},
@@ -31,7 +38,7 @@ const GEAR_TIERS := {
 }
 const DUNGEON_DAY := "2099-01-01"
 const MAX_TURNS := 250
-const EXPECTED_SCENARIOS := 10368
+const EXPECTED_SCENARIOS := 20736
 
 var failures := 0
 var aggregate: Dictionary = {}
@@ -43,7 +50,7 @@ func _initialize() -> void:
 		quit(1)
 		return
 	_print_report()
-	print("Boss progression simulation: %d deterministic scenarios across hero/pet progression and three real equipment tiers (%d repeated combat resolutions), 0 failures." % [EXPECTED_SCENARIOS, EXPECTED_SCENARIOS * 2])
+	print("Boss tuning simulation: %d deterministic scenarios across progression, real equipment and Tower-only what-if factors (%d repeated combat resolutions), 0 failures." % [EXPECTED_SCENARIOS, EXPECTED_SCENARIOS * 2])
 	quit(0)
 
 func _check(condition: bool, message: String) -> void:
@@ -173,9 +180,14 @@ func _record(key: String, result: Dictionary) -> void:
 	row["hp"] += float(result["remaining_hp"])
 	row["incoming"] += int(result["incoming"])
 
-func _run_case(state: Dictionary, scenario: Dictionary, preset: Dictionary, tier: String, formation: String, seed_value: int) -> void:
+func _run_case(state: Dictionary, scenario: Dictionary, preset: Dictionary, tier: String, formation: String, tuning: Dictionary, seed_value: int) -> void:
 	var case_state: Dictionary = state.duplicate(true)
 	var battle: Dictionary = _new_encounter(case_state, str(scenario["mode"]), int(scenario["index"]))
+	if str(scenario["mode"]) == "tower":
+		var adjusted_hp := maxi(1, roundi(float(battle["enemy"]["hp"]) * float(tuning["hp"])))
+		battle["enemy"]["hp"] = adjusted_hp
+		battle["enemy"]["max_hp"] = adjusted_hp
+		battle["enemy"]["atk"] = maxi(1, roundi(float(battle["enemy"]["atk"]) * float(tuning["atk"])))
 	_check(bool(battle.get("is_boss",false)), "Progression matrix must only contain confirmed boss encounters.")
 	if battle.has("error"):
 		_check(false, "Boss encounter must initialize: " + str(battle["error"]))
@@ -189,7 +201,7 @@ func _run_case(state: Dictionary, scenario: Dictionary, preset: Dictionary, tier
 	var repeat_battle: Dictionary = _new_encounter(repeat_state, str(scenario["mode"]), int(scenario["index"]))
 	var repeat_result := _simulate(repeat_state, repeat_battle, seed_value)
 	_check(result == repeat_result, "Same boss/preset/gear/seed must reproduce identical combat results.")
-	var key := "%s|%s|%s|%s" % [str(scenario["mode"]),formation,str(preset["id"]),tier]
+	var key := "%s|%s|%s|%s|%s" % [str(scenario["mode"]),formation,str(preset["id"]),tier,str(tuning["id"])]
 	_record(key,result)
 
 func _run_benchmark() -> void:
@@ -209,10 +221,13 @@ func _run_benchmark() -> void:
 					_check(power > 0, "Progressed and equipped team must have positive power.")
 					for scenario_index in range(BOSS_ENCOUNTERS.size()):
 						var scenario: Dictionary = BOSS_ENCOUNTERS[scenario_index]
-						for seed_index in range(RNG_SEEDS.size()):
-							var seed_value := int(RNG_SEEDS[seed_index]) + scenario_index * 100003 + pet_index * 1009 + formation_index * 101 + preset_index * 11 + tier_index * 3
-							_run_case(state, scenario, preset, tier, formation, seed_value)
-							total += 1
+						var tunings: Array = TOWER_TUNING_VARIANTS if str(scenario["mode"]) == "tower" else [TOWER_TUNING_VARIANTS[0]]
+						for tuning_index in range(tunings.size()):
+							var tuning: Dictionary = tunings[tuning_index]
+							for seed_index in range(RNG_SEEDS.size()):
+								var seed_value := int(RNG_SEEDS[seed_index]) + scenario_index * 100003 + pet_index * 1009 + formation_index * 101 + preset_index * 11 + tier_index * 3
+								_run_case(state, scenario, preset, tier, formation, tuning, seed_value)
+								total += 1
 	_check(total == EXPECTED_SCENARIOS, "Expected %d progression scenarios, got %d." % [EXPECTED_SCENARIOS,total])
 
 func _print_report() -> void:
@@ -221,7 +236,22 @@ func _print_report() -> void:
 		for formation in FORMATIONS:
 			for preset in PRESETS:
 				for tier in ["common","rare","epic"]:
-					var key := "%s|%s|%s|%s" % [mode,formation,str(preset["id"]),tier]
+					var key := "%s|%s|%s|%s|baseline" % [mode,formation,str(preset["id"]),tier]
+					var row: Dictionary = aggregate[key]
+					var runs := float(row["runs"])
+					print("%s | %s | %s | wins=%d/%d (%.1f%%) | avg_turns=%.2f | avg_hp=%.2f | avg_incoming=%.2f" % [
+						formation,str(preset["id"]),tier,int(row["wins"]),int(row["runs"]),
+						100.0*float(row["wins"])/runs,float(row["turns"])/runs,
+						float(row["hp"])/runs,float(row["incoming"])/runs
+					])
+	print("TOWER WHAT-IF FACTORS (hypothetical only; production stats unchanged)")
+	for tuning_index in range(1, TOWER_TUNING_VARIANTS.size()):
+		var tuning: Dictionary = TOWER_TUNING_VARIANTS[tuning_index]
+		print("TOWER FACTOR: ",str(tuning["id"])," hp=",str(tuning["hp"])," atk=",str(tuning["atk"]))
+		for formation in FORMATIONS:
+			for preset in PRESETS:
+				for tier in ["common","rare","epic"]:
+					var key := "tower|%s|%s|%s|%s" % [formation,str(preset["id"]),tier,str(tuning["id"])]
 					var row: Dictionary = aggregate[key]
 					var runs := float(row["runs"])
 					print("%s | %s | %s | wins=%d/%d (%.1f%%) | avg_turns=%.2f | avg_hp=%.2f | avg_incoming=%.2f" % [

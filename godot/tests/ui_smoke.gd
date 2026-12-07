@@ -11,7 +11,7 @@ func _check(condition: bool, message: String) -> void:
 		push_error(message)
 
 func _find_enemy_art(node: Node) -> Node:
-	if node is EnemyArt:
+	if node.get_script() == EnemyArt:
 		return node
 	for child in node.get_children():
 		var found := _find_enemy_art(child)

@@ -56,6 +56,21 @@ jobs:
             exit 1
           fi
           echo "$TEST_OUTPUT" | grep -E "Godot Tower regression: [0-9]+ groups passed, 0 failures\."
+      - name: Run deterministic combat simulations
+        shell: bash
+        run: |
+          set -euo pipefail
+          SIM_OUTPUT="$("$GODOT_BIN" --headless --path godot --script res://tests/combat_simulation.gd 2>&1)" || {
+            echo "$SIM_OUTPUT"
+            exit 1
+          }
+          echo "$SIM_OUTPUT"
+          if grep -E "SCRIPT ERROR:|ERROR:" <<< "$SIM_OUTPUT"; then
+            echo "Combat simulation emitted script or engine errors."
+            exit 1
+          fi
+          echo "$SIM_OUTPUT" | grep -F "Combat simulation: 60 deterministic encounters, 0 failures."
+
       - name: Run native UI smoke
         shell: bash
         run: |

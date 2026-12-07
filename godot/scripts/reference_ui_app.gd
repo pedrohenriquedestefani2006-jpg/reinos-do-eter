@@ -244,19 +244,11 @@ func _show_heroes() -> void:
 		var hero: Dictionary = EterTowerRules.HEROES[hero_id]
 		var owned := _owned_hero(hero_id)
 		var rarity := str(hero.get("rarity", "Comum"))
-		var card := Button.new()
+		var card := preload("res://scripts/hero_collection_card.gd").new()
 		card.name = "HeroCard_" + hero_id.replace("-", "_")
-		card.custom_minimum_size = Vector2(0, 48)
+		card.custom_minimum_size = Vector2(0, 88)
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		card.focus_mode = Control.FOCUS_NONE
-		card.text = "%s\n%s" % [str(hero.get("emoji", "✦")), str(hero.get("name", hero_id))]
-		card.add_theme_font_size_override("font_size", 7)
-		card.add_theme_color_override("font_color", Color("#fff4d5") if not owned.is_empty() else Color("#a79ab9"))
-		var fill := Color("#3b2a65") if not owned.is_empty() else Color("#211b35")
-		var border := _rarity_tint(rarity)
-		card.add_theme_stylebox_override("normal", _panel_style(fill, border))
-		card.add_theme_stylebox_override("hover", _panel_style(Color("#514078"), Color("#fff0a0")))
-		card.add_theme_stylebox_override("pressed", _panel_style(Color("#241a42"), Color("#fff0a0")))
+		card.setup(hero_id, hero, not owned.is_empty(), rarity, _rarity_tint(rarity))
 		card.pressed.connect(_select_hero.bind(hero_id))
 		grid.add_child(card)
 

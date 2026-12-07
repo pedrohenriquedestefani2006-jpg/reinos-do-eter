@@ -76,14 +76,6 @@ func _test_team_and_gear_automation() -> void:
 	var before := state.duplicate(true)
 	var recommendation := TeamAutomation.recommend_team(state)
 	_check(not recommendation.has("error") and recommendation["team"].size() == 4, "Team assistant must recommend four valid party slots.")
-	var strongest_id := ""
-	var strongest_power := -1
-	for entry in state["owned"]:
-		var candidate_id := str(entry["id"])
-		var candidate_power := TowerRules.hero_power(state, candidate_id)
-		if candidate_power > strongest_power or (candidate_power == strongest_power and candidate_id < strongest_id):
-			strongest_id = candidate_id
-			strongest_power = candidate_power
 	_check(recommendation.has("recommended_score") and recommendation.has("passives") and recommendation.has("synergy"), "Team preview must expose combat score, passives and role synergy.")
 	_check(state == before, "Team recommendation must be preview-only and never mutate the save.")
 	var no_owned: Dictionary = GameState.fresh_state()

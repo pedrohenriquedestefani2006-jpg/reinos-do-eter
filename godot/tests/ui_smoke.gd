@@ -131,7 +131,9 @@ func _run_ui_smoke() -> void:
 	_check(_find_named(app, "CombatHud") != null, "Landscape combat HUD must be present.")
 	app.call("_navigate", "summon")
 	await process_frame
-	_check(_find_named(app, "SummonPortalArt") != null, "Summon screen must render the illustrated portal feature panel.")
+	var summon_banner := _find_named(app, "SummonPortalArt") as TextureRect
+	_check(summon_banner != null, "Summon screen must render its illustrated feature banner.")
+	_check(summon_banner != null and summon_banner.texture != null and summon_banner.texture.resource_path.ends_with("summon_wisteria_banner.png"), "Summon banner must load the integrated Wisteria pixel-art asset.")
 	_check(_find_named(app, "FeaturedSummonGuardian") != null, "Summon feature panel must show its featured pixel guardian portrait.")
 	_check(_find_named(app, "SummonGem1") != null and _find_named(app, "SummonGem10") != null, "Summon panel must preserve one-pull and ten-pull actions.")
 	app.call("_begin_tower")

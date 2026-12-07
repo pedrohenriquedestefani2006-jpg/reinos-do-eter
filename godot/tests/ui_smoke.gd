@@ -216,6 +216,7 @@ func _run_ui_smoke() -> void:
 	var hero_grid := _find_named(app, "HeroIndexGrid") as GridContainer
 	_check(hero_scroll != null and hero_scroll.get_child_count() == 1, "Hero index must be scrollable.")
 	_check(hero_grid != null and hero_grid.get_child_count() == 100, "Hero index must render all 100 compact catalog cards.")
+	_check(hero_grid != null and hero_grid.columns == 4, "Hero cards must use the wider four-column layout for readable names on landscape screens.")
 	if hero_grid != null:
 		var illustrated_cards := 0
 		for hero_card in hero_grid.get_children():
@@ -223,6 +224,9 @@ func _run_ui_smoke() -> void:
 				illustrated_cards += 1
 		_check(illustrated_cards == 100, "All 100 hero cards must contain their own interactive pixel-art portrait.")
 	_check(_find_named(app, "SelectedHeroDetails") != null and _find_named(app, "SelectedHeroPortrait") != null, "Hero index must show the selected hero portrait and detail panel.")
+	_check(_find_named(app, "SelectedHeroDetailsScroll") is ScrollContainer, "Selected hero details must remain scrollable on short landscape screens.")
+	var selected_card := _find_named(app, "HeroCard_golem") as Button
+	_check(selected_card != null and bool(selected_card.get_meta("is_selected_hero", false)), "The currently selected hero card must have a persistent selected state.")
 	app.call("_select_hero", "golem")
 	await process_frame
 	_check(_find_named(app, "SelectedHeroToggle") != null, "Owned hero detail must expose the team equip/remove action.")

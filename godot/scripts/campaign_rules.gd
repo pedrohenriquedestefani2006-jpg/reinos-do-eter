@@ -81,7 +81,8 @@ static func new_encounter(state: Dictionary) -> Dictionary:
 static func claim_victory(state: Dictionary, battle: Dictionary) -> Dictionary:
 	if str(battle.get("kind", "")) != "story":
 		return {"error": "Esta batalha não pertence à campanha."}
-	if not bool(battle.get("done", false)) or not bool(battle.get("won", false)) or int(battle.get("enemy", {}).get("hp", 1)) > 0:
+	var enemy: Dictionary = battle.get("enemy", {})
+	if not bool(battle.get("done", false)) or not bool(battle.get("won", false)) or int(enemy.get("hp", 1)) > 0:
 		return {"error": "Vitória da campanha ainda não confirmada."}
 	if bool(battle.get("reward_claimed", false)):
 		return {"error": "Recompensa desta fase já foi resgatada."}

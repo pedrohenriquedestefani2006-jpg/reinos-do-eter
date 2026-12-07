@@ -11,6 +11,12 @@ const EquipmentCatalog = preload("res://scripts/equipment_catalog.gd")
 const CampaignRules = preload("res://scripts/campaign_rules.gd")
 const DungeonRules = preload("res://scripts/dungeon_rules.gd")
 
+class FailingGameState:
+	extends "res://scripts/game_state.gd"
+
+	func save_game(_path: String = "user://reinos_do_eter_save.json", _backup_path: String = "user://reinos_do_eter_save_backup.json") -> bool:
+		return false
+
 var failures := 0
 
 func _initialize() -> void:
@@ -294,6 +300,31 @@ func _run_ui_smoke() -> void:
 		await process_frame
 	live_state = game_state.get("data")
 	_check(not live_state["equipped"].has("golem") or not live_state["equipped"]["golem"].has("weapon"), "Unequip button must remove the gear slot.")
+	# Inject a deterministic save failure without touching the real user:// save files.
+	var original_game_state: Object = game_state
+	var failing_state = FailingGameState.new()
+	failing_state.data = game_state.get("data").duplicate(true)
+	var before_dungeon_failure: Dictionary = failing_state.data.duplicate(true)
+	app.set("game_state", failing_state)
+	app.call("_begin_dungeon_floor")
+	_check(failing_state.data == before_dungeon_failure, "Dungeon entry save failure must roll back the consumed entry and preserve the full state.")
+	_check(app.get("battle").is_empty(), "Dungeon entry save failure must not leave a live battle behind.")
+	# A claimed campaign reward must also roll back and stop AUTO if persistence fails.
+	var failed_claim_battle: Dictionary = CampaignRules.new_encounter(failing_state.data)
+	failed_claim_battle["enemy"]["hp"] = 0
+	failed_claim_battle["done"] = true
+	failed_claim_battle["won"] = true
+	app.set("battle", failed_claim_battle)
+	var before_reward_failure: Dictionary = failing_state.data.duplicate(true)
+	app.set("auto_battle_enabled", true)
+	app.set("auto_battle_mode", "story")
+	app.get("auto_battle_timer").start()
+	app.call("_claim_encounter_reward")
+	_check(failing_state.data == before_reward_failure, "Reward save failure must restore the exact previous progression and balances.")
+	_check(not bool(app.get("battle").get("reward_claimed", false)), "Reward save failure must leave the reward claim retryable.")
+	_check(not bool(app.get("auto_battle_enabled")) and app.get("auto_battle_timer").is_stopped(), "Reward save failure must stop AUTO and its timer.")
+	app.set("game_state", original_game_state)
+	state = game_state.get("data")
 	app.call("_navigate", "settings")
 	await process_frame
 	_check(_find_named(app, "ImportWebSave") != null, "Settings must expose web save import.")

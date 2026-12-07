@@ -84,7 +84,7 @@ jobs:
             echo "Boss progression simulation emitted script or engine errors."
             exit 1
           fi
-          echo "$BOSS_OUTPUT" | grep -F "Boss progression simulation: 5184 deterministic scenarios across hero/pet progression and three real equipment tiers (10368 repeated combat resolutions), 0 failures."
+          echo "$BOSS_OUTPUT" | grep -F "Boss progression simulation: 10368 deterministic scenarios across hero/pet progression and three real equipment tiers (20736 repeated combat resolutions), 0 failures."
 
       - name: Run native UI smoke
         shell: bash

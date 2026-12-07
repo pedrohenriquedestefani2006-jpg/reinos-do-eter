@@ -10,7 +10,7 @@ const EquipmentRules = preload("res://scripts/equipment_rules.gd")
 
 const PETS := ["wisp", "fox", "drake", "celestial"]
 const FORMATIONS := ["starter", "raw_power", "tactical"]
-const RNG_SEEDS := [101, 997, 2027, 4099, 8191, 16381, 32771, 65521]
+const RNG_SEEDS := [101, 997, 2027, 4099, 8191, 16381, 32771, 65521, 131071, 262139, 524287, 1048573, 2097143, 4194301, 8388593, 16777213]
 const BOSS_ENCOUNTERS := [
 	{"mode":"tower","index":11},
 	{"mode":"tower","index":23},
@@ -31,7 +31,7 @@ const GEAR_TIERS := {
 }
 const DUNGEON_DAY := "2099-01-01"
 const MAX_TURNS := 250
-const EXPECTED_SCENARIOS := 5184
+const EXPECTED_SCENARIOS := 10368
 
 var failures := 0
 var aggregate: Dictionary = {}

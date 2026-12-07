@@ -243,7 +243,7 @@ func _test_legacy_save_migration() -> void:
 	file.close()
 	var loaded := GameState.new()
 	var migrated: Dictionary = loaded.load_game(path, backup, "user://tower_legacy_corrupt.json")
-	_check(migrated["schema_version"] == 4)
+	_check(migrated["schema_version"] == 5)
 	_check(migrated["wave"] == 7 and migrated["gold"] == 1234 and migrated["gems"] == 777)
 	_check(migrated["owned"].size() == 3)
 	_check(migrated["pets"] == ["wisp"] and migrated["active_pet"] == "wisp")
@@ -433,6 +433,9 @@ func _test_web_save_import() -> void:
 	var invalid_team: Dictionary = source.duplicate(true)
 	invalid_team["team"] = ["golem", "golem", null, null]
 	_check(WebSaveImporter.parse_json(JSON.stringify(invalid_team)).has("error"), "Duplicate team slots must be rejected.")
+	var bad_gear: Dictionary = source.duplicate(true)
+	bad_gear["equipment"][0]["itemId"] = "unknown-equipment"
+	_check(WebSaveImporter.parse_json(JSON.stringify(bad_gear)).has("error"), "Unknown equipment IDs must be rejected.")
 	var old_schema: Dictionary = source.duplicate(true)
 	old_schema["schemaVersion"] = 8
 	_check(WebSaveImporter.parse_json(JSON.stringify(old_schema)).has("error"), "Unsupported web schemas must be rejected explicitly.")
@@ -470,4 +473,18 @@ func _test_native_equipment_and_forge() -> void:
 	_check(EquipmentRules.upgrade_cost(maxed, "max-gear") == -1, "Equipment level must cap at 20.")
 	var persisted: Dictionary = GameState.new()._normalize(state)
 	_check(persisted["equipment"].size() == 1 and persisted["equipped"].is_empty())
+	var save_path := "user://equipment_roundtrip.json"
+	var backup_path := "user://equipment_roundtrip_backup.json"
+	for path in [save_path, backup_path]:
+		if FileAccess.file_exists(path):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	var store := GameState.new()
+	store.data = equipped_save
+	_check(store.save_game(save_path, backup_path), "Equipped gear save must succeed.")
+	var loaded_store := GameState.new()
+	var loaded := loaded_store.load_game(save_path, backup_path)
+	_check(loaded["equipment"].size() == 1 and loaded["equipped"]["crimson"]["weapon"] == "test-iron-sword", "Gear and its owner must survive save/reload.")
+	for path in [save_path, backup_path]:
+		if FileAccess.file_exists(path):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	_group_done()

@@ -75,11 +75,27 @@ var selected_equipment_hero: String = ""
 
 func _build_shell() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var background := ColorRect.new()
-	background.color = Color("#100b1e")
-	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(background)
+	var background_base := ColorRect.new()
+	background_base.color = Color("#100b1e")
+	background_base.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	background_base.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(background_base)
+
+	var sanctuary := TextureRect.new()
+	sanctuary.name = "SanctuaryBackground"
+	sanctuary.texture = load("res://assets/backgrounds/wisteria_sanctuary.png")
+	sanctuary.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	sanctuary.stretch_mode = TextureRect.STRETCH_SCALE
+	sanctuary.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	sanctuary.modulate = Color(0.88, 0.82, 1.0, 0.78)
+	sanctuary.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(sanctuary)
+
+	var background_shade := ColorRect.new()
+	background_shade.color = Color(0.035, 0.015, 0.09, 0.24)
+	background_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	background_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(background_shade)
 
 	var shell := VBoxContainer.new()
 	shell.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -139,7 +155,9 @@ func _build_shell() -> void:
 	var main_panel := PanelContainer.new()
 	main_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	main_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	main_panel.add_theme_stylebox_override("panel", _panel_style(Color("#17112a"), COLORS["purple"]))
+	var main_fill := Color("#17112a")
+	main_fill.a = 0.86
+	main_panel.add_theme_stylebox_override("panel", _panel_style(main_fill, COLORS["purple"]))
 	body.add_child(main_panel)
 	var margin := MarginContainer.new()
 	margin.add_theme_constant_override("margin_left", 7)

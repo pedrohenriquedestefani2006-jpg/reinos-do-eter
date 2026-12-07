@@ -92,6 +92,7 @@ func _show_battle() -> void:
 	var enemy: Dictionary = battle["enemy"]
 
 	var hud := HBoxContainer.new()
+	hud.name = "CombatHud"
 	hud.add_theme_constant_override("separation", 8)
 	content_host.add_child(hud)
 	var wave_label := _add_label(hud, "ONDA %03d" % (int(battle["wave"]) + 1), 17, COLORS["gold"])
@@ -100,6 +101,7 @@ func _show_battle() -> void:
 	team_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 
 	var arena := _make_panel()
+	arena.name = "Battlefield"
 	arena.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	content_host.add_child(arena)
 	var arena_row := HBoxContainer.new()
@@ -130,6 +132,7 @@ func _show_battle() -> void:
 	_add_label(enemy_info, "ATQ %d   ·   TURNO %d" % [int(enemy["atk"]), int(battle["turn"])], 9, COLORS["muted"])
 
 	var action_row := HBoxContainer.new()
+	action_row.name = "CombatActions"
 	action_row.add_theme_constant_override("separation", 5)
 	content_host.add_child(action_row)
 	var attack := _make_button("⚔ ATACAR", true)
@@ -162,6 +165,7 @@ func _show_battle() -> void:
 	action_row.add_child(retreat)
 
 	var party_panel := _make_panel()
+	party_panel.name = "PartyRoster"
 	content_host.add_child(party_panel)
 	var party := HBoxContainer.new()
 	party.add_theme_constant_override("separation", 5)
@@ -182,7 +186,12 @@ func _show_battle() -> void:
 			var hero: Dictionary = EterTowerRules.HEROES.get(str(hero_id), {})
 			_add_label(details, str(hero.get("name", "Guardião")), 9, COLORS["gold"])
 			_add_label(details, "PODER %d" % EterTowerRules.hero_power(game_state.data, str(hero_id)), 8, COLORS["text"])
-			_add_label(details, "NÍVEL %d" % int(EterTowerRules.owned_hero(game_state.data, str(hero_id)).get("level", 1)), 7, COLORS["muted"])
+			var hero_level := 1
+			for owned_hero in game_state.data["owned"]:
+				if str(owned_hero["id"]) == str(hero_id):
+					hero_level = int(owned_hero["level"])
+					break
+			_add_label(details, "NÍVEL %d" % hero_level, 7, COLORS["muted"])
 
 	var log := _add_label(content_host, str(battle.get("last_message", "A batalha começou!")), 8, COLORS["muted"])
 	if bool(battle["done"]) and not bool(battle["won"]):

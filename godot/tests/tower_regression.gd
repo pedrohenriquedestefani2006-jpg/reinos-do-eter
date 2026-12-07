@@ -153,7 +153,7 @@ func _test_campaign_progression_rewards_and_save() -> void:
 	var loaded := GameState.new()
 	_check(loaded.load_game(path, backup)["stage"] == 2, "Campaign progress must survive save/reload.")
 	var legacy_stage: Dictionary = GameState.new()._normalize({"schema_version": 5, "wave": 4})
-	_check(legacy_stage["stage"] == 1 and legacy_stage["schema_version"] == 7, "Legacy saves must default to the first campaign stage without losing schema migration.")
+	_check(legacy_stage["stage"] == 1 and legacy_stage["schema_version"] == 8, "Legacy saves must default to the first campaign stage without losing schema migration.")
 	var bounded_stage: Dictionary = GameState.new()._normalize({"stage": 99})
 	_check(bounded_stage["stage"] == 13, "Campaign progress must be clamped to the completed marker.")
 	for file_path in [path, backup]:
@@ -477,7 +477,7 @@ func _test_legacy_save_migration() -> void:
 	file.close()
 	var loaded := GameState.new()
 	var migrated: Dictionary = loaded.load_game(path, backup, "user://tower_legacy_corrupt.json")
-	_check(migrated["schema_version"] == 7)
+	_check(migrated["schema_version"] == 8)
 	_check(migrated["wave"] == 7 and migrated["gold"] == 1234 and migrated["gems"] == 777)
 	_check(migrated["owned"].size() == 3)
 	_check(migrated["pets"] == ["wisp"] and migrated["active_pet"] == "wisp")
@@ -624,7 +624,7 @@ func _test_web_save_import() -> void:
 		_group_done()
 		return
 	var imported: Dictionary = result["data"]
-	_check(imported["schema_version"] == 7)
+	_check(imported["schema_version"] == 8)
 	_check(imported["stage"] == 8, "Web campaign progress must import into the native stage field.")
 	_check(imported["dungeon"]["day"] == "2026-12-07" and imported["dungeon"]["entries"] == 2 and imported["dungeon"]["floor"] == 4, "Web dungeon daily state must import into the native save.")
 	_check(imported["gems"] == 1234 and imported["gold"] == 5678 and imported["tickets"] == 4)

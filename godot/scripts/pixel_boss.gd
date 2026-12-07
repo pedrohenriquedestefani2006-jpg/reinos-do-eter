@@ -16,7 +16,7 @@ const PALETTE := {
 }
 
 var boss_id := "elder-dragon"
-var pixels: Array[String] = []
+var pixels: Array = []
 
 const DRAGON := [
 	"....D......D....",

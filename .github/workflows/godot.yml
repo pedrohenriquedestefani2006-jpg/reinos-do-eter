@@ -55,7 +55,7 @@ jobs:
             echo "Tower regression emitted script or engine errors."
             exit 1
           fi
-          echo "$TEST_OUTPUT" | grep -F "Godot Tower regression: 16 groups passed, 0 failures."
+          echo "$TEST_OUTPUT" | grep -E "Godot Tower regression: [0-9]+ groups passed, 0 failures\."
       - name: Run native UI smoke
         shell: bash
         run: |

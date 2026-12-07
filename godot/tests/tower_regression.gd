@@ -21,6 +21,7 @@ func _initialize() -> void:
 	_test_enemy_scaling()
 	_test_basic_attack_reward_and_save()
 	_test_all_hero_skill_types()
+	_test_boss_status_resistance()
 	_test_all_pet_skill_types()
 	_test_hero_and_team_management()
 	_test_pet_unlock_growth_and_evolution()
@@ -634,4 +635,49 @@ func _test_native_equipment_and_forge() -> void:
 	for path in [save_path, backup_path]:
 		if FileAccess.file_exists(path):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	_group_done()
+
+func _test_boss_status_resistance() -> void:
+	var tower_state: Dictionary = GameState.fresh_state()
+	tower_state["wave"] = 11
+	_check(bool(TowerRules.new_encounter(tower_state)["is_boss"]), "Every twelfth Tower encounter must be marked as a boss.")
+	tower_state["wave"] = 10
+	_check(not bool(TowerRules.new_encounter(tower_state)["is_boss"]), "The encounter before a Tower boss must remain a normal enemy.")
+
+	var campaign_state: Dictionary = GameState.fresh_state()
+	campaign_state["stage"] = 4
+	_check(bool(CampaignRules.new_encounter(campaign_state)["is_boss"]), "Campaign chapter finales must be marked as bosses.")
+	var dungeon_state: Dictionary = GameState.fresh_state()
+	dungeon_state["dungeon"] = {"day": "2026-12-07", "entries": 0, "floor": 5}
+	_check(bool(DungeonRules.new_encounter(dungeon_state, "2026-12-07")["is_boss"]), "The fifth dungeon floor must be marked as a boss.")
+
+	var storm_state: Dictionary = GameState.fresh_state()
+	storm_state["owned"] = [{"id": "storm", "level": 1, "stars": 0, "ascension": 0}]
+	storm_state["team"] = ["storm", null, null, null]
+	var boss_freeze_battle := TowerRules.new_encounter(storm_state)
+	boss_freeze_battle["is_boss"] = true
+	boss_freeze_battle["enemy"]["hp"] = 100000
+	boss_freeze_battle["enemy"]["max_hp"] = 100000
+	var resisted := TowerRules.hero_skill(storm_state, boss_freeze_battle, 0.0)
+	_check(not resisted.has("error") and int(resisted["incoming"]) > 0, "Bosses must retaliate instead of being frozen.")
+	_check(boss_freeze_battle["enemy_effects"].is_empty(), "Freeze must not be applied to bosses.")
+
+	var normal_freeze_battle := TowerRules.new_encounter(storm_state)
+	normal_freeze_battle["enemy"]["hp"] = 100000
+	normal_freeze_battle["enemy"]["max_hp"] = 100000
+	var frozen := TowerRules.hero_skill(storm_state, normal_freeze_battle, 0.0)
+	_check(int(frozen["incoming"]) == 0 and bool(normal_freeze_battle["last_enemy_action"]["frozen"]), "Normal enemies must still be frozen for their next action.")
+
+	var bleed_state: Dictionary = GameState.fresh_state()
+	bleed_state["team"] = ["crimson", "golem", "jade", null]
+	var boss_bleed_battle := TowerRules.new_encounter(bleed_state)
+	boss_bleed_battle["is_boss"] = true
+	boss_bleed_battle["enemy"]["hp"] = 100000
+	boss_bleed_battle["enemy"]["max_hp"] = 100000
+	TowerRules.hero_skill(bleed_state, boss_bleed_battle, 0.0)
+	_check(int(boss_bleed_battle["enemy_effects"][0]["turns"]) == 2, "Boss bleed must be limited to two turns.")
+	TowerRules.basic_attack(bleed_state, boss_bleed_battle, 0.0, 0.5, 0.0)
+	_check(int(boss_bleed_battle["enemy_effects"][0]["turns"]) == 1, "Boss bleed must tick once and retain one turn.")
+	TowerRules.basic_attack(bleed_state, boss_bleed_battle, 0.0, 0.5, 0.0)
+	_check(boss_bleed_battle["enemy_effects"].is_empty(), "Boss bleed must expire after its second tick.")
 	_group_done()

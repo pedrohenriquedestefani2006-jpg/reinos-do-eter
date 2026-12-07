@@ -51,6 +51,7 @@ static func new_encounter(state: Dictionary, day_key: String = "") -> Dictionary
 	var hp := int(floor_data["hp"])
 	return {
 		"kind": "dungeon",
+		"is_boss": floor_number == FLOOR_COUNT,
 		"floor": floor_number,
 		"wave": floor_number - 1,
 		"dungeon_day": str(progress["day"]),

@@ -122,6 +122,13 @@ func _run_ui_smoke() -> void:
 	await process_frame
 	_check(_find_enemy_art(app) != null, "Combat screen must render its matching monster.")
 	_check(_find_named(app, "CombatHud") != null, "Landscape combat HUD must be present.")
+	app.call("_navigate", "summon")
+	await process_frame
+	_check(_find_named(app, "SummonPortalArt") != null, "Summon screen must render the illustrated portal feature panel.")
+	_check(_find_named(app, "FeaturedSummonGuardian") != null, "Summon feature panel must show its featured pixel guardian portrait.")
+	_check(_find_named(app, "SummonGem1") != null and _find_named(app, "SummonGem10") != null, "Summon panel must preserve one-pull and ten-pull actions.")
+	app.call("_navigate", "home")
+	await process_frame
 	_check(_find_named(app, "Battlefield") != null, "Landscape battlefield panel must be present.")
 	var arena_art := _find_named(app, "ArenaArt")
 	_check(arena_art != null and arena_art.get_script() == ArenaArt, "Combat battlefield must include the original pixel-art arena backdrop.")

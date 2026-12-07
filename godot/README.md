@@ -42,3 +42,14 @@ O CI fixa Godot 4.7.2 e executa importação, inicialização da cena e testes h
 - Export APK/AAB e testes em aparelho Android físico.
 
 As telas de Inventário e Configurações continuam explicitamente como placeholders. A mudança visual atualiza a apresentação nativa da migração; não remove a Torre nem declara paridade total ou release Android.
+
+
+## Native hero summons (Godot 4.7.2)
+
+- Native summon rules live in `scripts/gacha_rules.gd` and mirror `src/engine.js`.
+- Single/ten pulls cost 100/900 crystals; ticket pulls consume one ticket per hero.
+- Rarity weights: Common 48%, Uncommon 25%, Rare 15%, Epic 8%, Legendary 3%, Mythic 0.9%, Secret 0.1%.
+- After 49 consecutive pulls without Mythic or Secret, the next pull uses 90% Mythic / 10% Secret; either result resets pity.
+- Duplicates add one star until five stars; further duplicates grant 50 crystals and one essence.
+- Native save schema v3 persists pity and continues to normalize earlier v1/v2 saves.
+- Regression tests cover single/ten pulls, currency validation, pity, duplicates, max-star compensation and save/reload. UI smoke checks the landscape summon portal.

@@ -238,6 +238,12 @@ func _navigate(destination: String) -> void:
 		page = destination
 		_show_summon()
 		return
+	if destination == "inventory":
+		if not battle.is_empty():
+			battle.clear()
+		page = destination
+		_show_inventory()
+		return
 	if destination == "settings":
 		if not battle.is_empty():
 			battle.clear()

@@ -39,6 +39,12 @@ func _find_named(node: Node, target_name: String) -> Node:
 			return found
 	return null
 
+func _count_named(node: Node, target_name: String) -> int:
+	var count := 1 if node.name == target_name else 0
+	for child in node.get_children():
+		count += _count_named(child, target_name)
+	return count
+
 func _panels_have_valid_layout(node: Node) -> bool:
 	if node is PanelContainer and node.get_child_count() > 1:
 		return false
@@ -136,6 +142,12 @@ func _run_ui_smoke() -> void:
 	var hero_grid := _find_named(app, "HeroIndexGrid") as GridContainer
 	_check(hero_scroll != null and hero_scroll.get_child_count() == 1, "Hero index must be scrollable.")
 	_check(hero_grid != null and hero_grid.get_child_count() == 100, "Hero index must render all 100 compact catalog cards.")
+	if hero_grid != null:
+		var illustrated_cards := 0
+		for hero_card in hero_grid.get_children():
+			if hero_card.get_script() != null and hero_card.get_script().resource_path.ends_with("hero_collection_card.gd") and _count_named(hero_card, "HeroPixelPortrait") == 1:
+				illustrated_cards += 1
+		_check(illustrated_cards == 100, "All 100 hero cards must contain their own interactive pixel-art portrait.")
 	_check(_find_named(app, "SelectedHeroDetails") != null and _find_named(app, "SelectedHeroPortrait") != null, "Hero index must show the selected hero portrait and detail panel.")
 	app.call("_select_hero", "golem")
 	await process_frame

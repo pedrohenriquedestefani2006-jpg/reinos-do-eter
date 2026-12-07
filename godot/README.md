@@ -7,7 +7,7 @@ Esta pasta contém a migração Android nativa em Godot 4.7.2. A versão web na 
 - Projeto horizontal com viewport lógico 640×360, orientação Android landscape, escala inteira e filtro nearest para pixel art.
 - Shell nativo de jogo em tela horizontal: HUD superior compacto de recursos, navegação lateral estreita e área principal ampla.
 - Apresentação de combate em estilo gameplay: onda e integridade no topo, campo de batalha com inimigo pixel art em destaque, barra de vida, ações de combate e quatro cards de equipe na faixa inferior.
-- Navegação nativa: Início, Torre, Heróis, Mascotes, Inventário e Configurações.
+- Navegação nativa: Início, Torre, Heróis, Mascotes, Inventário/Forja e Configurações.
 - Catálogo completo dos 100 heróis e 7 mascotes, sincronizado com `src/data.js`.
 - Save schema v2 com migração de saves nativos v1, ownership de heróis/mascotes, níveis, estrelas e recuperação do último backup válido.
 - Primeira fatia jogável da Torre: inimigos e progressão de ondas, ataque/crítico, passivas, sinergias de equipe, nove tipos de habilidade de herói, sete habilidades de mascote, cooldowns, efeitos de sangramento/congelamento, vitória, derrota, recuo e recompensas.
@@ -34,10 +34,10 @@ O CI fixa Godot 4.7.2 e executa importação, inicialização da cena e testes h
 
 ## Ainda não migrado
 
-- Invocação/gacha de heróis e pity; catálogo e regras já estão disponíveis, mas não há fluxo nativo de aquisição de heróis.
-- Inventário/equipamentos e seus aprimoramentos.
 - Campanha, masmorras, bosses especiais e Chefe Mundial.
-- Integrações Supabase, sincronização online/cloud saves e importação direta do save web.
+
+- Campanha, masmorras, bosses especiais e Chefe Mundial.
+- Integrações Supabase, sincronização online/cloud saves e paridade completa de todos os sistemas de campanha.
 - Áudio, animações completas e conteúdo visual de todas as 100 cartas e 7 mascotes.
 - Export APK/AAB e testes em aparelho Android físico.
 
@@ -64,3 +64,14 @@ As telas de Inventário e Configurações continuam explicitamente como placehol
 - Import writes through the existing backup-aware save path and restores the previous in-memory state if saving fails.
 - The import does not claim that not-yet-ported systems are playable in Godot; their data remains available in the preserved snapshot.
 - Regression coverage includes malformed/unsupported files, unknown IDs, duplicate team slots, mapped progression, snapshot preservation and save/reload.
+
+
+## Native equipment, inventory and forge
+
+- Native equipment catalog in `scripts/equipment_catalog.gd` mirrors all nine definitions in `src/data.js`: three weapons, three armors and three relics, with matching stats, rarities and gold costs.
+- `scripts/equipment_rules.gd` implements forge, duplicate prevention, upgrade costs, level cap 20, equip/unequip, and the rule that one gear instance cannot be equipped by multiple heroes.
+- Hero/team power now includes gear stats and the same level scaling formula as web `src/state.js`: `(base ATK + HP + gear bonus) × hero level × stars × ascension`.
+- Inventory screen is a scrollable landscape panel with owned gear, hero selector, three gear slots, equip/unequip actions, upgrade controls and the complete forge catalog.
+- Native save schema v5 validates and persists equipment, equipped slots and inventory. Existing v4 saves migrate without losing previous fields.
+- Web schema v9 import now validates gear IDs, unique UIDs, unique catalog pieces, levels, owner IDs, slot compatibility and duplicate equipment assignments; it maps valid equipment/inventory into the native save while retaining the exact original JSON snapshot.
+- Regression tests cover all nine catalog entries, forge cost, duplicate/unknown item rejection, insufficient gold, upgrade cost, level cap, power parity, single-owner equip, unequip and import/save roundtrip.

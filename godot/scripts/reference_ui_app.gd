@@ -238,7 +238,7 @@ func _show_heroes() -> void:
 	index_panel.add_child(index_scroll)
 	var grid := GridContainer.new()
 	grid.name = "HeroIndexGrid"
-	grid.columns = 5
+	grid.columns = 4
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	grid.add_theme_constant_override("h_separation", 3)
 	grid.add_theme_constant_override("v_separation", 3)
@@ -258,6 +258,8 @@ func _show_heroes() -> void:
 		card.setup(hero_id, hero, not owned.is_empty(), rarity, _rarity_tint(rarity), hero_id == selected_hero_id)
 		card.pressed.connect(_select_hero.bind(hero_id))
 		grid.add_child(card)
+		if hero_id == selected_hero_id:
+			index_scroll.call_deferred("ensure_control_visible", card)
 
 	var detail_panel := _make_panel()
 	detail_panel.name = "SelectedHeroDetails"

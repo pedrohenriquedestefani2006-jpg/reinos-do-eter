@@ -37,7 +37,7 @@ static func new_encounter(state: Dictionary, day_key: String = "") -> Dictionary
 	if int(progress["remaining"]) <= 0:
 		return {"error": "Entradas diárias esgotadas. Volte amanhã."}
 	if bool(progress["completed"]):
-		return {"error": "Masmorra concluída. Aguarde a próxima rotação."}
+		return {"error": "Masmorra concluída. Os cinco andares já foram vencidos."}
 	var power := TowerRules.team_power(state)
 	if power <= 0:
 		return {"error": "Equipe vazia: equipe ao menos um herói."}

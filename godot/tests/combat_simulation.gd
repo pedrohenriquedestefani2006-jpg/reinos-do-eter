@@ -13,8 +13,10 @@ const DUNGEON_FLOORS := [1, 2, 3, 4, 5]
 const DUNGEON_DAY := "2099-01-01"
 const PETS := ["wisp", "fox", "drake", "celestial"]
 const FORMATIONS := ["starter", "raw_power", "tactical"]
+const RNG_SEEDS := [101, 997, 2027, 4099, 8191, 16381, 32771, 65521]
 const MAX_TURNS := 250
-const EXPECTED_SCENARIOS := 264
+const ENCOUNTER_DEFINITIONS := 22
+const EXPECTED_SCENARIOS := 2112
 
 var failures := 0
 var aggregate: Dictionary = {}
@@ -22,11 +24,11 @@ var aggregate: Dictionary = {}
 func _initialize() -> void:
 	_run_benchmark()
 	if failures > 0:
-		push_error("Multi-mode combat simulation: %d failure(s)." % failures)
+		push_error("Seeded multi-mode combat simulation: %d failure(s)." % failures)
 		quit(1)
 		return
 	_print_report()
-	print("Multi-mode combat simulation: %d deterministic encounters, 0 failures." % EXPECTED_SCENARIOS)
+	print("Seeded multi-mode combat simulation: %d deterministic scenarios across %d fixed RNG seeds (%d repeated combat resolutions), 0 failures." % [EXPECTED_SCENARIOS, RNG_SEEDS.size(), EXPECTED_SCENARIOS * 2])
 	quit(0)
 
 func _check(condition: bool, message: String) -> void:
@@ -77,8 +79,9 @@ func _new_encounter(state: Dictionary, mode: String, index: int) -> Dictionary:
 			return DungeonRules.new_encounter(state, DUNGEON_DAY)
 	return {"error":"Unknown encounter mode: " + mode}
 
-func _simulate(state: Dictionary, battle: Dictionary) -> Dictionary:
-	var combat_state: Dictionary = state.duplicate(true)
+func _simulate(combat_state: Dictionary, battle: Dictionary, seed_value: int) -> Dictionary:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
 	var turns := 0
 	var total_damage := 0
 	var total_incoming := 0
@@ -91,17 +94,23 @@ func _simulate(state: Dictionary, battle: Dictionary) -> Dictionary:
 		var before_enemy := int(battle["enemy"]["hp"])
 		var before_hp := float(battle["team_hp"])
 		var action := CombatAutomation.choose_action(combat_state, battle)
+		# All three rolls are generated from the scenario seed. Passing them into
+		# the production combat rules keeps the simulation reproducible without
+		# replacing the game's real damage, critical, status or retaliation logic.
+		var damage_roll := rng.randf()
+		var critical_roll := rng.randf()
+		var enemy_roll := rng.randf()
 		var result: Dictionary = {}
 		match action:
 			"hero_skill":
 				hero_actions += 1
-				result = TowerRules.hero_skill(combat_state, battle, 0.5)
+				result = TowerRules.hero_skill(combat_state, battle, enemy_roll)
 			"pet_skill":
 				pet_actions += 1
-				result = TowerRules.pet_skill(combat_state, battle, 0.5)
+				result = TowerRules.pet_skill(combat_state, battle, enemy_roll)
 			"attack":
 				basic_attacks += 1
-				result = TowerRules.basic_attack(combat_state, battle, 0.5, 0.99, 0.5)
+				result = TowerRules.basic_attack(combat_state, battle, damage_roll, critical_roll, enemy_roll)
 			_:
 				_check(false, "Automation returned an invalid action during a live encounter.")
 				break
@@ -147,7 +156,7 @@ func _record(mode: String, formation: String, result: Dictionary) -> void:
 		row["boss_runs"] += 1
 		row["boss_wins"] += 1 if result["won"] else 0
 
-func _run_case(mode: String, index: int, pet_id: String, formation: String, variants: Dictionary, base_state: Dictionary) -> void:
+func _run_case(mode: String, index: int, pet_id: String, formation: String, variants: Dictionary, base_state: Dictionary, seed_value: int) -> void:
 	var case_state: Dictionary = base_state.duplicate(true)
 	case_state["team"] = variants[formation].duplicate()
 	var battle: Dictionary = _new_encounter(case_state, mode, index)
@@ -157,12 +166,12 @@ func _run_case(mode: String, index: int, pet_id: String, formation: String, vari
 	if mode == "dungeon":
 		_check(int(case_state["dungeon"]["entries"]) == 1, "Dungeon benchmark must reserve exactly one normal entry.")
 	var immutable_before := case_state.duplicate(true)
-	var result := _simulate(case_state, battle)
+	var result := _simulate(case_state, battle, seed_value)
 	_check(case_state == immutable_before, "Combat resolution must not mutate the save state, progression or balances.")
 	var repeat_state: Dictionary = immutable_before.duplicate(true)
 	var repeat_battle: Dictionary = _new_encounter(repeat_state, mode, index)
-	var repeat := _simulate(repeat_state, repeat_battle)
-	_check(result == repeat, "Fixed %s inputs must reproduce identical results." % mode)
+	var repeat := _simulate(repeat_state, repeat_battle, seed_value)
+	_check(result == repeat, "Fixed %s inputs and RNG seed %d must reproduce identical results." % [mode, seed_value])
 	_record(mode, formation, result)
 
 func _run_benchmark() -> void:
@@ -173,16 +182,19 @@ func _run_benchmark() -> void:
 		scenarios.append({"mode":"campaign","index":stage})
 	for floor_number in DUNGEON_FLOORS:
 		scenarios.append({"mode":"dungeon","index":floor_number})
-	_check(scenarios.size() == 22, "Expected 22 mode/encounter definitions.")
+	_check(scenarios.size() == ENCOUNTER_DEFINITIONS, "Expected %d mode/encounter definitions." % ENCOUNTER_DEFINITIONS)
 	var total := 0
 	for pet_id in PETS:
 		var state := _base_state(pet_id)
 		var variants := _team_variants(state)
 		for scenario in scenarios:
-			for formation in FORMATIONS:
-				_run_case(str(scenario["mode"]), int(scenario["index"]), pet_id, formation, variants, state)
-				total += 1
-	_check(total == EXPECTED_SCENARIOS, "Expected exactly %d distinct scenarios, got %d." % [EXPECTED_SCENARIOS, total])
+			for formation_index in range(FORMATIONS.size()):
+				var formation: String = FORMATIONS[formation_index]
+				for seed_index in range(RNG_SEEDS.size()):
+					var seed_value := int(RNG_SEEDS[seed_index]) + (total * 31) + (formation_index * 7) + seed_index
+					_run_case(str(scenario["mode"]), int(scenario["index"]), pet_id, formation, variants, state, seed_value)
+					total += 1
+	_check(total == EXPECTED_SCENARIOS, "Expected exactly %d seeded scenarios, got %d." % [EXPECTED_SCENARIOS, total])
 
 func _print_report() -> void:
 	for mode in ["tower", "campaign", "dungeon"]:
@@ -191,8 +203,8 @@ func _print_report() -> void:
 			var row: Dictionary = aggregate[mode + "|" + formation]
 			var runs := float(row["runs"])
 			var boss_text := "boss=%d/%d" % [int(row["boss_wins"]), int(row["boss_runs"])]
-			print("%s | wins=%d/%d | %s | avg_turns=%.2f | avg_hp=%.2f | avg_damage=%.2f | avg_incoming=%.2f | avg_healing=%.2f | actions(hero/pet/basic)=%d/%d/%d" % [
-				formation, int(row["wins"]), int(row["runs"]), boss_text,
+			print("%s | wins=%d/%d (%.1f%%) | %s | avg_turns=%.2f | avg_hp=%.2f | avg_damage=%.2f | avg_incoming=%.2f | avg_healing=%.2f | actions(hero/pet/basic)=%d/%d/%d" % [
+				formation, int(row["wins"]), int(row["runs"]), 100.0 * float(row["wins"])/runs, boss_text,
 				float(row["turns"])/runs, float(row["hp"])/runs,
 				float(row["damage"])/runs, float(row["incoming"])/runs,
 				float(row["healing"])/runs, int(row["hero_actions"]),

@@ -103,6 +103,8 @@ func _run_ui_smoke() -> void:
 	_check(_find_named(app, "SummonTicket10") != null, "Summon portal must expose ten-ticket summon.")
 	_check(GachaRules.RARITY_TABLE.size() == 7, "Summon portal must expose all seven rarity tiers.")
 	_check(WebSaveImporter != null, "Web save importer must be loadable.")
+	state["gold"] = 5000
+	state["equipment"] = [{"uid":"smoke-iron-sword","itemId":"iron-sword","level":1}]
 	app.call("_navigate", "inventory")
 	await process_frame
 	_check(_find_named(app, "EquipmentHeroSelect") != null, "Inventory must expose the owned hero selector.")

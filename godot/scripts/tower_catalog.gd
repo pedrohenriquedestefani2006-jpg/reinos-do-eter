@@ -17,7 +17,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Causa dano direto escalado pela raridade.",
   "passiveType": "vanguard",
   "passiveName": "Fúria do Éter",
-  "passivePower": 0.06
+  "passivePower": 0.06,
+  "passiveDescription": "Aumenta o dano causado pela equipe. +6%"
  },
  "lion": {
   "id": "lion",
@@ -33,7 +34,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Reduz o dano do próximo ataque inimigo.",
   "passiveType": "bulwark",
   "passiveName": "Muralha Ancestral",
-  "passivePower": 0.052
+  "passivePower": 0.052,
+  "passiveDescription": "Reduz o dano recebido pela equipe. 5%"
  },
  "eclipse": {
   "id": "eclipse",
@@ -49,7 +51,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Causa dano e converte parte dele em cura.",
   "passiveType": "renewal",
   "passiveName": "Pulso Vital",
-  "passivePower": 0.044
+  "passivePower": 0.044,
+  "passiveDescription": "Recupera integridade após cada turno. 2% por turno"
  },
  "seraph": {
   "id": "seraph",
@@ -65,7 +68,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Fortalece o próximo ataque da equipe.",
   "passiveType": "fortune",
   "passiveName": "Bênção da Fortuna",
-  "passivePower": 0.052
+  "passivePower": 0.052,
+  "passiveDescription": "+5% de ouro nas vitórias"
  },
  "druid": {
   "id": "druid",
@@ -81,7 +85,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Recupera a integridade de toda a equipe.",
   "passiveType": "vanguard",
   "passiveName": "Fúria do Éter",
-  "passivePower": 0.036
+  "passivePower": 0.036,
+  "passiveDescription": "Aumenta o dano causado pela equipe. +4%"
  },
  "storm": {
   "id": "storm",
@@ -97,7 +102,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Causa dano e congela inimigos comuns, impedindo seu próximo contra-ataque. Chefes resistem.",
   "passiveType": "bulwark",
   "passiveName": "Muralha Ancestral",
-  "passivePower": 0.044
+  "passivePower": 0.044,
+  "passiveDescription": "Reduz o dano recebido pela equipe. 4%"
  },
  "crimson": {
   "id": "crimson",
@@ -113,7 +119,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Causa dano e provoca sangramento por 3 turnos (2 contra chefes).",
   "passiveType": "renewal",
   "passiveName": "Pulso Vital",
-  "passivePower": 0.036
+  "passivePower": 0.036,
+  "passiveDescription": "Recupera integridade após cada turno. 1% por turno"
  },
  "jade": {
   "id": "jade",
@@ -129,7 +136,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Causa dano direto escalado pela raridade.",
   "passiveType": "fortune",
   "passiveName": "Bênção da Fortuna",
-  "passivePower": 0.028
+  "passivePower": 0.028,
+  "passiveDescription": "+3% de ouro nas vitórias"
  },
  "ninja": {
   "id": "ninja",
@@ -145,7 +153,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Reduz o dano do próximo ataque inimigo.",
   "passiveType": "vanguard",
   "passiveName": "Fúria do Éter",
-  "passivePower": 0.044
+  "passivePower": 0.044,
+  "passiveDescription": "Aumenta o dano causado pela equipe. +4%"
  },
  "skeleton": {
   "id": "skeleton",
@@ -161,7 +170,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Causa dano e converte parte dele em cura.",
   "passiveType": "bulwark",
   "passiveName": "Muralha Ancestral",
-  "passivePower": 0.06
+  "passivePower": 0.06,
+  "passiveDescription": "Reduz o dano recebido pela equipe. 6%"
  },
  "phoenix": {
   "id": "phoenix",
@@ -177,7 +187,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Fortalece o próximo ataque da equipe.",
   "passiveType": "renewal",
   "passiveName": "Pulso Vital",
-  "passivePower": 0.068
+  "passivePower": 0.068,
+  "passiveDescription": "Recupera integridade após cada turno. 3% por turno"
  },
  "golem": {
   "id": "golem",
@@ -193,7 +204,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Recupera a integridade de toda a equipe.",
   "passiveType": "fortune",
   "passiveName": "Bênção da Fortuna",
-  "passivePower": 0.02
+  "passivePower": 0.02,
+  "passiveDescription": "+2% de ouro nas vitórias"
  },
  "eter-013": {
   "id": "eter-013",
@@ -209,7 +221,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Cria uma barreira contra o próximo golpe.",
   "passiveType": "vanguard",
   "passiveName": "Fúria do Éter",
-  "passivePower": 0.02
+  "passivePower": 0.02,
+  "passiveDescription": "Aumenta o dano causado pela equipe. +2%"
  },
  "eter-014": {
   "id": "eter-014",
@@ -225,7 +238,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Causa dano elevado e bônus contra inimigos enfraquecidos.",
   "passiveType": "bulwark",
   "passiveName": "Muralha Ancestral",
-  "passivePower": 0.02
+  "passivePower": 0.02,
+  "passiveDescription": "Reduz o dano recebido pela equipe. 2%"
  },
  "eter-015": {
   "id": "eter-015",
@@ -241,7 +255,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Causa dano direto escalado pela raridade.",
   "passiveType": "renewal",
   "passiveName": "Pulso Vital",
-  "passivePower": 0.02
+  "passivePower": 0.02,
+  "passiveDescription": "Recupera integridade após cada turno. 1% por turno"
  },
  "eter-016": {
   "id": "eter-016",
@@ -257,7 +272,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Reduz o dano do próximo ataque inimigo.",
   "passiveType": "fortune",
   "passiveName": "Bênção da Fortuna",
-  "passivePower": 0.02
+  "passivePower": 0.02,
+  "passiveDescription": "+2% de ouro nas vitórias"
  },
  "eter-017": {
   "id": "eter-017",
@@ -273,7 +289,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Causa dano e converte parte dele em cura.",
   "passiveType": "vanguard",
   "passiveName": "Fúria do Éter",
-  "passivePower": 0.02
+  "passivePower": 0.02,
+  "passiveDescription": "Aumenta o dano causado pela equipe. +2%"
  },
  "eter-018": {
   "id": "eter-018",
@@ -289,7 +306,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Fortalece o próximo ataque da equipe.",
   "passiveType": "bulwark",
   "passiveName": "Muralha Ancestral",
-  "passivePower": 0.02
+  "passivePower": 0.02,
+  "passiveDescription": "Reduz o dano recebido pela equipe. 2%"
  },
  "eter-019": {
   "id": "eter-019",
@@ -305,7 +323,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Recupera a integridade de toda a equipe.",
   "passiveType": "renewal",
   "passiveName": "Pulso Vital",
-  "passivePower": 0.02
+  "passivePower": 0.02,
+  "passiveDescription": "Recupera integridade após cada turno. 1% por turno"
  },
  "eter-020": {
   "id": "eter-020",
@@ -321,7 +340,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Cria uma barreira contra o próximo golpe.",
   "passiveType": "fortune",
   "passiveName": "Bênção da Fortuna",
-  "passivePower": 0.02
+  "passivePower": 0.02,
+  "passiveDescription": "+2% de ouro nas vitórias"
  },
  "eter-021": {
   "id": "eter-021",
@@ -337,7 +357,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Causa dano elevado e bônus contra inimigos enfraquecidos.",
   "passiveType": "vanguard",
   "passiveName": "Fúria do Éter",
-  "passivePower": 0.02
+  "passivePower": 0.02,
+  "passiveDescription": "Aumenta o dano causado pela equipe. +2%"
  },
  "eter-022": {
   "id": "eter-022",
@@ -353,7 +374,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Causa dano direto escalado pela raridade.",
   "passiveType": "bulwark",
   "passiveName": "Muralha Ancestral",
-  "passivePower": 0.02
+  "passivePower": 0.02,
+  "passiveDescription": "Reduz o dano recebido pela equipe. 2%"
  },
  "eter-023": {
   "id": "eter-023",
@@ -369,7 +391,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Reduz o dano do próximo ataque inimigo.",
   "passiveType": "renewal",
   "passiveName": "Pulso Vital",
-  "passivePower": 0.02
+  "passivePower": 0.02,
+  "passiveDescription": "Recupera integridade após cada turno. 1% por turno"
  },
  "eter-024": {
   "id": "eter-024",
@@ -385,7 +408,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Causa dano e converte parte dele em cura.",
   "passiveType": "fortune",
   "passiveName": "Bênção da Fortuna",
-  "passivePower": 0.02
+  "passivePower": 0.02,
+  "passiveDescription": "+2% de ouro nas vitórias"
  },
  "eter-025": {
   "id": "eter-025",
@@ -401,7 +425,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Fortalece o próximo ataque da equipe.",
   "passiveType": "vanguard",
   "passiveName": "Fúria do Éter",
-  "passivePower": 0.02
+  "passivePower": 0.02,
+  "passiveDescription": "Aumenta o dano causado pela equipe. +2%"
  },
  "eter-026": {
   "id": "eter-026",
@@ -417,7 +442,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Recupera a integridade de toda a equipe.",
   "passiveType": "bulwark",
   "passiveName": "Muralha Ancestral",
-  "passivePower": 0.02
+  "passivePower": 0.02,
+  "passiveDescription": "Reduz o dano recebido pela equipe. 2%"
  },
  "eter-027": {
   "id": "eter-027",
@@ -433,7 +459,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Cria uma barreira contra o próximo golpe.",
   "passiveType": "renewal",
   "passiveName": "Pulso Vital",
-  "passivePower": 0.02
+  "passivePower": 0.02,
+  "passiveDescription": "Recupera integridade após cada turno. 1% por turno"
  },
  "eter-028": {
   "id": "eter-028",
@@ -449,7 +476,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Causa dano elevado e bônus contra inimigos enfraquecidos.",
   "passiveType": "fortune",
   "passiveName": "Bênção da Fortuna",
-  "passivePower": 0.02
+  "passivePower": 0.02,
+  "passiveDescription": "+2% de ouro nas vitórias"
  },
  "eter-029": {
   "id": "eter-029",
@@ -465,7 +493,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Causa dano direto escalado pela raridade.",
   "passiveType": "vanguard",
   "passiveName": "Fúria do Éter",
-  "passivePower": 0.02
+  "passivePower": 0.02,
+  "passiveDescription": "Aumenta o dano causado pela equipe. +2%"
  },
  "eter-030": {
   "id": "eter-030",
@@ -481,7 +510,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Reduz o dano do próximo ataque inimigo.",
   "passiveType": "bulwark",
   "passiveName": "Muralha Ancestral",
-  "passivePower": 0.02
+  "passivePower": 0.02,
+  "passiveDescription": "Reduz o dano recebido pela equipe. 2%"
  },
  "eter-031": {
   "id": "eter-031",
@@ -497,7 +527,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Causa dano e converte parte dele em cura.",
   "passiveType": "renewal",
   "passiveName": "Pulso Vital",
-  "passivePower": 0.02
+  "passivePower": 0.02,
+  "passiveDescription": "Recupera integridade após cada turno. 1% por turno"
  },
  "eter-032": {
   "id": "eter-032",
@@ -513,7 +544,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Fortalece o próximo ataque da equipe.",
   "passiveType": "fortune",
   "passiveName": "Bênção da Fortuna",
-  "passivePower": 0.02
+  "passivePower": 0.02,
+  "passiveDescription": "+2% de ouro nas vitórias"
  },
  "eter-033": {
   "id": "eter-033",
@@ -529,7 +561,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Recupera a integridade de toda a equipe.",
   "passiveType": "vanguard",
   "passiveName": "Fúria do Éter",
-  "passivePower": 0.028
+  "passivePower": 0.028,
+  "passiveDescription": "Aumenta o dano causado pela equipe. +3%"
  },
  "eter-034": {
   "id": "eter-034",
@@ -545,7 +578,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Cria uma barreira contra o próximo golpe.",
   "passiveType": "bulwark",
   "passiveName": "Muralha Ancestral",
-  "passivePower": 0.028
+  "passivePower": 0.028,
+  "passiveDescription": "Reduz o dano recebido pela equipe. 3%"
  },
  "eter-035": {
   "id": "eter-035",
@@ -561,7 +595,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Causa dano elevado e bônus contra inimigos enfraquecidos.",
   "passiveType": "renewal",
   "passiveName": "Pulso Vital",
-  "passivePower": 0.028
+  "passivePower": 0.028,
+  "passiveDescription": "Recupera integridade após cada turno. 1% por turno"
  },
  "eter-036": {
   "id": "eter-036",
@@ -577,7 +612,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Causa dano direto escalado pela raridade.",
   "passiveType": "fortune",
   "passiveName": "Bênção da Fortuna",
-  "passivePower": 0.028
+  "passivePower": 0.028,
+  "passiveDescription": "+3% de ouro nas vitórias"
  },
  "eter-037": {
   "id": "eter-037",
@@ -593,7 +629,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Reduz o dano do próximo ataque inimigo.",
   "passiveType": "vanguard",
   "passiveName": "Fúria do Éter",
-  "passivePower": 0.028
+  "passivePower": 0.028,
+  "passiveDescription": "Aumenta o dano causado pela equipe. +3%"
  },
  "eter-038": {
   "id": "eter-038",
@@ -609,7 +646,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Causa dano e converte parte dele em cura.",
   "passiveType": "bulwark",
   "passiveName": "Muralha Ancestral",
-  "passivePower": 0.028
+  "passivePower": 0.028,
+  "passiveDescription": "Reduz o dano recebido pela equipe. 3%"
  },
  "eter-039": {
   "id": "eter-039",
@@ -625,7 +663,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Fortalece o próximo ataque da equipe.",
   "passiveType": "renewal",
   "passiveName": "Pulso Vital",
-  "passivePower": 0.028
+  "passivePower": 0.028,
+  "passiveDescription": "Recupera integridade após cada turno. 1% por turno"
  },
  "eter-040": {
   "id": "eter-040",
@@ -641,7 +680,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Recupera a integridade de toda a equipe.",
   "passiveType": "fortune",
   "passiveName": "Bênção da Fortuna",
-  "passivePower": 0.028
+  "passivePower": 0.028,
+  "passiveDescription": "+3% de ouro nas vitórias"
  },
  "eter-041": {
   "id": "eter-041",
@@ -657,7 +697,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Cria uma barreira contra o próximo golpe.",
   "passiveType": "vanguard",
   "passiveName": "Fúria do Éter",
-  "passivePower": 0.028
+  "passivePower": 0.028,
+  "passiveDescription": "Aumenta o dano causado pela equipe. +3%"
  },
  "eter-042": {
   "id": "eter-042",
@@ -673,7 +714,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Causa dano elevado e bônus contra inimigos enfraquecidos.",
   "passiveType": "bulwark",
   "passiveName": "Muralha Ancestral",
-  "passivePower": 0.028
+  "passivePower": 0.028,
+  "passiveDescription": "Reduz o dano recebido pela equipe. 3%"
  },
  "eter-043": {
   "id": "eter-043",
@@ -689,7 +731,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Causa dano direto escalado pela raridade.",
   "passiveType": "renewal",
   "passiveName": "Pulso Vital",
-  "passivePower": 0.028
+  "passivePower": 0.028,
+  "passiveDescription": "Recupera integridade após cada turno. 1% por turno"
  },
  "eter-044": {
   "id": "eter-044",
@@ -705,7 +748,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Reduz o dano do próximo ataque inimigo.",
   "passiveType": "fortune",
   "passiveName": "Bênção da Fortuna",
-  "passivePower": 0.028
+  "passivePower": 0.028,
+  "passiveDescription": "+3% de ouro nas vitórias"
  },
  "eter-045": {
   "id": "eter-045",
@@ -721,7 +765,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Causa dano e converte parte dele em cura.",
   "passiveType": "vanguard",
   "passiveName": "Fúria do Éter",
-  "passivePower": 0.028
+  "passivePower": 0.028,
+  "passiveDescription": "Aumenta o dano causado pela equipe. +3%"
  },
  "eter-046": {
   "id": "eter-046",
@@ -737,7 +782,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Fortalece o próximo ataque da equipe.",
   "passiveType": "bulwark",
   "passiveName": "Muralha Ancestral",
-  "passivePower": 0.028
+  "passivePower": 0.028,
+  "passiveDescription": "Reduz o dano recebido pela equipe. 3%"
  },
  "eter-047": {
   "id": "eter-047",
@@ -753,7 +799,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Recupera a integridade de toda a equipe.",
   "passiveType": "renewal",
   "passiveName": "Pulso Vital",
-  "passivePower": 0.028
+  "passivePower": 0.028,
+  "passiveDescription": "Recupera integridade após cada turno. 1% por turno"
  },
  "eter-048": {
   "id": "eter-048",
@@ -769,7 +816,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Cria uma barreira contra o próximo golpe.",
   "passiveType": "fortune",
   "passiveName": "Bênção da Fortuna",
-  "passivePower": 0.028
+  "passivePower": 0.028,
+  "passiveDescription": "+3% de ouro nas vitórias"
  },
  "eter-049": {
   "id": "eter-049",
@@ -785,7 +833,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Causa dano elevado e bônus contra inimigos enfraquecidos.",
   "passiveType": "vanguard",
   "passiveName": "Fúria do Éter",
-  "passivePower": 0.028
+  "passivePower": 0.028,
+  "passiveDescription": "Aumenta o dano causado pela equipe. +3%"
  },
  "eter-050": {
   "id": "eter-050",
@@ -801,7 +850,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Causa dano direto escalado pela raridade.",
   "passiveType": "bulwark",
   "passiveName": "Muralha Ancestral",
-  "passivePower": 0.028
+  "passivePower": 0.028,
+  "passiveDescription": "Reduz o dano recebido pela equipe. 3%"
  },
  "eter-051": {
   "id": "eter-051",
@@ -817,7 +867,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Reduz o dano do próximo ataque inimigo.",
   "passiveType": "renewal",
   "passiveName": "Pulso Vital",
-  "passivePower": 0.036
+  "passivePower": 0.036,
+  "passiveDescription": "Recupera integridade após cada turno. 1% por turno"
  },
  "eter-052": {
   "id": "eter-052",
@@ -833,7 +884,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Causa dano e converte parte dele em cura.",
   "passiveType": "fortune",
   "passiveName": "Bênção da Fortuna",
-  "passivePower": 0.036
+  "passivePower": 0.036,
+  "passiveDescription": "+4% de ouro nas vitórias"
  },
  "eter-053": {
   "id": "eter-053",
@@ -849,7 +901,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Fortalece o próximo ataque da equipe.",
   "passiveType": "vanguard",
   "passiveName": "Fúria do Éter",
-  "passivePower": 0.036
+  "passivePower": 0.036,
+  "passiveDescription": "Aumenta o dano causado pela equipe. +4%"
  },
  "eter-054": {
   "id": "eter-054",
@@ -865,7 +918,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Recupera a integridade de toda a equipe.",
   "passiveType": "bulwark",
   "passiveName": "Muralha Ancestral",
-  "passivePower": 0.036
+  "passivePower": 0.036,
+  "passiveDescription": "Reduz o dano recebido pela equipe. 4%"
  },
  "eter-055": {
   "id": "eter-055",
@@ -881,7 +935,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Cria uma barreira contra o próximo golpe.",
   "passiveType": "renewal",
   "passiveName": "Pulso Vital",
-  "passivePower": 0.036
+  "passivePower": 0.036,
+  "passiveDescription": "Recupera integridade após cada turno. 1% por turno"
  },
  "eter-056": {
   "id": "eter-056",
@@ -897,7 +952,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Causa dano elevado e bônus contra inimigos enfraquecidos.",
   "passiveType": "fortune",
   "passiveName": "Bênção da Fortuna",
-  "passivePower": 0.036
+  "passivePower": 0.036,
+  "passiveDescription": "+4% de ouro nas vitórias"
  },
  "eter-057": {
   "id": "eter-057",
@@ -913,7 +969,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Causa dano direto escalado pela raridade.",
   "passiveType": "vanguard",
   "passiveName": "Fúria do Éter",
-  "passivePower": 0.036
+  "passivePower": 0.036,
+  "passiveDescription": "Aumenta o dano causado pela equipe. +4%"
  },
  "eter-058": {
   "id": "eter-058",
@@ -929,7 +986,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Reduz o dano do próximo ataque inimigo.",
   "passiveType": "bulwark",
   "passiveName": "Muralha Ancestral",
-  "passivePower": 0.036
+  "passivePower": 0.036,
+  "passiveDescription": "Reduz o dano recebido pela equipe. 4%"
  },
  "eter-059": {
   "id": "eter-059",
@@ -945,7 +1003,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Causa dano e converte parte dele em cura.",
   "passiveType": "renewal",
   "passiveName": "Pulso Vital",
-  "passivePower": 0.036
+  "passivePower": 0.036,
+  "passiveDescription": "Recupera integridade após cada turno. 1% por turno"
  },
  "eter-060": {
   "id": "eter-060",
@@ -961,7 +1020,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Fortalece o próximo ataque da equipe.",
   "passiveType": "fortune",
   "passiveName": "Bênção da Fortuna",
-  "passivePower": 0.036
+  "passivePower": 0.036,
+  "passiveDescription": "+4% de ouro nas vitórias"
  },
  "eter-061": {
   "id": "eter-061",
@@ -977,7 +1037,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Recupera a integridade de toda a equipe.",
   "passiveType": "vanguard",
   "passiveName": "Fúria do Éter",
-  "passivePower": 0.036
+  "passivePower": 0.036,
+  "passiveDescription": "Aumenta o dano causado pela equipe. +4%"
  },
  "eter-062": {
   "id": "eter-062",
@@ -993,7 +1054,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Cria uma barreira contra o próximo golpe.",
   "passiveType": "bulwark",
   "passiveName": "Muralha Ancestral",
-  "passivePower": 0.036
+  "passivePower": 0.036,
+  "passiveDescription": "Reduz o dano recebido pela equipe. 4%"
  },
  "eter-063": {
   "id": "eter-063",
@@ -1009,7 +1071,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Causa dano elevado e bônus contra inimigos enfraquecidos.",
   "passiveType": "renewal",
   "passiveName": "Pulso Vital",
-  "passivePower": 0.036
+  "passivePower": 0.036,
+  "passiveDescription": "Recupera integridade após cada turno. 1% por turno"
  },
  "eter-064": {
   "id": "eter-064",
@@ -1025,7 +1088,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Causa dano direto escalado pela raridade.",
   "passiveType": "fortune",
   "passiveName": "Bênção da Fortuna",
-  "passivePower": 0.036
+  "passivePower": 0.036,
+  "passiveDescription": "+4% de ouro nas vitórias"
  },
  "eter-065": {
   "id": "eter-065",
@@ -1041,7 +1105,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Reduz o dano do próximo ataque inimigo.",
   "passiveType": "vanguard",
   "passiveName": "Fúria do Éter",
-  "passivePower": 0.036
+  "passivePower": 0.036,
+  "passiveDescription": "Aumenta o dano causado pela equipe. +4%"
  },
  "eter-066": {
   "id": "eter-066",
@@ -1057,7 +1122,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Causa dano e converte parte dele em cura.",
   "passiveType": "bulwark",
   "passiveName": "Muralha Ancestral",
-  "passivePower": 0.036
+  "passivePower": 0.036,
+  "passiveDescription": "Reduz o dano recebido pela equipe. 4%"
  },
  "eter-067": {
   "id": "eter-067",
@@ -1073,7 +1139,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Fortalece o próximo ataque da equipe.",
   "passiveType": "renewal",
   "passiveName": "Pulso Vital",
-  "passivePower": 0.044
+  "passivePower": 0.044,
+  "passiveDescription": "Recupera integridade após cada turno. 2% por turno"
  },
  "eter-068": {
   "id": "eter-068",
@@ -1089,7 +1156,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Recupera a integridade de toda a equipe.",
   "passiveType": "fortune",
   "passiveName": "Bênção da Fortuna",
-  "passivePower": 0.044
+  "passivePower": 0.044,
+  "passiveDescription": "+4% de ouro nas vitórias"
  },
  "eter-069": {
   "id": "eter-069",
@@ -1105,7 +1173,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Cria uma barreira contra o próximo golpe.",
   "passiveType": "vanguard",
   "passiveName": "Fúria do Éter",
-  "passivePower": 0.044
+  "passivePower": 0.044,
+  "passiveDescription": "Aumenta o dano causado pela equipe. +4%"
  },
  "eter-070": {
   "id": "eter-070",
@@ -1121,7 +1190,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Causa dano elevado e bônus contra inimigos enfraquecidos.",
   "passiveType": "bulwark",
   "passiveName": "Muralha Ancestral",
-  "passivePower": 0.044
+  "passivePower": 0.044,
+  "passiveDescription": "Reduz o dano recebido pela equipe. 4%"
  },
  "eter-071": {
   "id": "eter-071",
@@ -1137,7 +1207,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Causa dano direto escalado pela raridade.",
   "passiveType": "renewal",
   "passiveName": "Pulso Vital",
-  "passivePower": 0.044
+  "passivePower": 0.044,
+  "passiveDescription": "Recupera integridade após cada turno. 2% por turno"
  },
  "eter-072": {
   "id": "eter-072",
@@ -1153,7 +1224,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Reduz o dano do próximo ataque inimigo.",
   "passiveType": "fortune",
   "passiveName": "Bênção da Fortuna",
-  "passivePower": 0.044
+  "passivePower": 0.044,
+  "passiveDescription": "+4% de ouro nas vitórias"
  },
  "eter-073": {
   "id": "eter-073",
@@ -1169,7 +1241,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Causa dano e converte parte dele em cura.",
   "passiveType": "vanguard",
   "passiveName": "Fúria do Éter",
-  "passivePower": 0.044
+  "passivePower": 0.044,
+  "passiveDescription": "Aumenta o dano causado pela equipe. +4%"
  },
  "eter-074": {
   "id": "eter-074",
@@ -1185,7 +1258,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Fortalece o próximo ataque da equipe.",
   "passiveType": "bulwark",
   "passiveName": "Muralha Ancestral",
-  "passivePower": 0.044
+  "passivePower": 0.044,
+  "passiveDescription": "Reduz o dano recebido pela equipe. 4%"
  },
  "eter-075": {
   "id": "eter-075",
@@ -1201,7 +1275,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Recupera a integridade de toda a equipe.",
   "passiveType": "renewal",
   "passiveName": "Pulso Vital",
-  "passivePower": 0.044
+  "passivePower": 0.044,
+  "passiveDescription": "Recupera integridade após cada turno. 2% por turno"
  },
  "eter-076": {
   "id": "eter-076",
@@ -1217,7 +1292,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Cria uma barreira contra o próximo golpe.",
   "passiveType": "fortune",
   "passiveName": "Bênção da Fortuna",
-  "passivePower": 0.044
+  "passivePower": 0.044,
+  "passiveDescription": "+4% de ouro nas vitórias"
  },
  "eter-077": {
   "id": "eter-077",
@@ -1233,7 +1309,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Causa dano elevado e bônus contra inimigos enfraquecidos.",
   "passiveType": "vanguard",
   "passiveName": "Fúria do Éter",
-  "passivePower": 0.044
+  "passivePower": 0.044,
+  "passiveDescription": "Aumenta o dano causado pela equipe. +4%"
  },
  "eter-078": {
   "id": "eter-078",
@@ -1249,7 +1326,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Causa dano direto escalado pela raridade.",
   "passiveType": "bulwark",
   "passiveName": "Muralha Ancestral",
-  "passivePower": 0.044
+  "passivePower": 0.044,
+  "passiveDescription": "Reduz o dano recebido pela equipe. 4%"
  },
  "eter-079": {
   "id": "eter-079",
@@ -1265,7 +1343,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Reduz o dano do próximo ataque inimigo.",
   "passiveType": "renewal",
   "passiveName": "Pulso Vital",
-  "passivePower": 0.044
+  "passivePower": 0.044,
+  "passiveDescription": "Recupera integridade após cada turno. 2% por turno"
  },
  "eter-080": {
   "id": "eter-080",
@@ -1281,7 +1360,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Causa dano e converte parte dele em cura.",
   "passiveType": "fortune",
   "passiveName": "Bênção da Fortuna",
-  "passivePower": 0.044
+  "passivePower": 0.044,
+  "passiveDescription": "+4% de ouro nas vitórias"
  },
  "eter-081": {
   "id": "eter-081",
@@ -1297,7 +1377,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Fortalece o próximo ataque da equipe.",
   "passiveType": "vanguard",
   "passiveName": "Fúria do Éter",
-  "passivePower": 0.052
+  "passivePower": 0.052,
+  "passiveDescription": "Aumenta o dano causado pela equipe. +5%"
  },
  "eter-082": {
   "id": "eter-082",
@@ -1313,7 +1394,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Recupera a integridade de toda a equipe.",
   "passiveType": "bulwark",
   "passiveName": "Muralha Ancestral",
-  "passivePower": 0.052
+  "passivePower": 0.052,
+  "passiveDescription": "Reduz o dano recebido pela equipe. 5%"
  },
  "eter-083": {
   "id": "eter-083",
@@ -1329,7 +1411,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Cria uma barreira contra o próximo golpe.",
   "passiveType": "renewal",
   "passiveName": "Pulso Vital",
-  "passivePower": 0.052
+  "passivePower": 0.052,
+  "passiveDescription": "Recupera integridade após cada turno. 2% por turno"
  },
  "eter-084": {
   "id": "eter-084",
@@ -1345,7 +1428,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Causa dano elevado e bônus contra inimigos enfraquecidos.",
   "passiveType": "fortune",
   "passiveName": "Bênção da Fortuna",
-  "passivePower": 0.052
+  "passivePower": 0.052,
+  "passiveDescription": "+5% de ouro nas vitórias"
  },
  "eter-085": {
   "id": "eter-085",
@@ -1361,7 +1445,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Causa dano direto escalado pela raridade.",
   "passiveType": "vanguard",
   "passiveName": "Fúria do Éter",
-  "passivePower": 0.052
+  "passivePower": 0.052,
+  "passiveDescription": "Aumenta o dano causado pela equipe. +5%"
  },
  "eter-086": {
   "id": "eter-086",
@@ -1377,7 +1462,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Reduz o dano do próximo ataque inimigo.",
   "passiveType": "bulwark",
   "passiveName": "Muralha Ancestral",
-  "passivePower": 0.052
+  "passivePower": 0.052,
+  "passiveDescription": "Reduz o dano recebido pela equipe. 5%"
  },
  "eter-087": {
   "id": "eter-087",
@@ -1393,7 +1479,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Causa dano e converte parte dele em cura.",
   "passiveType": "renewal",
   "passiveName": "Pulso Vital",
-  "passivePower": 0.052
+  "passivePower": 0.052,
+  "passiveDescription": "Recupera integridade após cada turno. 2% por turno"
  },
  "eter-088": {
   "id": "eter-088",
@@ -1409,7 +1496,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Fortalece o próximo ataque da equipe.",
   "passiveType": "fortune",
   "passiveName": "Bênção da Fortuna",
-  "passivePower": 0.052
+  "passivePower": 0.052,
+  "passiveDescription": "+5% de ouro nas vitórias"
  },
  "eter-089": {
   "id": "eter-089",
@@ -1425,7 +1513,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Recupera a integridade de toda a equipe.",
   "passiveType": "vanguard",
   "passiveName": "Fúria do Éter",
-  "passivePower": 0.052
+  "passivePower": 0.052,
+  "passiveDescription": "Aumenta o dano causado pela equipe. +5%"
  },
  "eter-090": {
   "id": "eter-090",
@@ -1441,7 +1530,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Cria uma barreira contra o próximo golpe.",
   "passiveType": "bulwark",
   "passiveName": "Muralha Ancestral",
-  "passivePower": 0.052
+  "passivePower": 0.052,
+  "passiveDescription": "Reduz o dano recebido pela equipe. 5%"
  },
  "eter-091": {
   "id": "eter-091",
@@ -1457,7 +1547,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Causa dano elevado e bônus contra inimigos enfraquecidos.",
   "passiveType": "renewal",
   "passiveName": "Pulso Vital",
-  "passivePower": 0.052
+  "passivePower": 0.052,
+  "passiveDescription": "Recupera integridade após cada turno. 2% por turno"
  },
  "eter-092": {
   "id": "eter-092",
@@ -1473,7 +1564,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Causa dano direto escalado pela raridade.",
   "passiveType": "fortune",
   "passiveName": "Bênção da Fortuna",
-  "passivePower": 0.052
+  "passivePower": 0.052,
+  "passiveDescription": "+5% de ouro nas vitórias"
  },
  "eter-093": {
   "id": "eter-093",
@@ -1489,7 +1581,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Reduz o dano do próximo ataque inimigo.",
   "passiveType": "vanguard",
   "passiveName": "Fúria do Éter",
-  "passivePower": 0.06
+  "passivePower": 0.06,
+  "passiveDescription": "Aumenta o dano causado pela equipe. +6%"
  },
  "eter-094": {
   "id": "eter-094",
@@ -1505,7 +1598,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Causa dano e converte parte dele em cura.",
   "passiveType": "bulwark",
   "passiveName": "Muralha Ancestral",
-  "passivePower": 0.06
+  "passivePower": 0.06,
+  "passiveDescription": "Reduz o dano recebido pela equipe. 6%"
  },
  "eter-095": {
   "id": "eter-095",
@@ -1521,7 +1615,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Fortalece o próximo ataque da equipe.",
   "passiveType": "renewal",
   "passiveName": "Pulso Vital",
-  "passivePower": 0.06
+  "passivePower": 0.06,
+  "passiveDescription": "Recupera integridade após cada turno. 2% por turno"
  },
  "eter-096": {
   "id": "eter-096",
@@ -1537,7 +1632,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Recupera a integridade de toda a equipe.",
   "passiveType": "fortune",
   "passiveName": "Bênção da Fortuna",
-  "passivePower": 0.06
+  "passivePower": 0.06,
+  "passiveDescription": "+6% de ouro nas vitórias"
  },
  "eter-097": {
   "id": "eter-097",
@@ -1553,7 +1649,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Cria uma barreira contra o próximo golpe.",
   "passiveType": "vanguard",
   "passiveName": "Fúria do Éter",
-  "passivePower": 0.06
+  "passivePower": 0.06,
+  "passiveDescription": "Aumenta o dano causado pela equipe. +6%"
  },
  "eter-098": {
   "id": "eter-098",
@@ -1569,7 +1666,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Causa dano elevado e bônus contra inimigos enfraquecidos.",
   "passiveType": "bulwark",
   "passiveName": "Muralha Ancestral",
-  "passivePower": 0.06
+  "passivePower": 0.06,
+  "passiveDescription": "Reduz o dano recebido pela equipe. 6%"
  },
  "eter-099": {
   "id": "eter-099",
@@ -1585,7 +1683,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Causa dano direto escalado pela raridade.",
   "passiveType": "renewal",
   "passiveName": "Pulso Vital",
-  "passivePower": 0.068
+  "passivePower": 0.068,
+  "passiveDescription": "Recupera integridade após cada turno. 3% por turno"
  },
  "eter-100": {
   "id": "eter-100",
@@ -1601,7 +1700,8 @@ const HEROES_BY_ID: Dictionary = {
   "skillDescription": "Reduz o dano do próximo ataque inimigo.",
   "passiveType": "fortune",
   "passiveName": "Bênção da Fortuna",
-  "passivePower": 0.068
+  "passivePower": 0.068,
+  "passiveDescription": "+7% de ouro nas vitórias"
  }
 }
 const PETS_BY_ID: Dictionary = {

@@ -55,7 +55,7 @@ func _build_shell() -> void:
 	nav_panel.add_theme_stylebox_override("panel", _panel_style(Color("#19132e"), COLORS["purple"]))
 	body.add_child(nav_panel)
 	var nav := VBoxContainer.new()
-	nav.add_theme_constant_override("separation", 4)
+	nav.add_theme_constant_override("separation", 3)
 	nav_panel.add_child(nav)
 	_add_landscape_nav(nav, "⚔ JOGAR", "home")
 	_add_landscape_nav(nav, "📜 CAMP.", "campaign")
@@ -94,7 +94,7 @@ func _build_shell() -> void:
 
 func _add_landscape_nav(parent: VBoxContainer, caption: String, destination: String) -> void:
 	var button := _make_button(caption)
-	button.custom_minimum_size = Vector2(0, 38)
+	button.custom_minimum_size = Vector2(0, 34)
 	button.add_theme_font_size_override("font_size", 8)
 	button.pressed.connect(func() -> void: _navigate(destination))
 	parent.add_child(button)
@@ -110,7 +110,8 @@ func _show_battle() -> void:
 	hud.name = "CombatHud"
 	hud.add_theme_constant_override("separation", 8)
 	content_host.add_child(hud)
-	var wave_label := _add_label(hud, "ONDA %03d" % (int(battle["wave"]) + 1), 17, COLORS["gold"])
+	var hud_caption := "FASE %02d" % int(battle.get("stage", 1)) if str(battle.get("kind", "")) == "story" else "ONDA %03d" % (int(battle["wave"]) + 1)
+	var wave_label := _add_label(hud, hud_caption, 17, COLORS["gold"])
 	wave_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var team_label := _add_label(hud, "EQUIPE  %.0f%%" % float(battle["team_hp"]), 10, COLORS["green"])
 	team_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT

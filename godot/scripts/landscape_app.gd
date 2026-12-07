@@ -299,7 +299,7 @@ func _show_dungeon() -> void:
 	_add_label(summary, "ENTRADAS RESTANTES  %d/%d  ·  ANDAR %s/5" % [int(progress["remaining"]), DungeonRules.DAILY_ENTRIES, "CONCLUÍDO" if bool(progress["completed"]) else str(floor_number)], 12, COLORS["gold"])
 	_add_label(summary, "PODER DA EQUIPE %d  ·  ESSÊNCIA DE MASCOTE %d" % [EterTowerRules.team_power(game_state.data), int(game_state.data.get("pet_essence", 0))], 9, COLORS["text"])
 	if bool(progress["completed"]):
-		_add_label(summary, "Os cinco selos foram quebrados. Esta rotação da masmorra foi concluída.", 8, COLORS["green"])
+		_add_label(summary, "Os cinco selos foram quebrados. Todos os andares da masmorra foram concluídos.", 8, COLORS["green"])
 	else:
 		_add_label(summary, "As entradas são consumidas ao iniciar o combate, mesmo se você recuar ou for derrotado. O andar permanece salvo.", 8, COLORS["muted"])
 	var scroll := ScrollContainer.new()

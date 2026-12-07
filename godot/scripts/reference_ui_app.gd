@@ -255,7 +255,7 @@ func _show_heroes() -> void:
 		card.name = "HeroCard_" + hero_id.replace("-", "_")
 		card.custom_minimum_size = Vector2(0, 88)
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		card.setup(hero_id, hero, not owned.is_empty(), rarity, _rarity_tint(rarity))
+		card.setup(hero_id, hero, not owned.is_empty(), rarity, _rarity_tint(rarity), hero_id == selected_hero_id)
 		card.pressed.connect(_select_hero.bind(hero_id))
 		grid.add_child(card)
 
@@ -264,9 +264,16 @@ func _show_heroes() -> void:
 	detail_panel.custom_minimum_size.x = 164
 	detail_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(detail_panel)
+	var detail_scroll := ScrollContainer.new()
+	detail_scroll.name = "SelectedHeroDetailsScroll"
+	detail_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	detail_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	detail_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	detail_panel.add_child(detail_scroll)
 	var detail := VBoxContainer.new()
+	detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	detail.add_theme_constant_override("separation", 3)
-	detail_panel.add_child(detail)
+	detail_scroll.add_child(detail)
 	if not EterTowerRules.HEROES.has(selected_hero_id):
 		selected_hero_id = "golem"
 	var selected: Dictionary = EterTowerRules.HEROES[selected_hero_id]

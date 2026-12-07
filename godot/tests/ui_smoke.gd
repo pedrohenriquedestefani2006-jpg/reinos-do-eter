@@ -116,6 +116,8 @@ func _run_ui_smoke() -> void:
 	await process_frame
 	_check(_find_enemy_art(app) != null, "Combat screen must render its matching monster.")
 	_check(_find_named(app, "CombatHud") != null, "Landscape combat HUD must be present.")
+	var battlefield := _find_named(app, "Battlefield") as Control
+	_check(battlefield != null and battlefield.custom_minimum_size.y <= 100, "Battlefield must fit the landscape combat viewport without pushing the action controls below the screen.")
 	_check(_find_named(app, "Battlefield") != null, "Landscape battlefield panel must be present.")
 	var arena_art := _find_named(app, "ArenaArt")
 	_check(arena_art != null and arena_art.get_script() == ArenaArt, "Combat battlefield must include the original pixel-art arena backdrop.")
@@ -137,6 +139,7 @@ func _run_ui_smoke() -> void:
 	_check(hero_scroll != null and hero_scroll.get_child_count() == 1, "Hero index must be scrollable.")
 	_check(hero_grid != null and hero_grid.get_child_count() == 100, "Hero index must render all 100 compact catalog cards.")
 	_check(_find_named(app, "SelectedHeroDetails") != null and _find_named(app, "SelectedHeroPortrait") != null, "Hero index must show the selected hero portrait and detail panel.")
+	_check(_find_named(app, "SelectedHeroDetailsScroll") is ScrollContainer, "Selected hero details must scroll instead of being clipped on short landscape screens.")
 	app.call("_select_hero", "golem")
 	await process_frame
 	_check(_find_named(app, "SelectedHeroToggle") != null, "Owned hero detail must expose the team equip/remove action.")

@@ -112,6 +112,7 @@ static func new_encounter(state: Dictionary) -> Dictionary:
 	var hp := int(base["hp"]) + wave * 65
 	return {
 		"kind": "tower",
+		"is_boss": (wave + 1) % ENEMIES.size() == 0,
 		"wave": wave,
 		"enemy": {"name": base["name"], "hp": hp, "max_hp": hp, "atk": int(base["atk"]) + floori(float(wave) / 2.0)},
 		"team_hp": 100.0,
@@ -325,11 +326,15 @@ static func hero_skill(state: Dictionary, battle: Dictionary, enemy_roll: float 
 			damage = maxi(1, roundi((float(hero["atk"]) + float(hero_power(state, hero_id)) * 0.25) * (0.45 + power * 0.35)))
 			enemy["hp"] = maxi(0, int(enemy["hp"]) - damage)
 			if kind == "freeze":
-				_apply_enemy_effect(battle, {"type": "freeze", "label": "Congelamento", "turns": 1, "damage": 0})
-				effect = "%d de dano · congelamento por 1 ação" % damage
+				if bool(battle.get("is_boss", false)):
+					effect = "%d de dano · chefe resistiu ao congelamento" % damage
+				else:
+					_apply_enemy_effect(battle, {"type": "freeze", "label": "Congelamento", "turns": 1, "damage": 0})
+					effect = "%d de dano · congelamento por 1 ação" % damage
 			else:
-				_apply_enemy_effect(battle, {"type": "bleed", "label": "Sangramento", "damage": 4, "turns": 3})
-				effect = "%d de dano · sangramento (4%% PV/turno por 3 turnos)" % damage
+				var bleed_turns := 2 if bool(battle.get("is_boss", false)) else 3
+				_apply_enemy_effect(battle, {"type": "bleed", "label": "Sangramento", "damage": 4, "turns": bleed_turns})
+				effect = "%d de dano · sangramento (4%% PV/turno por %d turnos)" % [damage, bleed_turns]
 		_:
 			damage = maxi(1, roundi((float(hero["atk"]) + float(hero_power(state, hero_id)) * 0.25) * (0.45 + power * 0.35)))
 			enemy["hp"] = maxi(0, int(enemy["hp"]) - damage)

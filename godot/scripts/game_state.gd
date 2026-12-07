@@ -127,28 +127,6 @@ func _normalize(raw: Dictionary) -> Dictionary:
 			used_item_ids[item_id] = true
 			equipment.append({"uid":uid,"itemId":item_id,"level":clampi(int(entry.get("level", 1)), 1, 20)})
 	result["equipment"] = equipment
-	var raw_equipped: Variant = raw.get("equipped", {})
-	var equipped: Dictionary = {}
-	if raw_equipped is Dictionary:
-		for hero_id in raw_equipped.keys():
-			if not valid_heroes.has(str(hero_id)) or not owned_ids.has(str(hero_id)) or not raw_equipped[hero_id] is Dictionary:
-				continue
-			var valid_slots: Dictionary = {}
-			for slot in EterEquipmentCatalog.SLOTS:
-				var uid := str(raw_equipped[hero_id].get(slot, ""))
-				var gear: Dictionary = {}
-				for entry in equipment:
-					if str(entry["uid"]) == uid:
-						gear = entry
-						break
-				var definition: Dictionary = valid_equipment.get(str(gear.get("itemId", "")), {})
-				if not gear.is_empty() and str(definition.get("slot", "")) == slot and not equipped.values().any(func(value): return value.values().has(uid)) and not valid_slots.values().has(uid):
-					valid_slots[slot] = uid
-			if not valid_slots.is_empty():
-				equipped[str(hero_id)] = valid_slots
-	result["equipped"] = equipped
-	var raw_inventory: Variant = raw.get("inventory", [])
-	result["inventory"] = raw_inventory.duplicate(true) if raw_inventory is Array else []
 
 	# Migra saves v1 (que não tinham catálogo/ownership) sem perder a equipe antiga.
 	var valid_heroes := EterTowerCatalog.hero_ids()
@@ -178,6 +156,30 @@ func _normalize(raw: Dictionary) -> Dictionary:
 	result["owned"] = owned
 
 	var owned_ids: Array = owned.map(func(item): return item["id"])
+	var raw_equipped: Variant = raw.get("equipped", {})
+	var equipped: Dictionary = {}
+	var equipped_uids: Dictionary = {}
+	if raw_equipped is Dictionary:
+		for hero_id in raw_equipped.keys():
+			if not valid_heroes.has(str(hero_id)) or not owned_ids.has(str(hero_id)) or not raw_equipped[hero_id] is Dictionary:
+				continue
+			var valid_slots: Dictionary = {}
+			for slot in EterEquipmentCatalog.SLOTS:
+				var uid := str(raw_equipped[hero_id].get(slot, ""))
+				var gear: Dictionary = {}
+				for entry in equipment:
+					if str(entry["uid"]) == uid:
+						gear = entry
+						break
+				var definition: Dictionary = valid_equipment.get(str(gear.get("itemId", "")), {})
+				if not gear.is_empty() and str(definition.get("slot", "")) == slot and not equipped_uids.has(uid):
+					valid_slots[slot] = uid
+					equipped_uids[uid] = true
+			if not valid_slots.is_empty():
+				equipped[str(hero_id)] = valid_slots
+	result["equipped"] = equipped
+	var raw_inventory: Variant = raw.get("inventory", [])
+	result["inventory"] = raw_inventory.duplicate(true) if raw_inventory is Array else []
 	var raw_team: Variant = raw.get("team", INITIAL_TEAM)
 	var team: Array = []
 	if raw_team is Array:

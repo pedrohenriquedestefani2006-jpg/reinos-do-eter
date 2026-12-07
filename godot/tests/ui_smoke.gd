@@ -216,6 +216,7 @@ func _run_ui_smoke() -> void:
 	var hero_grid := _find_named(app, "HeroIndexGrid") as GridContainer
 	_check(hero_scroll != null and hero_scroll.get_child_count() == 1, "Hero index must be scrollable.")
 	_check(hero_grid != null and hero_grid.get_child_count() == 100, "Hero index must render all 100 compact catalog cards.")
+	_check(hero_grid != null and hero_grid.columns == 4, "Hero cards must use the wider four-column layout for readable names on landscape screens.")
 	if hero_grid != null:
 		var illustrated_cards := 0
 		for hero_card in hero_grid.get_children():

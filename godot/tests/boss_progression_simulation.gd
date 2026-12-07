@@ -13,6 +13,9 @@ const FORMATIONS := ["starter", "raw_power", "tactical"]
 const RNG_SEEDS := [101, 997, 2027, 4099, 8191, 16381, 32771, 65521]
 const BOSS_ENCOUNTERS := [
 	{"mode":"tower","index":11},
+	{"mode":"tower","index":23},
+	{"mode":"campaign","index":4},
+	{"mode":"campaign","index":8},
 	{"mode":"campaign","index":12},
 	{"mode":"dungeon","index":5}
 ]
@@ -28,7 +31,7 @@ const GEAR_TIERS := {
 }
 const DUNGEON_DAY := "2099-01-01"
 const MAX_TURNS := 250
-const EXPECTED_SCENARIOS := 2592
+const EXPECTED_SCENARIOS := 5184
 
 var failures := 0
 var aggregate: Dictionary = {}

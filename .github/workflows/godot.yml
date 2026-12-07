@@ -69,7 +69,7 @@ jobs:
             echo "Combat simulation emitted script or engine errors."
             exit 1
           fi
-          echo "$SIM_OUTPUT" | grep -F "Combat simulation: 60 deterministic encounters, 0 failures."
+          echo "$SIM_OUTPUT" | grep -F "Multi-mode combat simulation: 264 deterministic encounters, 0 failures."
 
       - name: Run native UI smoke
         shell: bash

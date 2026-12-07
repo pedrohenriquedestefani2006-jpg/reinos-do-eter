@@ -265,16 +265,22 @@ func _show_heroes() -> void:
 	detail_panel.custom_minimum_size.x = 164
 	detail_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(detail_panel)
+	var detail_scroll := ScrollContainer.new()
+	detail_scroll.name = "SelectedHeroDetailsScroll"
+	detail_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	detail_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	detail_panel.add_child(detail_scroll)
 	var detail := VBoxContainer.new()
+	detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	detail.add_theme_constant_override("separation", 3)
-	detail_panel.add_child(detail)
+	detail_scroll.add_child(detail)
 	if not EterTowerRules.HEROES.has(selected_hero_id):
 		selected_hero_id = "golem"
 	var selected: Dictionary = EterTowerRules.HEROES[selected_hero_id]
 	var selected_owned := _owned_hero(selected_hero_id)
 	var portrait := GuardianArt.new()
 	portrait.name = "SelectedHeroPortrait"
-	portrait.custom_minimum_size = Vector2(0, 72)
+	portrait.custom_minimum_size = Vector2(0, 56)
 	portrait.set_guardian(selected_hero_id, str(selected.get("role", "Ataque")))
 	detail.add_child(portrait)
 	_add_label(detail, str(selected.get("name", selected_hero_id)), 9, _rarity_tint(str(selected.get("rarity", "Comum"))))

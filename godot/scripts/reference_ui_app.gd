@@ -83,6 +83,7 @@ func _build_shell() -> void:
 	_add_landscape_nav(nav, "📜 HISTÓRIA", "campaign")
 	_add_landscape_nav(nav, "♜ MASMORRA", "dungeon")
 	_add_landscape_nav(nav, "♜ TORRE", "tower")
+	_add_landscape_nav(nav, "☠ CHEFES", "bosses")
 	_add_landscape_nav(nav, "♙ HERÓIS", "heroes")
 	_add_landscape_nav(nav, "✧ INVOCAR", "summon")
 	_add_landscape_nav(nav, "✧ MASCOTES", "pets")

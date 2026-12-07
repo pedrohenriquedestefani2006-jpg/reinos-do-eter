@@ -3,6 +3,7 @@ extends Control
 const WolfArt = preload("res://scripts/pixel_wolf.gd")
 const EnemyArt = preload("res://scripts/pixel_enemy.gd")
 const EterTeamAutomation = preload("res://scripts/team_automation.gd")
+const BossRules = preload("res://scripts/boss_rules.gd")
 
 var game_state := EterGameState.new()
 var battle: Dictionary = {}

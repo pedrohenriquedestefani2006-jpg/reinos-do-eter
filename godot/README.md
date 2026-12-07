@@ -66,6 +66,16 @@ Inventário/Forja já é funcional para os nove equipamentos catalogados; Config
 - Regression coverage includes malformed/unsupported files, unknown IDs, duplicate team slots, mapped progression, snapshot preservation and save/reload.
 
 
+## Native boss challenges
+
+- Three native boss encounters now mirror the web catalog: Elder Dragon, Void Matriarch and Orynth, with matching base HP, attack and reward values.
+- Bosses unlock sequentially; defeating the previous boss persists the clear and unlocks the next challenge.
+- Boss combat uses the shared native combat engine, including a 50% HP enrage phase (+25% attack), special attacks every third turn and boss-specific persistent effects (burn, poison or curse).
+- Boss victories grant the catalog gold multiplier, crystals, XP and essence. Reward claims are single-use and update the persistent boss clear/win record.
+- Native save schema v8 adds boss wins and cleared IDs while migrating earlier v1–v7 saves without discarding existing progress.
+- Regression tests cover all three boss signatures, enrage, unlock order, reward validation, duplicate claims and save normalization. UI smoke covers challenge selection, locked bosses, battle entry and retreat.
+- The web Chefe Mundial remains a separate feature and is not claimed as migrated in this slice.
+
 ## Native equipment, inventory and forge
 
 - Native equipment catalog in `scripts/equipment_catalog.gd` mirrors all nine definitions in `src/data.js`: three weapons, three armors and three relics, with matching stats, rarities and gold costs.

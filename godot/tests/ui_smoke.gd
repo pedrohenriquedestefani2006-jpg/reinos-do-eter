@@ -10,6 +10,7 @@ const EquipmentRules = preload("res://scripts/equipment_rules.gd")
 const EquipmentCatalog = preload("res://scripts/equipment_catalog.gd")
 const CampaignRules = preload("res://scripts/campaign_rules.gd")
 const DungeonRules = preload("res://scripts/dungeon_rules.gd")
+const BossRules = preload("res://scripts/boss_rules.gd")
 
 class FailingGameState:
 	extends "res://scripts/game_state.gd"
@@ -116,6 +117,21 @@ func _run_ui_smoke() -> void:
 	app.call("_on_retreat")
 	await process_frame
 	_check(int(state["stage"]) == 1 and str(app.get("page")) == "campaign", "Retreat must preserve campaign progress and return to the map.")
+	app.call("_navigate", "bosses")
+	await process_frame
+	app.call("_normalize_panels")
+	_check(_panels_have_valid_layout(app), "Boss challenge cards must use the normalized reference panel layout.")
+	_check(_find_named(app, "BossCard_elder-dragon") != null and _find_named(app, "ChallengeBoss_elder-dragon") != null, "Boss screen must expose the first native boss challenge.")
+	_check((_find_named(app, "ChallengeBoss_void-matriarch") as Button).disabled and (_find_named(app, "ChallengeBoss_orynth") as Button).disabled, "Later boss challenges must remain locked until the prior boss is defeated.")
+	var first_boss_button := _find_named(app, "ChallengeBoss_elder-dragon") as Button
+	if first_boss_button != null:
+		first_boss_button.emit_signal("pressed")
+		await process_frame
+	_check(str(app.get("battle").get("kind", "")) == "boss" and str(app.get("battle").get("boss_id", "")) == "elder-dragon", "Starting the first challenge must enter the native boss battle.")
+	app.call("_on_retreat")
+	await process_frame
+	_check(str(app.get("page")) == "bosses" and app.get("battle").is_empty(), "Retreating from a boss must return to the boss challenge list without claiming rewards.")
+	_check(BossRules.BOSSES.size() == 3, "Native boss mode must expose all three original boss encounters.")
 	for wave in range(TowerRules.ENEMIES.size()):
 		state["wave"] = wave
 		app.call("_show_tower")
@@ -342,5 +358,5 @@ func _run_ui_smoke() -> void:
 		push_error("Godot UI smoke failed: %d assertion(s)." % failures)
 		quit(1)
 		return
-	print("Godot UI smoke: landscape shell, 12 Tower monsters, 12-stage campaign, five-floor dungeon map, daily entry persistence, unique dungeon pixel art, campaign battle, battlefield HUD, four party slots, combat actions, heroes, pets, summon portal, equipment inventory, forge and web save import loaded; 0 failures.")
+	print("Godot UI smoke: landscape shell, native boss challenge menu and battle, 12 Tower monsters, 12-stage campaign, five-floor dungeon map, daily entry persistence, unique dungeon pixel art, campaign battle, battlefield HUD, four party slots, combat actions, heroes, pets, summon portal, equipment inventory, forge and web save import loaded; 0 failures.")
 	quit(0)

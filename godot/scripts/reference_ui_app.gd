@@ -20,7 +20,7 @@ func _build_shell() -> void:
 
 	var shade := ColorRect.new()
 	shade.name = "ReferenceShade"
-	shade.color = Color(0.035, 0.018, 0.075, 0.0)
+	shade.color = Color(0.035, 0.018, 0.075, 0.12)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(shade)
@@ -40,7 +40,7 @@ func _build_shell() -> void:
 
 	var header := PanelContainer.new()
 	header.name = "ReferenceHeader"
-	header.custom_minimum_size = Vector2(0, 34)
+	header.custom_minimum_size = Vector2(0, 38)
 	header.add_theme_stylebox_override("panel", _panel_style(Color("#17112b"), Color("#e8c45f")))
 	layout.add_child(header)
 	var header_row := HBoxContainer.new()
@@ -49,15 +49,16 @@ func _build_shell() -> void:
 
 	var brand := Label.new()
 	brand.text = "✦ REINOS DO ÉTER"
-	brand.add_theme_font_size_override("font_size", 13)
+	brand.add_theme_font_size_override("font_size", 14)
 	brand.add_theme_color_override("font_color", Color("#f2d06d"))
 	brand.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header_row.add_child(brand)
 
 	var level := Label.new()
-	level.text = "NÍVEL %d  ·  SANTUÁRIO DE WISTERIA" % int(game_state.data.get("level", 1))
-	level.add_theme_font_size_override("font_size", 8)
-	level.add_theme_color_override("font_color", Color("#cfc2e7"))
+	level.name = "PlayerLevelPower"
+	level.text = "NÍVEL %d  ·  PODER %d" % [int(game_state.data.get("level", 1)), EterTowerRules.team_power(game_state.data)]
+	level.add_theme_font_size_override("font_size", 9)
+	level.add_theme_color_override("font_color", Color("#fff0c0"))
 	header_row.add_child(level)
 
 	resource_label = Label.new()
@@ -66,6 +67,13 @@ func _build_shell() -> void:
 	header_row.add_child(resource_label)
 	_update_resources()
 
+	var settings := _make_button("⚙")
+	settings.name = "HeaderSettings"
+	settings.custom_minimum_size = Vector2(34, 28)
+	settings.size_flags_horizontal = Control.SIZE_SHRINK_END
+	settings.pressed.connect(func() -> void: _navigate("settings"))
+	header_row.add_child(settings)
+
 	var body := HBoxContainer.new()
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_theme_constant_override("separation", 5)
@@ -73,27 +81,21 @@ func _build_shell() -> void:
 
 	var nav_panel := PanelContainer.new()
 	nav_panel.name = "ReferenceNavigation"
-	nav_panel.custom_minimum_size = Vector2(82, 0)
+	nav_panel.custom_minimum_size = Vector2(88, 0)
 	nav_panel.add_theme_stylebox_override("panel", _panel_style(Color("#1a1530"), Color("#b28b50")))
 	body.add_child(nav_panel)
 	var nav := VBoxContainer.new()
-	nav.add_theme_constant_override("separation", 3)
+	nav.add_theme_constant_override("separation", 4)
 	nav_panel.add_child(nav)
-	_add_landscape_nav(nav, "⚔ JOGAR", "home")
-	_add_landscape_nav(nav, "📜 HISTÓRIA", "campaign")
-	_add_landscape_nav(nav, "♜ MASMORRA", "dungeon")
-	_add_landscape_nav(nav, "♜ TORRE", "tower")
-	_add_landscape_nav(nav, "☠ CHEFES", "bosses")
 	_add_landscape_nav(nav, "♙ HERÓIS", "heroes")
-	_add_landscape_nav(nav, "✧ INVOCAR", "summon")
 	_add_landscape_nav(nav, "✧ MASCOTES", "pets")
 	_add_landscape_nav(nav, "◈ BOLSA", "inventory")
-	_add_landscape_nav(nav, "⚙ OPÇÕES", "settings")
+	_add_landscape_nav(nav, "✧ INVOCAR", "summon")
 	var nav_spacer := Control.new()
 	nav_spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	nav.add_child(nav_spacer)
 	var version := Label.new()
-	version.text = "NATIVO · 4.7.2"
+	version.text = "4.7.2"
 	version.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	version.add_theme_font_size_override("font_size", 7)
 	version.add_theme_color_override("font_color", Color("#b6a9cb"))
@@ -119,6 +121,194 @@ func _build_shell() -> void:
 	content_host.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	content_host.add_theme_constant_override("separation", 5)
 	margin.add_child(content_host)
+
+	var dock := HBoxContainer.new()
+	dock.name = "ReferenceBottomDock"
+	dock.custom_minimum_size = Vector2(0, 38)
+	dock.add_theme_constant_override("separation", 5)
+	layout.add_child(dock)
+	_add_dock_button(dock, "EQUIPE", "heroes")
+	_add_dock_button(dock, "APRIMORAR", "inventory")
+	_add_dock_button(dock, "DESAFIOS", "bosses")
+	_add_dock_button(dock, "MASMORRA", "dungeon")
+	_add_dock_button(dock, "MENU", "settings")
+
+func _add_dock_button(parent: HBoxContainer, caption: String, destination: String) -> void:
+	var button := _make_button(caption, destination == "heroes")
+	button.custom_minimum_size = Vector2(0, 34)
+	button.add_theme_font_size_override("font_size", 8)
+	button.pressed.connect(func() -> void: _navigate(destination))
+	parent.add_child(button)
+
+func _place_home_control(control: Control, left: float, top: float, right: float, bottom: float) -> void:
+	control.anchor_left = left
+	control.anchor_top = top
+	control.anchor_right = right
+	control.anchor_bottom = bottom
+	control.offset_left = 0
+	control.offset_top = 0
+	control.offset_right = 0
+	control.offset_bottom = 0
+
+func _home_action(parent: Control, caption: String, destination: String, primary: bool = false) -> Button:
+	var button := _make_button(caption, primary)
+	button.add_theme_font_size_override("font_size", 11)
+	button.pressed.connect(func() -> void: _navigate(destination))
+	parent.add_child(button)
+	return button
+
+func _show_home() -> void:
+	_clear_content()
+	var canvas := Control.new()
+	canvas.name = "HomeReferenceLayout"
+	canvas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	canvas.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	content_host.add_child(canvas)
+
+	# The reference's center campaign plaque is the main entry point.
+	var campaign := CampaignRules.status(game_state.data)
+	var campaign_info := CampaignRules.stage_info(int(campaign.get("stage", 1)))
+	var campaign_button := _home_action(canvas, "⚔  CAMPANHA\nFASE %02d · %s" % [int(campaign.get("stage", 1)), str(campaign_info.get("name", "JORNADA"))], "campaign", true)
+	campaign_button.name = "HomeCampaign"
+	campaign_button.custom_minimum_size = Vector2(220, 62)
+	_place_home_control(campaign_button, 0.25, 0.31, 0.69, 0.48)
+
+	# Tower and dungeon stay as separate destination cards on the right.
+	var tower_panel := PanelContainer.new()
+	tower_panel.name = "HomeTowerCard"
+	tower_panel.add_theme_stylebox_override("panel", _panel_style(Color("#24113f"), Color("#e7bd55")))
+	canvas.add_child(tower_panel)
+	_place_home_control(tower_panel, 0.76, 0.20, 0.99, 0.40)
+	var tower_stack := VBoxContainer.new()
+	tower_stack.add_theme_constant_override("separation", 2)
+	tower_panel.add_child(tower_stack)
+	var tower_title := Label.new()
+	tower_title.text = "TORRE DO INFINITO"
+	tower_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tower_title.add_theme_font_size_override("font_size", 10)
+	tower_title.add_theme_color_override("font_color", Color("#f4d27c"))
+	tower_stack.add_child(tower_title)
+	var tower_floor := Label.new()
+	tower_floor.text = "Andar %d" % (int(game_state.data.get("wave", 0)) + 1)
+	tower_floor.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tower_floor.add_theme_font_size_override("font_size", 13)
+	tower_floor.add_theme_color_override("font_color", Color("#ffffff"))
+	tower_stack.add_child(tower_floor)
+	var tower_enter := _make_button("ENTRAR NA TORRE", true)
+	tower_enter.name = "HomeTower"
+	tower_enter.pressed.connect(func() -> void: _navigate("tower"))
+	tower_stack.add_child(tower_enter)
+
+	var dungeon_panel := PanelContainer.new()
+	dungeon_panel.name = "HomeDungeonCard"
+	dungeon_panel.add_theme_stylebox_override("panel", _panel_style(Color("#25132e"), Color("#c98b58")))
+	canvas.add_child(dungeon_panel)
+	_place_home_control(dungeon_panel, 0.76, 0.47, 0.99, 0.67)
+	var dungeon_stack := VBoxContainer.new()
+	dungeon_stack.add_theme_constant_override("separation", 2)
+	dungeon_panel.add_child(dungeon_stack)
+	var dungeon_title := Label.new()
+	dungeon_title.text = "MASMORRA"
+	dungeon_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	dungeon_title.add_theme_font_size_override("font_size", 10)
+	dungeon_title.add_theme_color_override("font_color", Color("#f4d27c"))
+	dungeon_stack.add_child(dungeon_title)
+	var dungeon_status := DungeonRules.status(game_state.data)
+	var dungeon_floor := Label.new()
+	dungeon_floor.text = "Andar %d · %d/3 entradas" % [int(dungeon_status.get("floor", 1)), int(dungeon_status.get("remaining", 0))]
+	dungeon_floor.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	dungeon_floor.add_theme_font_size_override("font_size", 9)
+	dungeon_floor.add_theme_color_override("font_color", Color("#ffffff"))
+	dungeon_stack.add_child(dungeon_floor)
+	var dungeon_enter := _make_button("ABRIR MASMORRA")
+	dungeon_enter.name = "HomeDungeon"
+	dungeon_enter.pressed.connect(func() -> void: _navigate("dungeon"))
+	dungeon_stack.add_child(dungeon_enter)
+
+	# Existing equipped heroes are shown along the lower edge, not in a new system.
+	var team_panel := PanelContainer.new()
+	team_panel.name = "HomeTeamStrip"
+	team_panel.add_theme_stylebox_override("panel", _panel_style(Color("#17112b"), Color("#d8b35d")))
+	canvas.add_child(team_panel)
+	_place_home_control(team_panel, 0.20, 0.70, 0.74, 0.99)
+	var team_row := HBoxContainer.new()
+	team_row.add_theme_constant_override("separation", 5)
+	team_panel.add_child(team_row)
+	var team_ids: Array = game_state.data.get("team", [])
+	for slot in range(4):
+		var hero_id := str(team_ids[slot]) if slot < team_ids.size() and team_ids[slot] != null else ""
+		var hero_column := VBoxContainer.new()
+		hero_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		hero_column.add_theme_constant_override("separation", 1)
+		team_row.add_child(hero_column)
+		if hero_id.is_empty() or not EterTowerRules.HEROES.has(hero_id):
+			var empty_slot := Label.new()
+			empty_slot.text = "＋\nVAZIO"
+			empty_slot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			empty_slot.add_theme_font_size_override("font_size", 9)
+			empty_slot.add_theme_color_override("font_color", Color("#b6a9cb"))
+			hero_column.add_child(empty_slot)
+			continue
+		var hero: Dictionary = EterTowerRules.HEROES[hero_id]
+		var portrait := GuardianArt.new()
+		portrait.name = "HomeHero_" + hero_id
+		portrait.custom_minimum_size = Vector2(0, 60)
+		portrait.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		portrait.set_guardian(hero_id, str(hero.get("role", "Ataque")))
+		hero_column.add_child(portrait)
+		var hero_name := Label.new()
+		hero_name.text = str(hero.get("name", hero_id))
+		hero_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		hero_name.add_theme_font_size_override("font_size", 8)
+		hero_name.add_theme_color_override("font_color", Color("#fff0c0"))
+		hero_column.add_child(hero_name)
+
+	# The active companion occupies the left side, like the mascot in the reference.
+	var pet := PetArt.new()
+	pet.name = "HomeActivePet"
+	pet.set_pet(str(game_state.data.get("active_pet", "wisp")))
+	canvas.add_child(pet)
+	_place_home_control(pet, 0.035, 0.69, 0.19, 0.98)
+
+	# Existing automation is surfaced as a one-tap shortcut: start the Tower, then AUTO.
+	var auto_button := _make_button("⚡ AUTO · INICIAR TORRE", true)
+	auto_button.name = "HomeAutoBattle"
+	auto_button.custom_minimum_size = Vector2(0, 42)
+	auto_button.add_theme_font_size_override("font_size", 10)
+	auto_button.pressed.connect(_start_home_auto_tower)
+	canvas.add_child(auto_button)
+	_place_home_control(auto_button, 0.76, 0.76, 0.99, 0.98)
+
+	var hint := Label.new()
+	hint.name = "HomePowerSummary"
+	hint.text = "NÍVEL %d  ·  PODER %s  ·  EQUIPE %d/4" % [int(game_state.data.get("level", 1)), _format_home_number(EterTowerRules.team_power(game_state.data)), team_ids.filter(func(id): return id != null).size()]
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.add_theme_font_size_override("font_size", 9)
+	hint.add_theme_color_override("font_color", Color("#fff0c0"))
+	canvas.add_child(hint)
+	_place_home_control(hint, 0.24, 0.12, 0.72, 0.20)
+
+	if not status_message.is_empty():
+		var status := Label.new()
+		status.name = "HomeStatus"
+		status.text = status_message
+		status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		status.add_theme_font_size_override("font_size", 8)
+		status.add_theme_color_override("font_color", Color("#aee4ad"))
+		canvas.add_child(status)
+		_place_home_control(status, 0.22, 0.52, 0.73, 0.60)
+
+func _format_home_number(value: int) -> String:
+	if value >= 1000000:
+		return "%.1fM" % (float(value) / 1000000.0)
+	if value >= 1000:
+		return "%.1fK" % (float(value) / 1000.0)
+	return str(value)
+
+func _start_home_auto_tower() -> void:
+	_begin_tower()
+	if not battle.is_empty() and not bool(battle.get("done", false)):
+		_toggle_auto_battle()
 
 func _add_title(title: String, subtitle: String) -> void:
 	var ribbon := PanelContainer.new()

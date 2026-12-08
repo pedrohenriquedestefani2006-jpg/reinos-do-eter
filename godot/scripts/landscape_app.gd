@@ -230,8 +230,8 @@ func _show_battle() -> void:
 	else:
 		var standard_enemy := EnemyArt.new()
 		standard_enemy.set_enemy(str(enemy["name"]))
+		standard_enemy.name = "CombatEnemyArt"
 		enemy_art = standard_enemy
-	enemy_art.name = "CombatEnemyArt"
 	if not pending_enemy_action.is_empty() and enemy_art.has_method("play_action"):
 		enemy_art.call("play_action", pending_enemy_action)
 		pending_enemy_action = ""

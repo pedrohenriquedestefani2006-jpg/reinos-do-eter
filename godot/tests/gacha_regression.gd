@@ -49,8 +49,11 @@ func _run() -> void:
 	for i in range(20):
 		rolls.append(0.0)
 	var ten := GachaRules.summon(state, 10, false, rolls)
-	print("Gacha ten-pull diagnostic: ", ten, " | gems=", state["gems"])
-	_check(not ten.has("error") and ten["results"].size() == 10 and int(ten["spent"]) == 900 and int(state["gems"]) == before_ten - 900, "Ten-pull must grant ten results at the discounted 900-gem cost.")
+	var ten_compensation := 0
+	if not ten.has("error"):
+		for result in ten["results"]:
+			ten_compensation += int(result.get("compensation_gems", 0))
+	_check(not ten.has("error") and ten["results"].size() == 10 and int(ten["spent"]) == 900 and int(state["gems"]) == before_ten - 900 + ten_compensation, "Ten-pull must grant ten results at the discounted cost, including duplicate compensation.")
 	var tickets_before := int(state["tickets"])
 	var ticket_ten := GachaRules.summon(state, 10, true, rolls)
 	_check(not ticket_ten.has("error") and int(state["tickets"]) == tickets_before - 10, "Ten-ticket summon must spend exactly ten tickets.")

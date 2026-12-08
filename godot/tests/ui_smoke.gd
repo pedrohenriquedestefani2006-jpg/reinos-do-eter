@@ -89,8 +89,38 @@ func _run_ui_smoke() -> void:
 	var state: Dictionary = game_state.get("data")
 	_check(_find_named(app, "HomeCampaign") != null and _find_named(app, "HomeTower") != null and _find_named(app, "HomeDungeon") != null, "Reference hub must expose separate campaign, Tower and dungeon destinations.")
 	_check(_find_named(app, "HomeTeamStrip") != null and _find_named(app, "HomeActivePet") != null, "Reference hub must place the equipped team and active pet over the sanctuary background.")
-	_check(_find_named(app, "HomeAutoBattle") != null and _find_named(app, "ReferenceBottomDock") != null, "Reference hub must expose the existing automatic battle shortcut and bottom system dock.")
+	_check(_find_named(app, "DockAuto") is Button and _find_named(app, "ReferenceBottomDock") != null, "Reference hub must expose the existing automatic battle shortcut in the bottom system dock.")
 	_check(_find_named(app, "DockLoja") is Button, "Bottom dock must expose the existing summon shop as a shortcut.")
+	var dock_auto := _find_named(app, "DockAuto") as Button
+	if dock_auto != null:
+		dock_auto.emit_signal("pressed")
+		await process_frame
+		_check(bool(app.get("auto_battle_enabled")) and str(app.get("battle").get("kind", "")) == "tower", "Bottom dock AUTO must start the existing Tower battle automation.")
+		app.call("_toggle_auto_battle")
+		app.call("_on_retreat")
+		await process_frame
+		app.call("_navigate", "home")
+		await process_frame
+	# The home hub uses fixed reference anchors; guard against overlap or clipped
+	# system destinations in the native 16:9 landscape viewport.
+	var home_canvas := _find_named(app, "HomeReferenceLayout") as Control
+	var home_canvas_rect := home_canvas.get_global_rect() if home_canvas != null else Rect2()
+	var home_layout_names := ["HomeCampaign", "HomeTowerCard", "HomeDungeonCard", "HomeTeamStrip", "HomeActivePet", "HomePowerSummary"]
+	var home_layout_controls: Array[Control] = []
+	for control_name in home_layout_names:
+		var home_control := _find_named(app, control_name) as Control
+		_check(home_control != null, "Reference home layout must include %s." % control_name)
+		if home_control == null:
+			continue
+		var home_rect := home_control.get_global_rect()
+		_check(home_rect.size.x > 0.0 and home_rect.size.y > 0.0, "%s must have a visible layout rectangle." % control_name)
+		_check(home_rect.position.x >= home_canvas_rect.position.x - 1.0 and home_rect.position.y >= home_canvas_rect.position.y - 1.0 and home_rect.end.x <= home_canvas_rect.end.x + 1.0 and home_rect.end.y <= home_canvas_rect.end.y + 1.0, "%s must remain inside the home reference canvas." % control_name)
+		home_layout_controls.append(home_control)
+	for first_index in range(home_layout_controls.size()):
+		for second_index in range(first_index + 1, home_layout_controls.size()):
+			var first_rect := home_layout_controls[first_index].get_global_rect()
+			var second_rect := home_layout_controls[second_index].get_global_rect()
+			_check(not first_rect.intersects(second_rect), "%s and %s must not overlap in the reference home layout." % [home_layout_controls[first_index].name, home_layout_controls[second_index].name])
 	_check(_find_named(app, "LandscapeNavInventory") is Button and _find_named(app, "LandscapeNavForge") is Button, "Left navigation must expose separate inventory and forge shortcuts.")
 	var forge_shortcut := _find_named(app, "LandscapeNavForge") as Button
 	if forge_shortcut != null:

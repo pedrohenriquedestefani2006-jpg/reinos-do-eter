@@ -76,6 +76,7 @@ func _on_auto_battle_tick() -> void:
 
 var selected_equipment_hero: String = ""
 var pending_hero_action: String = ""
+var pending_enemy_action: String = ""
 
 func _build_shell() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -230,6 +231,10 @@ func _show_battle() -> void:
 		var standard_enemy := EnemyArt.new()
 		standard_enemy.set_enemy(str(enemy["name"]))
 		enemy_art = standard_enemy
+	enemy_art.name = "CombatEnemyArt"
+	if not pending_enemy_action.is_empty() and enemy_art.has_method("play_action"):
+		enemy_art.call("play_action", pending_enemy_action)
+		pending_enemy_action = ""
 	enemy_art.custom_minimum_size = Vector2(72, 36)
 	enemy_art.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	arena_row.add_child(enemy_art)
@@ -366,6 +371,14 @@ func _add_combat_hero_stage(parent: HBoxContainer) -> void:
 		stage.add_child(portrait)
 		_add_label(stage, str(hero_data.get("name", "Guardião")), 7, COLORS["text"])
 		break
+
+func _resolve_action(result: Dictionary, action_name: String) -> void:
+	pending_enemy_action = ""
+	if not result.has("error") and int(result.get("incoming", 0)) > 0:
+		pending_enemy_action = "skill" if result.has("effect") else "attack"
+	super._resolve_action(result, action_name)
+	if battle.is_empty():
+		pending_enemy_action = ""
 
 func _on_attack() -> void:
 	var result := EterTowerRules.basic_attack(game_state.data, battle, randf(), randf(), randf())

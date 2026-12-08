@@ -130,11 +130,12 @@ func _build_shell() -> void:
 	_add_dock_button(dock, "EQUIPE", "heroes")
 	_add_dock_button(dock, "APRIMORAR", "inventory")
 	_add_dock_button(dock, "DESAFIOS", "bosses")
-	_add_dock_button(dock, "MASMORRA", "dungeon")
+	_add_dock_button(dock, "LOJA", "summon")
 	_add_dock_button(dock, "MENU", "settings")
 
 func _add_dock_button(parent: HBoxContainer, caption: String, destination: String) -> void:
 	var button := _make_button(caption, destination == "heroes")
+	button.name = "Dock" + caption.to_lower().capitalize().replace(" ", "")
 	button.custom_minimum_size = Vector2(0, 34)
 	button.add_theme_font_size_override("font_size", 8)
 	button.pressed.connect(func() -> void: _navigate(destination))

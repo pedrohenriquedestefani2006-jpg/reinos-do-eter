@@ -133,10 +133,21 @@ func _build_shell() -> void:
 	_add_dock_button(dock, "DESAFIOS", "bosses")
 	_add_dock_button(dock, "LOJA", "summon")
 	_add_dock_button(dock, "AUTO", "auto")
+	_refresh_navigation_state()
+
+func _add_landscape_nav(parent: VBoxContainer, caption: String, destination: String) -> void:
+	var button := _make_button(caption)
+	button.name = "LandscapeNavForge" if caption.contains("FORJA") else "LandscapeNavInventory" if caption.contains("INVENTÁRIO") else "LandscapeNav" + destination.capitalize()
+	button.set_meta("nav_destination", destination)
+	button.custom_minimum_size = Vector2(0, 27)
+	button.add_theme_font_size_override("font_size", 8)
+	button.pressed.connect(func() -> void: _navigate(destination))
+	parent.add_child(button)
 
 func _add_dock_button(parent: HBoxContainer, caption: String, destination: String) -> void:
 	var button := _make_button(caption, destination == "heroes")
 	button.name = "Dock" + caption.to_lower().capitalize().replace(" ", "")
+	button.set_meta("nav_destination", destination)
 	button.custom_minimum_size = Vector2(0, 34)
 	button.add_theme_font_size_override("font_size", 8)
 	if destination == "auto":
@@ -372,10 +383,37 @@ func _panel_style(fill: Color, border: Color) -> StyleBoxFlat:
 # Compact reference-style hero index: full catalog grid plus selected-hero panel.
 var selected_hero_id: String = "golem"
 
+var active_nav_destination: String = "home"
+
 func _navigate(destination: String) -> void:
 	# Do not carry a previous screen's toast/message into an unrelated page.
 	status_message = ""
+	active_nav_destination = destination
 	super._navigate(destination)
+	_refresh_navigation_state()
+
+func _refresh_navigation_state() -> void:
+	_refresh_navigation_state_recursive(self)
+
+func _refresh_navigation_state_recursive(node: Node) -> void:
+	if node is Button and node.has_meta("nav_destination"):
+		var button := node as Button
+		var destination := str(button.get_meta("nav_destination"))
+		var active := destination == active_nav_destination and destination != "auto"
+		button.set_meta("is_active_navigation", active)
+		var fill := Color("#e4bd45") if active else Color("#315e9a")
+		var edge := Color("#fff0a0") if active else Color("#79a8df")
+		var hover_fill := Color("#f2d06d") if active else Color("#557fc0")
+		button.add_theme_stylebox_override("normal", _panel_style(fill, edge))
+		button.add_theme_stylebox_override("hover", _panel_style(hover_fill, Color("#ffe28a")))
+		button.add_theme_stylebox_override("pressed", _panel_style(Color("#49336e"), Color("#fff0a0")))
+		button.add_theme_stylebox_override("disabled", _panel_style(Color("#302a43"), Color("#625a75")))
+		button.add_theme_color_override("font_color", Color("#251a35") if active else Color("#fff9e9"))
+		button.add_theme_color_override("font_hover_color", Color("#ffffff"))
+		button.add_theme_color_override("font_pressed_color", Color("#fff0c0"))
+		button.add_theme_color_override("font_disabled_color", Color("#a79ab9"))
+	for child in node.get_children():
+		_refresh_navigation_state_recursive(child)
 
 func _owned_hero(hero_id: String) -> Dictionary:
 	for entry in game_state.data.get("owned", []):

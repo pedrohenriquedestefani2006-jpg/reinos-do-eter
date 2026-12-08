@@ -367,13 +367,17 @@ func _add_combat_hero_stage(parent: HBoxContainer) -> void:
 		_add_label(stage, str(hero_data.get("name", "Guardião")), 7, COLORS["text"])
 		break
 
-func _resolve_action(result: Dictionary, action_name: String) -> void:
-	if not result.has("error"):
-		if action_name == "Ataque básico":
-			pending_hero_action = "attack"
-		elif action_name == "Habilidade do herói":
-			pending_hero_action = "skill"
-	super._resolve_action(result, action_name)
+func _on_attack() -> void:
+	var result := EterTowerRules.basic_attack(game_state.data, battle, randf(), randf(), randf())
+	pending_hero_action = "" if result.has("error") else "attack"
+	_resolve_action(result, "Ataque básico")
+	if battle.is_empty():
+		pending_hero_action = ""
+
+func _on_hero_skill() -> void:
+	var result := EterTowerRules.hero_skill(game_state.data, battle, randf())
+	pending_hero_action = "" if result.has("error") else "skill"
+	_resolve_action(result, "Habilidade do herói")
 	if battle.is_empty():
 		pending_hero_action = ""
 

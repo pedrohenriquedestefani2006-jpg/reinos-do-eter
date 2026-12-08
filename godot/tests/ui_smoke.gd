@@ -2,7 +2,6 @@ extends SceneTree
 
 const EnemyArt = preload("res://scripts/pixel_enemy.gd")
 const ArenaArt = preload("res://scripts/pixel_arena.gd")
-const CharacterSprite = preload("res://scripts/pixel_character_sprite.gd")
 const WorldArt = preload("res://scripts/pixel_world_art.gd")
 const GuardianArt = preload("res://scripts/pixel_guardian.gd")
 const TowerRules = preload("res://scripts/tower_rules.gd")

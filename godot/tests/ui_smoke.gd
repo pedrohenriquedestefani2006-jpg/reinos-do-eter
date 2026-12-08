@@ -87,8 +87,9 @@ func _run_ui_smoke() -> void:
 	_check(app.get_script().resource_path.ends_with("reference_ui_polish.gd"), "Native entry scene must use the reference-inspired landscape presentation.")
 	var game_state: Object = app.get("game_state")
 	var state: Dictionary = game_state.get("data")
-	_check(_find_named(app, "OpenCampaign") != null and _find_named(app, "OpenTower") != null, "Home screen must expose separate campaign and Tower entries.")
-	_check(_find_named(app, "WisteriaWorldArt") != null, "Native home must render the original full-width Wisteria pixel-art landscape.")
+	_check(_find_named(app, "HomeCampaign") != null and _find_named(app, "HomeTower") != null and _find_named(app, "HomeDungeon") != null, "Reference hub must expose separate campaign, Tower and dungeon destinations.")
+	_check(_find_named(app, "HomeTeamStrip") != null and _find_named(app, "HomeActivePet") != null, "Reference hub must place the equipped team and active pet over the sanctuary background.")
+	_check(_find_named(app, "HomeAutoBattle") != null and _find_named(app, "ReferenceBottomDock") != null, "Reference hub must expose the existing automatic battle shortcut and bottom system dock.")
 	var world_preview := WorldArt.new()
 	for biome in ["wisteria", "ashes", "ice", "rift"]:
 		world_preview.set_region(biome)

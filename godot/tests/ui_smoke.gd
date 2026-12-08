@@ -331,6 +331,10 @@ func _run_ui_smoke() -> void:
 	_check(not bool(app.get("auto_battle_enabled")) and app.get("auto_battle_timer").is_stopped(), "AUTO must stop when the daily dungeon entry limit is exhausted.")
 	_check(int(state["dungeon"]["entries"]) == DungeonRules.DAILY_ENTRIES and app.get("battle").is_empty(), "Exhausted AUTO continuation must not consume an extra dungeon entry or start a battle.")
 	var party := _find_named(app, "PartyRoster")
+	var combat_host := app.get("content_host") as Control
+	var party_rect := (party as Control).get_global_rect() if party is Control else Rect2()
+	var combat_host_rect := combat_host.get_global_rect() if combat_host != null else Rect2()
+	_check(party is Control and party_rect.size.y > 0.0 and party_rect.position.y >= combat_host_rect.position.y - 1.0 and party_rect.end.y <= combat_host_rect.end.y + 1.0, "Combat party roster must remain fully visible above the bottom dock in the 640x360 landscape viewport.")
 	_check(party != null and party.get_child_count() == 1 and party.get_child(0).get_child_count() == 4, "Landscape combat must show four party slots.")
 	for slot in range(3):
 		var guardian_node := _find_named(app, "GuardianArt_%d" % slot)

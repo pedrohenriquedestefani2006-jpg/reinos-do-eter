@@ -132,14 +132,17 @@ func _build_shell() -> void:
 	_add_dock_button(dock, "APRIMORAR", "inventory")
 	_add_dock_button(dock, "DESAFIOS", "bosses")
 	_add_dock_button(dock, "LOJA", "summon")
-	_add_dock_button(dock, "MENU", "settings")
+	_add_dock_button(dock, "AUTO", "auto")
 
 func _add_dock_button(parent: HBoxContainer, caption: String, destination: String) -> void:
 	var button := _make_button(caption, destination == "heroes")
 	button.name = "Dock" + caption.to_lower().capitalize().replace(" ", "")
 	button.custom_minimum_size = Vector2(0, 34)
 	button.add_theme_font_size_override("font_size", 8)
-	button.pressed.connect(func() -> void: _navigate(destination))
+	if destination == "auto":
+		button.pressed.connect(_start_home_auto_tower)
+	else:
+		button.pressed.connect(func() -> void: _navigate(destination))
 	parent.add_child(button)
 
 func _place_home_control(control: Control, left: float, top: float, right: float, bottom: float) -> void:
@@ -272,14 +275,6 @@ func _show_home() -> void:
 	canvas.add_child(pet)
 	_place_home_control(pet, 0.035, 0.69, 0.19, 0.98)
 
-	# Existing automation is surfaced as a one-tap shortcut: start the Tower, then AUTO.
-	var auto_button := _make_button("⚡ AUTO · INICIAR TORRE", true)
-	auto_button.name = "HomeAutoBattle"
-	auto_button.custom_minimum_size = Vector2(0, 42)
-	auto_button.add_theme_font_size_override("font_size", 10)
-	auto_button.pressed.connect(_start_home_auto_tower)
-	canvas.add_child(auto_button)
-	_place_home_control(auto_button, 0.76, 0.76, 0.99, 0.98)
 
 	var hint := Label.new()
 	hint.name = "HomePowerSummary"

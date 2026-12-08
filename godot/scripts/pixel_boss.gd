@@ -19,6 +19,9 @@ var boss_id := "elder-dragon"
 var pixels: Array[String] = []
 var animation_clock := 0.0
 var redraw_clock := 0.0
+var action_kind := ""
+var action_elapsed := 0.0
+const ACTION_DURATION := 0.52
 
 const DRAGON: Array[String] = [
 	"....D......D....",
@@ -83,12 +86,28 @@ func set_boss(id: String) -> void:
 		_: pixels = DRAGON
 	queue_redraw()
 
+func play_action(action: String) -> void:
+	if action not in ["attack", "skill"]:
+		return
+	action_kind = action
+	action_elapsed = 0.0
+	queue_redraw()
+
+func is_action_active() -> bool:
+	return not action_kind.is_empty()
+
 func _ready() -> void:
 	set_boss(boss_id)
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
 func _process(delta: float) -> void:
 	animation_clock += delta
+	if not action_kind.is_empty():
+		action_elapsed += delta
+		if action_elapsed >= ACTION_DURATION:
+			action_kind = ""
+			action_elapsed = 0.0
+			queue_redraw()
 	redraw_clock += delta
 	if redraw_clock >= 0.08:
 		redraw_clock = fmod(redraw_clock, 0.08)
@@ -116,3 +135,10 @@ func _draw() -> void:
 				continue
 			var color: Color = PALETTE.get(key, Color.WHITE)
 			draw_rect(Rect2(origin + Vector2(x * cell, y * cell), Vector2(cell, cell)), color)
+	if not action_kind.is_empty():
+		var progress := clampf(action_elapsed / ACTION_DURATION, 0.0, 1.0)
+		var pulse := sin(progress * PI)
+		var slash_color := Color("#fff0bd") if action_kind == "attack" else Color("#c49aff")
+		slash_color.a = 0.25 + pulse * 0.75
+		draw_line(origin + Vector2(cell * 15.0, cell * 3.0), origin + Vector2(cell * 2.0, cell * 13.0), slash_color, maxf(2.0, cell * 0.8), false)
+		draw_line(origin + Vector2(cell * 13.0, cell * 2.0), origin + Vector2(cell * 5.0, cell * 8.0), Color("#ffffff", slash_color.a), maxf(1.0, cell * 0.35), false)

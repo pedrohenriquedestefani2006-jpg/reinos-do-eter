@@ -139,7 +139,7 @@ func _run_ui_smoke() -> void:
 	# system destinations in the native 16:9 landscape viewport.
 	var home_canvas := _find_named(app, "HomeReferenceLayout") as Control
 	var home_canvas_rect := home_canvas.get_global_rect() if home_canvas != null else Rect2()
-	var home_layout_names := ["HomeCampaign", "HomeTowerCard", "HomeDungeonCard", "HomeTeamStrip", "HomeActivePet", "HomePowerSummary"]
+	var home_layout_names := ["HomeCampaign", "HomeTowerCard", "HomeDungeonCard", "HomeTeamStrip", "HomeActivePet", "HomePowerSummary", "HomeStatus"]
 	var home_layout_controls: Array[Control] = []
 	for control_name in home_layout_names:
 		var home_control := _find_named(app, control_name) as Control

@@ -318,6 +318,25 @@ func _run_ui_smoke() -> void:
 	app.call("_toggle_auto_battle")
 	app.call("_on_retreat")
 	_check(not bool(app.get("auto_battle_enabled")) and app.get("auto_battle_timer").is_stopped() and app.get("battle").is_empty(), "Retreat must stop AUTO, clear the battle and stop the timer.")
+	# An exhausted dungeon must stop automatic continuation without consuming another entry.
+	state = game_state.get("data")
+	state["dungeon"] = {"day":DungeonRules.current_day_key(),"entries":DungeonRules.DAILY_ENTRIES,"floor":1}
+	app.call("_navigate", "dungeon")
+	app.set("auto_battle_enabled", true)
+	app.set("auto_battle_mode", "dungeon")
+	app.call("_on_auto_battle_tick")
+	state = game_state.get("data")
+	_check(not bool(app.get("auto_battle_enabled")) and app.get("auto_battle_timer").is_stopped(), "AUTO must stop when the daily dungeon entry limit is exhausted.")
+	_check(int(state["dungeon"]["entries"]) == DungeonRules.DAILY_ENTRIES and app.get("battle").is_empty(), "Exhausted AUTO continuation must not consume an extra dungeon entry or start a battle.")
+	var party := _find_named(app, "PartyRoster")
+	_check(party != null and party.get_child_count() == 1 and party.get_child(0).get_child_count() == 4, "Landscape combat must show four party slots.")
+	for slot in range(3):
+		var guardian_node := _find_named(app, "GuardianArt_%d" % slot)
+		_check(guardian_node != null and guardian_node.get_script() == CharacterSprite, "Equipped hero slot %d must render its unique animated 100-hero atlas sprite." % slot)
+	app.call("_on_retreat")
+	await process_frame
+	app.call("_on_retreat")
+	await process_frame
 	# Real combat actions must play the active hero's matching visual animation.
 	app.call("_begin_tower")
 	await process_frame
@@ -335,23 +354,6 @@ func _run_ui_smoke() -> void:
 	await process_frame
 	combat_hero_sprite = _find_named(app, "CombatHeroSprite") as TextureRect
 	_check(combat_hero_sprite != null and combat_hero_sprite.atlas_texture.region == CharacterSprite.frame_region(active_combat_hero, 4), "Hero skill must trigger the active hero's unique skill animation in the battlefield.")
-	app.call("_on_retreat")
-	await process_frame
-	# An exhausted dungeon must stop automatic continuation without consuming another entry.
-	state = game_state.get("data")
-	state["dungeon"] = {"day":DungeonRules.current_day_key(),"entries":DungeonRules.DAILY_ENTRIES,"floor":1}
-	app.call("_navigate", "dungeon")
-	app.set("auto_battle_enabled", true)
-	app.set("auto_battle_mode", "dungeon")
-	app.call("_on_auto_battle_tick")
-	state = game_state.get("data")
-	_check(not bool(app.get("auto_battle_enabled")) and app.get("auto_battle_timer").is_stopped(), "AUTO must stop when the daily dungeon entry limit is exhausted.")
-	_check(int(state["dungeon"]["entries"]) == DungeonRules.DAILY_ENTRIES and app.get("battle").is_empty(), "Exhausted AUTO continuation must not consume an extra dungeon entry or start a battle.")
-	var party := _find_named(app, "PartyRoster")
-	_check(party != null and party.get_child_count() == 1 and party.get_child(0).get_child_count() == 4, "Landscape combat must show four party slots.")
-	for slot in range(3):
-		var guardian_node := _find_named(app, "GuardianArt_%d" % slot)
-		_check(guardian_node != null and guardian_node.get_script() == CharacterSprite, "Equipped hero slot %d must render its unique animated 100-hero atlas sprite." % slot)
 	app.call("_on_retreat")
 	await process_frame
 	app.call("_show_heroes")

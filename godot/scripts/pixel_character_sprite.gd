@@ -29,8 +29,10 @@ static func frame_region(character_id: String, frame: int = 0) -> Rect2:
 	if index < 0:
 		return Rect2()
 	var safe_frame := clampi(frame, 0, FRAMES_PER_HERO - 1)
-	var cell := index * FRAMES_PER_HERO + safe_frame
-	return Rect2((cell % ATLAS_COLUMNS) * CELL_SIZE, floori(float(cell) / ATLAS_COLUMNS) * CELL_SIZE, CELL_SIZE, CELL_SIZE)
+	var column := index % ATLAS_COLUMNS
+	var hero_row := floori(float(index) / ATLAS_COLUMNS)
+	var row := hero_row * FRAMES_PER_HERO + safe_frame
+	return Rect2(column * CELL_SIZE, row * CELL_SIZE, CELL_SIZE, CELL_SIZE)
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST

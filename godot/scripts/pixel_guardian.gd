@@ -6,6 +6,9 @@ class_name EterPixelGuardian
 var guardian_id := "golem"
 var guardian_role := "Defesa"
 
+static func archetype_for(value: String) -> int:
+	return absi(value.hash()) % 8
+
 const PALETTES := [
 	["#cf785f", "#7e394b", "#f0b17c", "#f4d27c"],
 	["#75a7d8", "#344e87", "#b8e4f4", "#e8d58e"],
@@ -26,6 +29,12 @@ func set_guardian(value: String, role: String) -> void:
 	guardian_role = role
 	queue_redraw()
 
+func _draw_poly(points: Array, color: Color) -> void:
+	var vertices := PackedVector2Array()
+	for point in points:
+		vertices.append(Vector2(point[0], point[1]))
+	draw_colored_polygon(vertices, color)
+
 func _draw() -> void:
 	if size.x <= 0.0 or size.y <= 0.0:
 		return
@@ -36,6 +45,7 @@ func _draw() -> void:
 	draw_set_transform(offset, 0.0, Vector2(scale_factor, scale_factor))
 
 	var seed := absi(guardian_id.hash())
+	var archetype := archetype_for(guardian_id)
 	var palette: Array = PALETTES[seed % PALETTES.size()]
 	var armor := Color(palette[0])
 	var deep := Color(palette[1])
@@ -156,4 +166,64 @@ func _draw() -> void:
 	else:
 		draw_rect(Rect2(15, 38, 18, 2), gold)
 		draw_rect(Rect2(21, 40, 6, 3), light)
+	# Eight creature/armor archetypes add recognizable silhouettes beyond palette swaps.
+	match archetype:
+		0: # Sylvan elf — long ears, leaf mantle and emerald brooch.
+			_draw_poly([[15, 15], [5, 10], [12, 21]], gold)
+			_draw_poly([[33, 15], [43, 10], [36, 21]], gold)
+			draw_rect(Rect2(11, 31, 5, 9), Color("#477d68"))
+			draw_rect(Rect2(32, 31, 5, 9), Color("#477d68"))
+			draw_rect(Rect2(23, 29, 3, 3), Color("#b9e58b"))
+		1: # Infernal — curved horns and ember cracks.
+			_draw_poly([[16, 9], [9, 1], [11, 13]], Color("#a94a45"))
+			_draw_poly([[32, 9], [39, 1], [37, 13]], Color("#a94a45"))
+			draw_rect(Rect2(12, 36, 3, 7), Color("#f07a48"))
+			draw_rect(Rect2(33, 36, 3, 7), Color("#f07a48"))
+			draw_rect(Rect2(23, 34, 3, 6), Color("#ffbd62"))
+	2: # Aether wing — broad feathered pauldrons.
+			_draw_poly([[13, 30], [2, 22], [5, 34], [12, 40], [19, 36]], light)
+			_draw_poly([[35, 30], [46, 22], [43, 34], [36, 40], [29, 36]], light)
+			draw_rect(Rect2(5, 29, 7, 2), gold)
+			draw_rect(Rect2(36, 29, 7, 2), gold)
+	3: # Beastkin — pointed ears, fur collar and claw guards.
+			_draw_poly([[16, 12], [8, 0], [10, 17]], armor)
+			_draw_poly([[32, 12], [40, 0], [38, 17]], armor)
+			draw_rect(Rect2(8, 31, 8, 5), light)
+			draw_rect(Rect2(32, 31, 8, 5), light)
+			draw_rect(Rect2(7, 37, 3, 5), gold)
+			draw_rect(Rect2(38, 37, 3, 5), gold)
+	4: # Astral oracle — halo, star mantle and luminous shoulder gems.
+			draw_rect(Rect2(17, 0, 14, 2), gold)
+			draw_rect(Rect2(14, 2, 2, 3), light)
+			draw_rect(Rect2(32, 2, 2, 3), light)
+			draw_rect(Rect2(8, 29, 4, 4), Color("#9bd8e5"))
+			draw_rect(Rect2(36, 29, 4, 4), Color("#9bd8e5"))
+			draw_rect(Rect2(23, 35, 3, 3), Color("#fff0b1"))
+	5: # Stone guardian — heavy pauldrons and carved runes.
+			draw_rect(Rect2(3, 27, 12, 11), Color("#59667b"))
+			draw_rect(Rect2(33, 27, 12, 11), Color("#59667b"))
+			draw_rect(Rect2(5, 29, 8, 2), light)
+			draw_rect(Rect2(35, 29, 8, 2), light)
+			draw_rect(Rect2(8, 34, 2, 3), gold)
+			draw_rect(Rect2(38, 34, 2, 3), gold)
+	6: # Dragon-blood — scales, dorsal spikes and plated gauntlets.
+			for spike_x in [13, 19, 25, 31]:
+				_draw_poly([[spike_x, 30], [spike_x + 3, 23], [spike_x + 6, 31]], gold)
+			draw_rect(Rect2(5, 36, 8, 5), armor)
+			draw_rect(Rect2(35, 36, 8, 5), armor)
+			draw_rect(Rect2(7, 37, 4, 2), light)
+			draw_rect(Rect2(37, 37, 4, 2), light)
+	7: # Veil warden — hood shadow, spectral scarf and floating rune.
+			draw_rect(Rect2(11, 7, 26, 4), deep)
+			draw_rect(Rect2(9, 12, 4, 16), deep)
+			draw_rect(Rect2(35, 12, 4, 16), deep)
+			draw_rect(Rect2(17, 41, 14, 3), Color("#8c6fc4"))
+			draw_rect(Rect2(22, 45, 4, 4), Color("#9fe5ee"))
+	# Fine pixel highlights: armor seams, belt studs and floating identity sparkles.
+	for x in [14, 19, 29, 34]:
+		draw_rect(Rect2(x, 35, 2, 2), gold)
+	draw_rect(Rect2(8, 47, 3, 2), light)
+	draw_rect(Rect2(37, 47, 3, 2), light)
+	draw_rect(Rect2(4, 5, 2, 2), gold if archetype % 2 == 0 else light)
+	draw_rect(Rect2(42, 7, 2, 2), light if archetype % 2 == 0 else gold)
 	draw_set_transform(Vector2.ZERO)

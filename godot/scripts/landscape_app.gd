@@ -2,6 +2,7 @@ extends "res://scripts/app.gd"
 
 const ArenaArt = preload("res://scripts/pixel_arena.gd")
 const WorldArt = preload("res://scripts/pixel_world_art.gd")
+const CharacterSprite = preload("res://scripts/pixel_character_sprite.gd")
 const GuardianArt = preload("res://scripts/pixel_guardian.gd")
 const GearArt = preload("res://scripts/pixel_gear.gd")
 const GachaRules = preload("res://scripts/gacha_rules.gd")
@@ -309,11 +310,11 @@ func _show_battle() -> void:
 			_add_label(details, "LIVRE", 10, COLORS["text"])
 		else:
 			var hero: Dictionary = EterTowerRules.HEROES.get(str(hero_id), {})
-			var guardian := GuardianArt.new()
-			guardian.name = "GuardianArt_%d" % slot
-			guardian.custom_minimum_size = Vector2(24, 32)
-			guardian.set_guardian(str(hero_id), str(hero.get("role", "Ataque")))
-			card_body.add_child(guardian)
+			var portrait := CharacterSprite.new()
+			portrait.name = "GuardianArt_%d" % slot
+			portrait.custom_minimum_size = Vector2(32, 40)
+			portrait.set_character(str(hero_id))
+			card_body.add_child(portrait)
 			_add_label(details, str(hero.get("name", "Guardião")), 7, COLORS["gold"])
 			_add_label(details, "P %d" % EterTowerRules.hero_power(game_state.data, str(hero_id)), 7, COLORS["text"])
 			var hero_level := 1

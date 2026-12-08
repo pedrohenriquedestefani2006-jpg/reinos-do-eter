@@ -309,7 +309,7 @@ func _run_ui_smoke() -> void:
 	_check(party != null and party.get_child_count() == 1 and party.get_child(0).get_child_count() == 4, "Landscape combat must show four party slots.")
 	for slot in range(3):
 		var guardian_node := _find_named(app, "GuardianArt_%d" % slot)
-		_check(guardian_node != null and guardian_node.get_script().resource_path.ends_with("pixel_guardian.gd"), "Equipped hero slot %d must render its original pixel-art guardian sprite." % slot)
+		_check(guardian_node != null and guardian_node.get_script() == CharacterSprite, "Equipped hero slot %d must render its unique animated 100-hero atlas sprite." % slot)
 	app.call("_on_retreat")
 	await process_frame
 	app.call("_show_heroes")
@@ -323,11 +323,30 @@ func _run_ui_smoke() -> void:
 	_check(hero_grid != null and hero_grid.columns == 4, "Hero cards must use the wider four-column layout for readable names on landscape screens.")
 	if hero_grid != null:
 		var illustrated_cards := 0
+		var unique_hero_regions: Dictionary = {}
+		var unique_idle_frames: Dictionary = {}
 		for hero_card in hero_grid.get_children():
 			if hero_card.get_script() != null and hero_card.get_script().resource_path.ends_with("hero_collection_card.gd") and _count_named(hero_card, "HeroPixelPortrait") == 1:
 				illustrated_cards += 1
-		_check(illustrated_cards == 100, "All 100 hero cards must contain their own interactive pixel-art portrait.")
+				var portrait := _find_named(hero_card, "HeroPixelPortrait") as TextureRect
+				if portrait != null and portrait.get_script() == CharacterSprite:
+					var hero_id := str(hero_card.name).trim_prefix("HeroCard_").replace("_", "-")
+					unique_hero_regions[CharacterSprite.sprite_index(hero_id)] = true
+					_check(CharacterSprite.has_character(hero_id), "Every catalog hero must resolve to a dedicated atlas sprite: %s." % hero_id)
+		_check(illustrated_cards == 100, "All 100 unique hero portraits must contain their own pixel-art portrait.")
+		_check(unique_hero_regions.size() == 100, "The 100 catalog portraits must map to 100 distinct atlas cells.")
+		_check(CharacterSprite.ATLAS.get_width() == 640 and CharacterSprite.ATLAS.get_height() == 1280, "The 100-hero atlas must contain 200 64x64 idle frames.")
+		for hero_id in CharacterSprite.hero_ids():
+			var idle_a := CharacterSprite.frame_region(str(hero_id), 0)
+			var idle_b := CharacterSprite.frame_region(str(hero_id), 1)
+			_check(idle_a.size == Vector2(64, 64) and idle_b.size == Vector2(64, 64) and idle_a.position != idle_b.position, "Hero %s must expose two separate idle frames." % str(hero_id))
+			unique_idle_frames[str(idle_a.position)] = true
+			unique_idle_frames[str(idle_b.position)] = true
+			_check(idle_a.position.x >= 0 and idle_a.position.x < 640 and idle_b.position.y < 1280, "Hero %s idle frames must stay inside the atlas." % str(hero_id))
+		_check(unique_idle_frames.size() == 200, "Every hero idle frame must occupy its own non-overlapping atlas cell.")
 	_check(_find_named(app, "SelectedHeroDetails") != null and _find_named(app, "SelectedHeroPortrait") != null, "Hero index must show the selected hero portrait and detail panel.")
+	var selected_portrait := _find_named(app, "SelectedHeroPortrait") as TextureRect
+	_check(selected_portrait != null and selected_portrait.get_script() == CharacterSprite, "Selected hero detail must use the same unique animated atlas sprite as its collection card.")
 	_check(_find_named(app, "SelectedHeroDetailsScroll") is ScrollContainer, "Selected hero details must remain scrollable on short landscape screens.")
 	var selected_card := _find_named(app, "HeroCard_golem") as Button
 	_check(selected_card != null and bool(selected_card.get_meta("is_selected_hero", false)), "The currently selected hero card must have a persistent selected state.")
@@ -453,5 +472,5 @@ func _run_ui_smoke() -> void:
 		push_error("Godot UI smoke failed: %d assertion(s)." % failures)
 		quit(1)
 		return
-	print("Godot UI smoke: landscape shell, native boss challenge menu and battle, 12 Tower monsters, 12-stage campaign, five-floor dungeon map, daily entry persistence, unique dungeon pixel art, campaign battle, battlefield HUD, four party slots, combat actions, heroes, pets, summon portal, equipment inventory, forge and web save import loaded; 0 failures.")
+	print("Godot UI smoke: landscape shell, native boss challenge menu and battle, 12 Tower monsters, 12-stage campaign, five-floor dungeon map, daily entry persistence, unique dungeon pixel art, campaign battle, battlefield HUD, four party slots, combat actions, 100 unique animated hero portraits, pets, summon portal, equipment inventory, forge and web save import loaded; 0 failures.")
 	quit(0)

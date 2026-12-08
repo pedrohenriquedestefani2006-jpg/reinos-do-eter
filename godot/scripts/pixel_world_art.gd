@@ -114,7 +114,7 @@ func _draw_ashes() -> void:
 		_rect(x, y, 3, 3, "#ffb35a" if i % 3 else "#ff6849")
 	_rect(0, 160, 640, 20, "#1b1626")
 	for x in range(0, 640, 32):
-		_rect(x, 160 + (x / 32 % 2) * 5, 18, 3, "#8f3f37")
+		_rect(x, 160 + (int(x / 32) % 2) * 5, 18, 3, "#8f3f37")
 		_rect(x + 5, 170, 8, 3, "#d45a3b")
 
 func _draw_ice() -> void:

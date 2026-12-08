@@ -13,6 +13,7 @@ const CampaignRules = preload("res://scripts/campaign_rules.gd")
 const DungeonRules = preload("res://scripts/dungeon_rules.gd")
 const BossRules = preload("res://scripts/boss_rules.gd")
 const PetArt = preload("res://scripts/pixel_pet.gd")
+const GearArt = preload("res://scripts/pixel_gear.gd")
 
 class FailingGameState:
 	extends "res://scripts/game_state.gd"
@@ -309,6 +310,9 @@ func _run_ui_smoke() -> void:
 	_check(_find_named(app, "AutoEquipBest") != null, "Inventory must expose preview-first best-gear automation.")
 	_check(_find_named(app, "Forge_iron-sword") != null, "Forge must expose the native equipment catalog.")
 	_check(EquipmentCatalog.ITEMS.size() == 9 and EquipmentRules != null, "Inventory must load all nine native gear definitions.")
+	for gear_id in EquipmentCatalog.ITEMS.keys():
+		var gear_sprite := _find_named(app, "ForgeArt_" + str(gear_id))
+		_check(gear_sprite != null and gear_sprite.get_script() == GearArt, "Equipment %s must render its dedicated pixel-art icon." % str(gear_id))
 	var forge_button := _find_named(app, "Forge_iron-sword") as Button
 	_check(forge_button != null and not forge_button.disabled, "Forge action must be available when the player has enough gold.")
 	if forge_button != null:

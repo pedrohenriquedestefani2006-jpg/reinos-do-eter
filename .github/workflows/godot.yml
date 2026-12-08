@@ -71,6 +71,21 @@ jobs:
           fi
           echo "$GACHA_OUTPUT" | grep -F "Native gacha regression: rarity catalog, pity, duplicates, compensation, ten-pulls and currency safety; 0 failures."
 
+      - name: Run native inventory and pet progression regression
+        shell: bash
+        run: |
+          set -euo pipefail
+          INVENTORY_OUTPUT="$("$GODOT_BIN" --headless --path godot --script res://tests/inventory_progression_regression.gd 2>&1)" || {
+            echo "$INVENTORY_OUTPUT"
+            exit 1
+          }
+          echo "$INVENTORY_OUTPUT"
+          if grep -E "SCRIPT ERROR:|ERROR:" <<< "$INVENTORY_OUTPUT"; then
+            echo "Native inventory progression regression emitted script or engine errors."
+            exit 1
+          fi
+          echo "$INVENTORY_OUTPUT" | grep -F "Native inventory progression: forge, equipment slots, gear power, pet unlock, equip, level 20 and five evolutions; 0 failures."
+
       - name: Run deterministic combat simulations
         shell: bash
         run: |

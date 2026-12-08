@@ -6,9 +6,6 @@ class_name EterPixelGuardian
 var guardian_id := "golem"
 var guardian_role := "Defesa"
 
-static func archetype_for(value: String) -> int:
-	return absi(value.hash()) % 8
-
 const PALETTES := [
 	["#cf785f", "#7e394b", "#f0b17c", "#f4d27c"],
 	["#75a7d8", "#344e87", "#b8e4f4", "#e8d58e"],
@@ -19,6 +16,9 @@ const PALETTES := [
 	["#8fabb0", "#394f68", "#d5e8dc", "#e8bd62"],
 	["#bb765b", "#58374b", "#f1c08a", "#c6e7ff"]
 ]
+
+static func archetype_for(value: String) -> int:
+	return absi(value.hash()) % 8
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE

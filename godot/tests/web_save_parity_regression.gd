@@ -36,7 +36,7 @@ func _run() -> void:
 		var data: Dictionary = parsed["data"]
 		_check(int(data["schema_version"]) == GameState.SAVE_VERSION and int(data["web_import_source_schema"]) == 9, "Web schema 9 must map to the current native save version.")
 		for key in ["gems","gold","tickets","essence","pet_essence","level","xp","wave","stage","clears","boss_wins","pity"]:
-			var web_key := {"pet_essence":"petEssence","boss_wins":"bossWins"}.get(key,key)
+			var web_key: String = str({"pet_essence":"petEssence","boss_wins":"bossWins"}.get(key,key))
 			_check(int(data[key]) == int(fixture[web_key]), "Imported progression field %s must preserve its value." % key)
 		_check(data["team"] == fixture["team"] and data["owned"].size() == 3, "Party slots and owned hero progression must be preserved.")
 		_check(data["pets"] == fixture["pets"] and data["active_pet"] == "fox" and int(data["pet_progress"]["fox"]["stars"]) == 3, "Pet ownership, active pet and evolution must be preserved.")

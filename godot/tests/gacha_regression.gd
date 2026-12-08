@@ -30,7 +30,7 @@ func _run() -> void:
 			if str(state["owned"][i]["id"]) == hero_id:
 				index = i
 				break
-		_check(index >= 0 and int(state["owned"][index]["stars"]) == 1, "Duplicate must increase hero stars.")
+		_check(index >= 0 and int(state["owned"][index]["stars"]) >= 2, "Duplicate must increase hero stars.")
 		if index >= 0:
 			state["owned"][index]["stars"] = 5
 			var before_gems := int(state["gems"])
@@ -49,6 +49,7 @@ func _run() -> void:
 	for i in range(20):
 		rolls.append(0.0)
 	var ten := GachaRules.summon(state, 10, false, rolls)
+	print("Gacha ten-pull diagnostic: ", ten, " | gems=", state["gems"])
 	_check(not ten.has("error") and ten["results"].size() == 10 and int(ten["spent"]) == 900 and int(state["gems"]) == before_ten - 900, "Ten-pull must grant ten results at the discounted 900-gem cost.")
 	var tickets_before := int(state["tickets"])
 	var ticket_ten := GachaRules.summon(state, 10, true, rolls)

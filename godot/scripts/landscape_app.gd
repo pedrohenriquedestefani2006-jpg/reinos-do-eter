@@ -359,6 +359,13 @@ func _navigate(destination: String) -> void:
 		page = destination
 		_show_summon()
 		return
+	if destination == "forge":
+		if not battle.is_empty():
+			battle.clear()
+		page = "inventory"
+		_show_inventory()
+		call_deferred("_focus_forge_section")
+		return
 	if destination == "inventory":
 		if not battle.is_empty():
 			battle.clear()
@@ -765,6 +772,7 @@ func _show_inventory() -> void:
 	_clear_content()
 	_add_title("INVENTÁRIO & FORJA", "Equipe armas, armaduras e relíquias. Aprimore até o nível 20.")
 	var outer_scroll := ScrollContainer.new()
+	outer_scroll.name = "InventoryScroll"
 	outer_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	outer_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	content_host.add_child(outer_scroll)
@@ -880,6 +888,7 @@ func _show_inventory() -> void:
 		upgrade_button.pressed.connect(_on_upgrade_gear.bind(str(item["uid"])))
 		row.add_child(upgrade_button)
 	var forge_panel := _make_panel()
+	forge_panel.name = "ForgeProjectsPanel"
 	screen.add_child(forge_panel)
 	_add_label(forge_panel, "FORJA · PROJETOS DISPONÍVEIS", 9, COLORS["gold"])
 	var forge_scroll := ScrollContainer.new()
@@ -917,6 +926,14 @@ func _show_inventory() -> void:
 		row.add_child(forge_button)
 	if not status_message.is_empty():
 		_add_label(screen, status_message, 8, COLORS["green"])
+
+
+func _focus_forge_section() -> void:
+	await get_tree().process_frame
+	var scroll := find_child("InventoryScroll", true, false) as ScrollContainer
+	var forge_panel := find_child("ForgeProjectsPanel", true, false) as Control
+	if scroll != null and forge_panel != null:
+		scroll.scroll_vertical = int(forge_panel.position.y)
 
 
 func _on_recommend_team_preview() -> void:

@@ -305,7 +305,7 @@ func _show_home() -> void:
 		status.add_theme_font_size_override("font_size", 8)
 		status.add_theme_color_override("font_color", Color("#aee4ad"))
 		canvas.add_child(status)
-		_place_home_control(status, 0.22, 0.52, 0.73, 0.60)
+		_place_home_control(status, 0.16, 0.51, 0.70, 0.60)
 
 func _format_home_number(value: int) -> String:
 	if value >= 1000000:

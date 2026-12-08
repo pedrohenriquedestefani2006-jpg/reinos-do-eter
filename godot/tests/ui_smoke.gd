@@ -241,6 +241,13 @@ func _run_ui_smoke() -> void:
 		await process_frame
 	_check(str(app.get("battle").get("kind", "")) == "boss" and str(app.get("battle").get("boss_id", "")) == "elder-dragon", "Starting the first challenge must enter the native boss battle.")
 	_check(_find_named(app, "BossPixelArt") != null, "Boss battle must render its original boss-specific pixel sprite.")
+	var boss_party := _find_named(app, "PartyRoster") as Control
+	var boss_party_rect := boss_party.get_global_rect() if boss_party != null else Rect2()
+	var boss_host := app.get("content_host") as Control
+	var boss_host_rect := boss_host.get_global_rect() if boss_host != null else Rect2()
+	var boss_viewport := app.get_viewport_rect()
+	_check(boss_party != null and boss_party.get_child_count() == 1 and boss_party.get_child(0).get_child_count() == 4, "Boss combat must preserve all four party slots.")
+	_check(boss_party != null and boss_party_rect.end.y <= minf(boss_host_rect.end.y, boss_viewport.end.y - 16.0), "Boss combat roster must remain fully visible with 16px lower viewport clearance at 640x360.")
 	app.call("_on_retreat")
 	await process_frame
 	_check(str(app.get("page")) == "bosses" and app.get("battle").is_empty(), "Retreating from a boss must return to the boss challenge list without claiming rewards.")

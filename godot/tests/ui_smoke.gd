@@ -2,6 +2,7 @@ extends SceneTree
 
 const EnemyArt = preload("res://scripts/pixel_enemy.gd")
 const ArenaArt = preload("res://scripts/pixel_arena.gd")
+const WorldArt = preload("res://scripts/pixel_world_art.gd")
 const GuardianArt = preload("res://scripts/pixel_guardian.gd")
 const TowerRules = preload("res://scripts/tower_rules.gd")
 const GachaRules = preload("res://scripts/gacha_rules.gd")
@@ -78,6 +79,12 @@ func _run_ui_smoke() -> void:
 	var game_state: Object = app.get("game_state")
 	var state: Dictionary = game_state.get("data")
 	_check(_find_named(app, "OpenCampaign") != null and _find_named(app, "OpenTower") != null, "Home screen must expose separate campaign and Tower entries.")
+	_check(_find_named(app, "WisteriaWorldArt") != null, "Native home must render the original full-width Wisteria pixel-art landscape.")
+	var world_preview := WorldArt.new()
+	for biome in ["wisteria", "ashes", "ice", "rift"]:
+		world_preview.set_region(biome)
+		_check(str(world_preview.get("region")) == biome, "World art must support the %s biome." % biome)
+	world_preview.free()
 	app.call("_navigate", "dungeon")
 	await process_frame
 	app.call("_normalize_panels")

@@ -1,53 +1,65 @@
 extends TextureRect
 class_name EterPixelCharacterSprite
 
-const ATLAS: Texture2D = preload("res://assets/sprites/character_atlas.svg")
-const SPRITES := {
-	"aether-knight": 0,
-	"wisteria-mage": 1,
-	"ember-ranger": 2,
-	"frost-paladin": 3,
-	"void-assassin": 4,
-	"sun-priest": 5,
-	"twilight-wolf": 6,
-	"hollow-knight": 7,
-	"ash-witch": 8,
-	"crystal-golem": 9,
-	"crimson-spider": 10,
-	"void-herald": 11,
-	# Existing roster aliases keep every current hero portrait compatible.
-	"golem": 0,
-	"crimson": 2,
-	"jade": 3,
-	"aqua": 1,
-	"lion": 2,
-	"eclipse": 0,
-	"seraph": 5,
-	"druid": 1,
-	"storm": 1,
-	"ninja": 4,
-	"skeleton": 7,
-	"phoenix": 5,
-	"raven": 4,
-	"titan": 3,
-	"blaze": 2,
-	"lyra": 5,
-	"ghost": 4,
-	"echo": 1
-}
+const ATLAS: Texture2D = preload("res://assets/sprites/hero_atlas_100.svg")
+const TOWER_CATALOG = preload("res://scripts/tower_catalog.gd")
+const ATLAS_COLUMNS := 10
+const CELL_SIZE := 64
+const FRAMES_PER_HERO := 2
+const FRAME_INTERVAL := 0.55
+
+var hero_index := -1
+var idle_clock := 0.0
+var idle_frame := 0
+var atlas_texture: AtlasTexture
+
+static func hero_ids() -> Array:
+	var ids: Array = TOWER_CATALOG.hero_ids()
+	ids.sort()
+	return ids
+
+static func sprite_index(character_id: String) -> int:
+	return hero_ids().find(character_id.to_lower())
 
 static func has_character(character_id: String) -> bool:
-	return SPRITES.has(character_id.to_lower())
+	return sprite_index(character_id) >= 0
+
+static func frame_region(character_id: String, frame: int = 0) -> Rect2:
+	var index := sprite_index(character_id)
+	if index < 0:
+		return Rect2()
+	var safe_frame := clampi(frame, 0, FRAMES_PER_HERO - 1)
+	var cell := index * FRAMES_PER_HERO + safe_frame
+	return Rect2((cell % ATLAS_COLUMNS) * CELL_SIZE, floori(float(cell) / ATLAS_COLUMNS) * CELL_SIZE, CELL_SIZE, CELL_SIZE)
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	set_process(true)
 
 func set_character(character_id: String) -> void:
-	var index: int = int(SPRITES.get(character_id.to_lower().replace(" ", "-"), 0))
-	var atlas_texture := AtlasTexture.new()
+	hero_index = sprite_index(character_id)
+	idle_clock = 0.0
+	idle_frame = 0
+	if hero_index < 0:
+		texture = null
+		return
+	atlas_texture = AtlasTexture.new()
 	atlas_texture.atlas = ATLAS
-	atlas_texture.region = Rect2((index % 4) * 64, floori(index / 4.0) * 64, 64, 64)
 	texture = atlas_texture
-	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_update_frame()
+
+func _process(delta: float) -> void:
+	if hero_index < 0 or atlas_texture == null:
+		return
+	idle_clock += delta
+	if idle_clock >= FRAME_INTERVAL:
+		idle_clock = fmod(idle_clock, FRAME_INTERVAL)
+		idle_frame = 1 - idle_frame
+		_update_frame()
+
+func _update_frame() -> void:
+	if atlas_texture == null or hero_index < 0:
+		return
+	atlas_texture.region = frame_region(hero_ids()[hero_index], idle_frame)

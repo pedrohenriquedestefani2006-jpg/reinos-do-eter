@@ -3,6 +3,7 @@ extends "res://scripts/app.gd"
 const ArenaArt = preload("res://scripts/pixel_arena.gd")
 const WorldArt = preload("res://scripts/pixel_world_art.gd")
 const GuardianArt = preload("res://scripts/pixel_guardian.gd")
+const GearArt = preload("res://scripts/pixel_gear.gd")
 const GachaRules = preload("res://scripts/gacha_rules.gd")
 const WebSaveImporter = preload("res://scripts/web_save_importer.gd")
 const EquipmentRules = preload("res://scripts/equipment_rules.gd")
@@ -815,6 +816,11 @@ func _show_inventory() -> void:
 			var row := HBoxContainer.new()
 			row.add_theme_constant_override("separation", 5)
 			slots_panel.add_child(row)
+			var slot_art := GearArt.new()
+			slot_art.name = "EquippedSlotArt_" + str(slot)
+			slot_art.custom_minimum_size = Vector2(36, 36)
+			slot_art.set_item(str(gear.get("itemId", "empty")), str(slot), str(def.get("rarity", "Comum")))
+			row.add_child(slot_art)
 			var label := "%s: vazio" % EquipmentCatalog.SLOT_NAMES[slot]
 			if not gear.is_empty():
 				label = "%s: %s · Nv.%d" % [EquipmentCatalog.SLOT_NAMES[slot], def["name"], gear["level"]]
@@ -850,6 +856,11 @@ func _show_inventory() -> void:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 4)
 		gear_list.add_child(row)
+		var gear_art := GearArt.new()
+		gear_art.name = "OwnedGearArt_" + str(item["itemId"])
+		gear_art.custom_minimum_size = Vector2(36, 36)
+		gear_art.set_item(str(item["itemId"]), str(def["slot"]), str(def["rarity"]))
+		row.add_child(gear_art)
 		var text_label := Label.new()
 		text_label.text = "%s · Nv.%d · %s" % [def["name"], item["level"], def["description"]]
 		text_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -887,6 +898,11 @@ func _show_inventory() -> void:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 4)
 		forge_list.add_child(row)
+		var forge_art := GearArt.new()
+		forge_art.name = "ForgeArt_" + str(item_id)
+		forge_art.custom_minimum_size = Vector2(36, 36)
+		forge_art.set_item(str(item_id), str(def["slot"]), str(def["rarity"]))
+		row.add_child(forge_art)
 		var info := Label.new()
 		info.text = "%s · %s · %s · %d ouro" % [def["name"], def["rarity"], EquipmentCatalog.SLOT_NAMES[def["slot"]], def["cost"]]
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL

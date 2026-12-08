@@ -157,6 +157,7 @@ func _build_shell() -> void:
 
 func _add_landscape_nav(parent: VBoxContainer, caption: String, destination: String) -> void:
 	var button := _make_button(caption)
+	button.name = "LandscapeNavForge" if caption.contains("FORJA") else "LandscapeNavInventory" if caption.contains("INVENTÁRIO") else "LandscapeNav" + destination.capitalize()
 	button.custom_minimum_size = Vector2(0, 27)
 	button.add_theme_font_size_override("font_size", 8)
 	button.pressed.connect(func() -> void: _navigate(destination))

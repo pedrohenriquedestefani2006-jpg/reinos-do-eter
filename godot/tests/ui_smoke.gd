@@ -248,6 +248,10 @@ func _run_ui_smoke() -> void:
 			if hero_card.get_script() != null and hero_card.get_script().resource_path.ends_with("hero_collection_card.gd") and _count_named(hero_card, "HeroPixelPortrait") == 1:
 				illustrated_cards += 1
 		_check(illustrated_cards == 100, "All 100 hero cards must contain their own interactive pixel-art portrait.")
+	var portrait_archetypes := {}
+	for hero_id in EterTowerRules.HEROES.keys():
+		portrait_archetypes[GuardianArt.archetype_for(str(hero_id))] = true
+	_check(portrait_archetypes.size() == 8, "The 100 hero portraits must cover all eight distinct visual archetypes.")
 	_check(_find_named(app, "SelectedHeroDetails") != null and _find_named(app, "SelectedHeroPortrait") != null, "Hero index must show the selected hero portrait and detail panel.")
 	_check(_find_named(app, "SelectedHeroDetailsScroll") is ScrollContainer, "Selected hero details must remain scrollable on short landscape screens.")
 	var selected_card := _find_named(app, "HeroCard_golem") as Button

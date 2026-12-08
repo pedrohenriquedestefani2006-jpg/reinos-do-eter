@@ -1,6 +1,7 @@
 extends Button
 
 const GuardianArt = preload("res://scripts/pixel_guardian.gd")
+const CharacterSprite = preload("res://scripts/pixel_character_sprite.gd")
 
 func setup(hero_id: String, hero: Dictionary, is_owned: bool, rarity: String, rarity_color: Color, selected: bool = false) -> void:
 	focus_mode = Control.FOCUS_NONE
@@ -37,10 +38,17 @@ func setup(hero_id: String, hero: Dictionary, is_owned: bool, rarity: String, ra
 	portrait_tint.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	portrait_tint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	portrait_frame.add_child(portrait_tint)
-	var portrait := GuardianArt.new()
-	portrait.name = "HeroPixelPortrait"
-	portrait.custom_minimum_size = Vector2(42, 48)
-	portrait.set_guardian(hero_id, str(hero.get("role", "Ataque")))
+	var portrait: Control
+	if CharacterSprite.has_character(hero_id):
+		portrait = CharacterSprite.new()
+		portrait.name = "HeroAtlasPortrait"
+		portrait.custom_minimum_size = Vector2(48, 48)
+		portrait.set_character(hero_id)
+	else:
+		portrait = GuardianArt.new()
+		portrait.name = "HeroPixelPortrait"
+		portrait.custom_minimum_size = Vector2(42, 48)
+		portrait.set_guardian(hero_id, str(hero.get("role", "Ataque")))
 	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	portrait_frame.add_child(portrait)
 

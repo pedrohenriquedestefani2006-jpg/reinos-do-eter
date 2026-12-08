@@ -90,6 +90,14 @@ func _run_ui_smoke() -> void:
 	_check(_find_named(app, "HomeCampaign") != null and _find_named(app, "HomeTower") != null and _find_named(app, "HomeDungeon") != null, "Reference hub must expose separate campaign, Tower and dungeon destinations.")
 	_check(_find_named(app, "HomeTeamStrip") != null and _find_named(app, "HomeActivePet") != null, "Reference hub must place the equipped team and active pet over the sanctuary background.")
 	_check(_find_named(app, "HomeAutoBattle") != null and _find_named(app, "ReferenceBottomDock") != null, "Reference hub must expose the existing automatic battle shortcut and bottom system dock.")
+	_check(_find_named(app, "DockLoja") is Button, "Bottom dock must expose the existing summon shop as a shortcut.")
+	var shop_shortcut := _find_named(app, "DockLoja") as Button
+	if shop_shortcut != null:
+		shop_shortcut.emit_signal("pressed")
+		await process_frame
+		_check(str(app.get("page")) == "summon", "Shop shortcut must open the existing summon screen without creating a new shop system.")
+		app.call("_navigate", "home")
+		await process_frame
 	var world_preview := WorldArt.new()
 	for biome in ["wisteria", "ashes", "ice", "rift"]:
 		world_preview.set_region(biome)

@@ -325,6 +325,7 @@ func _run_ui_smoke() -> void:
 	if hero_grid != null:
 		var illustrated_cards := 0
 		var unique_hero_regions: Dictionary = {}
+		var unique_idle_frames: Dictionary = {}
 		for hero_card in hero_grid.get_children():
 			if hero_card.get_script() != null and hero_card.get_script().resource_path.ends_with("hero_collection_card.gd") and _count_named(hero_card, "HeroPixelPortrait") == 1:
 				illustrated_cards += 1
@@ -336,10 +337,14 @@ func _run_ui_smoke() -> void:
 		_check(illustrated_cards == 100, "All 100 unique hero portraits must contain their own pixel-art portrait.")
 		_check(unique_hero_regions.size() == 100, "The 100 catalog portraits must map to 100 distinct atlas cells.")
 		_check(CharacterSprite.ATLAS.get_width() == 640 and CharacterSprite.ATLAS.get_height() == 1280, "The 100-hero atlas must contain 200 64x64 idle frames.")
+		_check(unique_idle_frames.size() == 200, "Every hero idle frame must occupy its own non-overlapping atlas cell.")
 		for hero_id in CharacterSprite.hero_ids():
 			var idle_a := CharacterSprite.frame_region(str(hero_id), 0)
 			var idle_b := CharacterSprite.frame_region(str(hero_id), 1)
 			_check(idle_a.size == Vector2(64, 64) and idle_b.size == Vector2(64, 64) and idle_a.position != idle_b.position, "Hero %s must expose two separate idle frames." % str(hero_id))
+			unique_idle_frames[str(idle_a.position)] = true
+			unique_idle_frames[str(idle_b.position)] = true
+		_check(idle_a.position.x >= 0 and idle_a.position.x < 640 and idle_b.position.y < 1280, "Hero %s idle frames must stay inside the atlas." % str(hero_id))
 	_check(_find_named(app, "SelectedHeroDetails") != null and _find_named(app, "SelectedHeroPortrait") != null, "Hero index must show the selected hero portrait and detail panel.")
 	var selected_portrait := _find_named(app, "SelectedHeroPortrait") as TextureRect
 	_check(selected_portrait != null and selected_portrait.get_script() == CharacterSprite, "Selected hero detail must use the same unique animated atlas sprite as its collection card.")

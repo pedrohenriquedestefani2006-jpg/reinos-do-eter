@@ -52,6 +52,9 @@ func set_character(character_id: String) -> void:
 	hero_index = sprite_index(character_id)
 	idle_clock = 0.0
 	idle_frame = 0
+	active_action = ""
+	action_elapsed = 0.0
+	action_frame = 0
 	if hero_index < 0:
 		texture = null
 		return

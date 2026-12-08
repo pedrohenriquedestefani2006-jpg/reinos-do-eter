@@ -1,6 +1,16 @@
 extends Control
 class_name EterPixelEnemy
 
+const CHARACTER_ATLAS: Texture2D = preload("res://assets/sprites/character_atlas.svg")
+const ATLAS_ENEMIES := {
+	"Lobo do Crepúsculo": 6,
+	"Cavaleiro Oco": 7,
+	"Bruxa das Cinzas": 8,
+	"Colosso de Cristal": 9,
+	"Aracnídea Carmesim": 10,
+	"Arauto do Vazio": 11
+}
+
 var enemy_name := "Lobo do Crepúsculo"
 
 func _ready() -> void:
@@ -14,6 +24,11 @@ func set_enemy(value: String) -> void:
 func _draw() -> void:
 	var scale_factor := minf(size.x, size.y) / 32.0
 	var offset := Vector2((size.x - 32.0 * scale_factor) * 0.5, (size.y - 32.0 * scale_factor) * 0.5)
+	if ATLAS_ENEMIES.has(enemy_name):
+		var atlas_index: int = int(ATLAS_ENEMIES[enemy_name])
+		var source := Rect2((atlas_index % 4) * 64, floori(atlas_index / 4.0) * 64, 64, 64)
+		draw_texture_rect_region(CHARACTER_ATLAS, Rect2(offset, Vector2(32.0 * scale_factor, 32.0 * scale_factor)), source)
+		return
 	draw_set_transform(offset, 0.0, Vector2(scale_factor, scale_factor))
 	match enemy_name:
 		"Lobo do Crepúsculo": _draw_wolf()

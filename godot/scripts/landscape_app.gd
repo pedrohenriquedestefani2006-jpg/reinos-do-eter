@@ -200,7 +200,7 @@ func _show_battle() -> void:
 	content_host.add_child(arena)
 	var arena_art := ArenaArt.new()
 	arena_art.name = "ArenaArt"
-	arena_art.custom_minimum_size = Vector2(0, 66)
+	arena_art.custom_minimum_size = Vector2(0, 52)
 	arena_art.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	arena_art.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	arena.add_child(arena_art)
@@ -230,7 +230,7 @@ func _show_battle() -> void:
 		var standard_enemy := EnemyArt.new()
 		standard_enemy.set_enemy(str(enemy["name"]))
 		enemy_art = standard_enemy
-	enemy_art.custom_minimum_size = Vector2(96, 62)
+	enemy_art.custom_minimum_size = Vector2(84, 48)
 	enemy_art.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	arena_row.add_child(enemy_art)
 
@@ -315,7 +315,7 @@ func _show_battle() -> void:
 			var hero: Dictionary = EterTowerRules.HEROES.get(str(hero_id), {})
 			var portrait := CharacterSprite.new()
 			portrait.name = "GuardianArt_%d" % slot
-			portrait.custom_minimum_size = Vector2(28, 30)
+			portrait.custom_minimum_size = Vector2(24, 24)
 			portrait.set_character(str(hero_id))
 			card_body.add_child(portrait)
 			_add_label(details, str(hero.get("name", "Guardião")), 7, COLORS["gold"])
@@ -357,7 +357,7 @@ func _add_combat_hero_stage(parent: HBoxContainer) -> void:
 		_add_label(stage, "SEU HERÓI", 7, COLORS["gold"])
 		var portrait := CharacterSprite.new()
 		portrait.name = "CombatHeroSprite"
-		portrait.custom_minimum_size = Vector2(72, 48)
+		portrait.custom_minimum_size = Vector2(64, 36)
 		portrait.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		portrait.set_character(hero_id)
 		if not pending_hero_action.is_empty():

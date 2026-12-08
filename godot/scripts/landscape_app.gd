@@ -929,8 +929,6 @@ func _show_inventory() -> void:
 
 
 func _focus_forge_section() -> void:
-	await get_tree().process_frame
-	await get_tree().process_frame
 	var scroll := find_child("InventoryScroll", true, false) as ScrollContainer
 	var forge_panel := find_child("ForgeProjectsPanel", true, false) as Control
 	if scroll != null and forge_panel != null:

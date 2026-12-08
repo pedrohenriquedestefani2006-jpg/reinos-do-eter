@@ -536,3 +536,106 @@ func _show_heroes() -> void:
 		upgrade.pressed.connect(_on_upgrade_hero.bind(selected_hero_id))
 		detail.add_child(upgrade)
 	_add_label(content_host, "100 guardiões no índice · os bloqueados aparecem escurecidos até serem desbloqueados.", 7, Color("#cfc2e7"))
+
+
+# --- Visual quality pass 01 -------------------------------------------------
+# Preserve the existing screen flow and gameplay logic while improving
+# readability, spacing, depth and touch targets across every native screen.
+
+func _build_shell() -> void:
+	super._build_shell()
+	var backdrop := find_child("ReferenceBackdrop", true, false) as TextureRect
+	var shade := find_child("ReferenceShade", true, false) as ColorRect
+	var header := find_child("ReferenceHeader", true, false) as PanelContainer
+	var navigation := find_child("ReferenceNavigation", true, false) as PanelContainer
+	var main_frame := find_child("ReferenceMainFrame", true, false) as PanelContainer
+	var content := find_child("ReferenceContent", true, false) as VBoxContainer
+	var dock := find_child("ReferenceBottomDock", true, false) as HBoxContainer
+	if shade != null:
+		shade.color = Color(0.025, 0.012, 0.06, 0.24)
+	if header != null:
+		header.custom_minimum_size = Vector2(0, 44)
+		header.add_theme_stylebox_override("panel", _panel_style(Color("#17112b"), Color("#f2d06d")))
+	if navigation != null:
+		navigation.custom_minimum_size = Vector2(104, 0)
+		navigation.add_theme_stylebox_override("panel", _panel_style(Color("#17132d"), Color("#c39b58")))
+	if main_frame != null:
+		main_frame.add_theme_stylebox_override("panel", _panel_style(Color(0.12, 0.075, 0.23, 0.20), Color("#e4bd62")))
+	if content != null:
+		content.add_theme_constant_override("separation", 8)
+	if dock != null:
+		dock.custom_minimum_size = Vector2(0, 44)
+		dock.add_theme_constant_override("separation", 7)
+	for node in [header, navigation, main_frame, dock]:
+		if node == null:
+			continue
+		for child in node.find_children("*", "Button", true, false):
+			var button := child as Button
+			button.custom_minimum_size.y = 32 if node != dock else 38
+			button.add_theme_font_size_override("font_size", 10)
+	if backdrop != null:
+		backdrop.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var brand := find_child("ReferenceHeader", true, false)
+	if brand != null:
+		var brand_label := brand.find_child("*", "Label", true, false) as Label
+		if brand_label != null and brand_label.name == "": 
+			brand_label.add_theme_font_size_override("font_size", 16)
+
+func _add_label(parent: Control, text: String, font_size: int = 10, color: Color = Color.WHITE) -> Label:
+	var readable_size := maxi(font_size + 1, 9)
+	var label: Label = super._add_label(parent, text, readable_size, color)
+	label.add_theme_color_override("font_shadow_color", Color(0.04, 0.02, 0.08, 0.75))
+	label.add_theme_constant_override("shadow_offset_x", 1)
+	label.add_theme_constant_override("shadow_offset_y", 1)
+	return label
+
+func _add_title(title: String, subtitle: String) -> void:
+	var ribbon := PanelContainer.new()
+	ribbon.name = "ScreenTitleBar"
+	ribbon.custom_minimum_size = Vector2(0, 36)
+	ribbon.add_theme_stylebox_override("panel", _panel_style(Color("#edc95d"), Color("#fff2b0")))
+	content_host.add_child(ribbon)
+	var title_label := Label.new()
+	title_label.text = title
+	title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	title_label.add_theme_font_size_override("font_size", 16)
+	title_label.add_theme_color_override("font_color", Color("#21172f"))
+	title_label.add_theme_color_override("font_outline_color", Color("#fff0b5"))
+	title_label.add_theme_constant_override("outline_size", 1)
+	ribbon.add_child(title_label)
+	var sub := Label.new()
+	sub.text = subtitle
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	sub.add_theme_font_size_override("font_size", 9)
+	sub.add_theme_color_override("font_color", Color("#f0e5ff"))
+	content_host.add_child(sub)
+
+func _make_button(text: String, primary: bool = false) -> Button:
+	var button: Button = super._make_button(text, primary)
+	button.custom_minimum_size.y = 32
+	button.add_theme_font_size_override("font_size", 10)
+	button.add_theme_constant_override("h_separation", 6)
+	button.add_theme_color_override("font_shadow_color", Color(0.04, 0.02, 0.08, 0.6))
+	return button
+
+func _make_panel() -> PanelContainer:
+	var panel: PanelContainer = super._make_panel()
+	panel.add_theme_stylebox_override("panel", _panel_style(Color("#302251"), Color("#b28cce")))
+	return panel
+
+func _panel_style(fill: Color, border: Color) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = fill
+	style.border_color = border
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(2)
+	style.content_margin_left = 9
+	style.content_margin_right = 9
+	style.content_margin_top = 7
+	style.content_margin_bottom = 7
+	style.shadow_color = Color(0.025, 0.01, 0.055, 0.78)
+	style.shadow_size = 4
+	style.shadow_offset = Vector2(2, 2)
+	return style

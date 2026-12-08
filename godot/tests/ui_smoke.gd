@@ -66,6 +66,29 @@ func _panels_have_valid_layout(node: Node) -> bool:
 
 func _run_ui_smoke() -> void:
 	_check(CharacterSprite.has_character("golem") and CharacterSprite.has_character("crimson") and CharacterSprite.has_character("jade"), "Original hero atlas must map the starting team to unique character sprites.")
+	_check(ResourceLoader.exists("res://assets/sprites/hero_atlas_combat_animations.svg"), "Six-frame hero combat animation atlas must be included in the project.")
+	_check(CharacterSprite.ATLAS.get_width() == 640 and CharacterSprite.ATLAS.get_height() == 3840, "Combat atlas must contain six 64x64 frames for each of 100 heroes.")
+	var unique_hero_frames: Dictionary = {}
+	for hero_index in range(100):
+		for frame_index in range(6):
+			var hero_region := CharacterSprite.frame_region_for_index(hero_index, frame_index)
+			_check(hero_region.size == Vector2(64, 64) and hero_region.position.y + 64 <= 3840, "Hero %d frame %d must be inside the combat atlas." % [hero_index, frame_index])
+			unique_hero_frames[str(hero_region.position)] = true
+	_check(unique_hero_frames.size() == 600, "All 600 hero idle/attack/skill frames must occupy unique atlas cells.")
+	var animated_hero := CharacterSprite.new()
+	animated_hero.set_character("golem")
+	animated_hero.play_action("attack")
+	_check(animated_hero.atlas_texture.region == CharacterSprite.frame_region("golem", 2), "Attack action must start on the hero's attack pose.")
+	animated_hero._process(0.13)
+	_check(animated_hero.atlas_texture.region == CharacterSprite.frame_region("golem", 3), "Attack action must advance to its second animation frame.")
+	animated_hero._process(0.22)
+	_check(animated_hero.atlas_texture.region == CharacterSprite.frame_region("golem", 0), "Attack animation must return to idle without affecting combat state.")
+	animated_hero.play_action("skill")
+	_check(animated_hero.atlas_texture.region == CharacterSprite.frame_region("golem", 4), "Skill action must use the hero's unique skill frame.")
+	animated_hero._process(0.35)
+	_check(animated_hero.atlas_texture.region == CharacterSprite.frame_region("golem", 0), "Skill animation must return to idle after playback.")
+	animated_hero.free()
+
 	_check(ResourceLoader.exists("res://assets/sprites/enemy_atlas.svg"), "Animated enemy sprite atlas must be included in the Godot project.")
 	var enemy_names := ["Lobo do Crepúsculo", "Cavaleiro Oco", "Bruxa das Cinzas", "Dragão de Wisteria", "Sentinela das Cinzas", "Aracnídea Carmesim", "Colosso de Cristal", "Guardião Abissal"]
 	for enemy_name in enemy_names:

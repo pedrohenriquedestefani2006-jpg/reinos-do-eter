@@ -334,7 +334,8 @@ func _run_ui_smoke() -> void:
 	var combat_host := app.get("content_host") as Control
 	var party_rect := (party as Control).get_global_rect() if party is Control else Rect2()
 	var combat_host_rect := combat_host.get_global_rect() if combat_host != null else Rect2()
-	_check(party is Control and party_rect.size.y > 0.0 and party_rect.position.y >= combat_host_rect.position.y - 1.0 and party_rect.end.y <= combat_host_rect.end.y + 1.0, "Combat party roster must remain fully visible above the bottom dock in the 640x360 landscape viewport.")
+	var viewport_rect := app.get_viewport_rect()
+	_check(party is Control and party_rect.size.y > 0.0 and party_rect.position.y >= combat_host_rect.position.y - 1.0 and party_rect.end.y <= minf(combat_host_rect.end.y, viewport_rect.end.y - 16.0), "Combat party roster must remain fully visible with 16px of lower viewport clearance in the 640x360 landscape viewport.")
 	_check(party != null and party.get_child_count() == 1 and party.get_child(0).get_child_count() == 4, "Landscape combat must show four party slots.")
 	for slot in range(3):
 		var guardian_node := _find_named(app, "GuardianArt_%d" % slot)

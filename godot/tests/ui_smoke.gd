@@ -92,6 +92,16 @@ func _run_ui_smoke() -> void:
 	_check(_find_named(app, "HomeAutoBattle") != null and _find_named(app, "ReferenceBottomDock") != null, "Reference hub must expose the existing automatic battle shortcut and bottom system dock.")
 	_check(_find_named(app, "DockLoja") is Button, "Bottom dock must expose the existing summon shop as a shortcut.")
 	_check(_find_named(app, "LandscapeNavInventory") is Button and _find_named(app, "LandscapeNavForge") is Button, "Left navigation must expose separate inventory and forge shortcuts.")
+	var forge_shortcut := _find_named(app, "LandscapeNavForge") as Button
+	if forge_shortcut != null:
+		forge_shortcut.emit_signal("pressed")
+		await process_frame
+		await process_frame
+		var inventory_scroll := _find_named(app, "InventoryScroll") as ScrollContainer
+		var forge_projects := _find_named(app, "ForgeProjectsPanel") as Control
+		_check(str(app.get("page")) == "inventory" and inventory_scroll != null and forge_projects != null and inventory_scroll.scroll_vertical + inventory_scroll.size.y >= forge_projects.position.y + forge_projects.size.y - 2, "Forge shortcut must open inventory directly at the existing forge projects section.")
+		app.call("_navigate", "home")
+		await process_frame
 	var shop_shortcut := _find_named(app, "DockLoja") as Button
 	if shop_shortcut != null:
 		shop_shortcut.emit_signal("pressed")

@@ -56,6 +56,21 @@ jobs:
             exit 1
           fi
           echo "$TEST_OUTPUT" | grep -E "Godot Tower regression: [0-9]+ groups passed, 0 failures\."
+      - name: Run native gacha regression
+        shell: bash
+        run: |
+          set -euo pipefail
+          GACHA_OUTPUT="$("$GODOT_BIN" --headless --path godot --script res://tests/gacha_regression.gd 2>&1)" || {
+            echo "$GACHA_OUTPUT"
+            exit 1
+          }
+          echo "$GACHA_OUTPUT"
+          if grep -E "SCRIPT ERROR:|ERROR:" <<< "$GACHA_OUTPUT"; then
+            echo "Native gacha regression emitted script or engine errors."
+            exit 1
+          fi
+          echo "$GACHA_OUTPUT" | grep -F "Native gacha regression: rarity catalog, pity, duplicates, compensation, ten-pulls and currency safety; 0 failures."
+
       - name: Run deterministic combat simulations
         shell: bash
         run: |

@@ -86,6 +86,21 @@ jobs:
           fi
           echo "$INVENTORY_OUTPUT" | grep -F "Native inventory progression: forge, equipment slots, gear power, pet unlock, equip, level 20 and five evolutions; 0 failures."
 
+      - name: Run Android landscape profile regression
+        shell: bash
+        run: |
+          set -euo pipefail
+          ANDROID_OUTPUT="$("$GODOT_BIN" --headless --path godot --script res://tests/android_profile_regression.gd 2>&1)" || {
+            echo "$ANDROID_OUTPUT"
+            exit 1
+          }
+          echo "$ANDROID_OUTPUT"
+          if grep -E "SCRIPT ERROR:|ERROR:" <<< "$ANDROID_OUTPUT"; then
+            echo "Android profile regression emitted script or engine errors."
+            exit 1
+          fi
+          echo "$ANDROID_OUTPUT" | grep -F "Android landscape profile: 640x360, integer nearest scaling, landscape orientation, Compatibility renderer, 60 FPS cap and touch target baseline; 0 failures."
+
       - name: Run deterministic combat simulations
         shell: bash
         run: |

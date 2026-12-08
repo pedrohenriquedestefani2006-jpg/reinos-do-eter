@@ -266,11 +266,11 @@ func _show_home() -> void:
 			hero_column.add_child(empty_slot)
 			continue
 		var hero: Dictionary = EterTowerRules.HEROES[hero_id]
-		var portrait := GuardianArt.new()
+		var portrait := CharacterSprite.new()
 		portrait.name = "HomeHero_" + hero_id
 		portrait.custom_minimum_size = Vector2(0, 60)
 		portrait.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		portrait.set_guardian(hero_id, str(hero.get("role", "Ataque")))
+		portrait.set_character(hero_id)
 		hero_column.add_child(portrait)
 		var hero_name := Label.new()
 		hero_name.text = str(hero.get("name", hero_id))
@@ -506,10 +506,10 @@ func _show_heroes() -> void:
 		selected_hero_id = "golem"
 	var selected: Dictionary = EterTowerRules.HEROES[selected_hero_id]
 	var selected_owned := _owned_hero(selected_hero_id)
-	var portrait := GuardianArt.new()
+	var portrait := CharacterSprite.new()
 	portrait.name = "SelectedHeroPortrait"
 	portrait.custom_minimum_size = Vector2(0, 72)
-	portrait.set_guardian(selected_hero_id, str(selected.get("role", "Ataque")))
+	portrait.set_character(selected_hero_id)
 	detail.add_child(portrait)
 	_add_label(detail, str(selected.get("name", selected_hero_id)), 9, _rarity_tint(str(selected.get("rarity", "Comum"))))
 	_add_label(detail, "%s · %s" % [str(selected.get("rarity", "Comum")), str(selected.get("role", "Ataque"))], 7, Color("#e6d8f5"))

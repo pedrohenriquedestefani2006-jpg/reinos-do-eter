@@ -376,13 +376,12 @@ func _run_ui_smoke() -> void:
 	app.call("_on_retreat")
 	await process_frame
 	# Real combat actions must play the active hero's matching visual animation.
+	app.set("pending_enemy_action", "attack")
 	app.call("_begin_tower")
 	await process_frame
 	var animation_battle: Dictionary = app.get("battle")
 	animation_battle["enemy"]["hp"] = 999999999
 	animation_battle["enemy"]["max_hp"] = 999999999
-	app.set("pending_enemy_action", "attack")
-	app.call("_show_battle")
 	var counterattack_art := _find_named(app, "CombatEnemyArt")
 	_check(counterattack_art != null and counterattack_art.has_method("is_action_active") and bool(counterattack_art.call("is_action_active")), "Landscape battle must play the enemy counterattack effect when an incoming hit is resolved.")
 	var active_combat_hero := str(game_state.get("data")["team"][0])

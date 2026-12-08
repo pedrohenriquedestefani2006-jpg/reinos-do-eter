@@ -1,6 +1,7 @@
 extends "res://scripts/app.gd"
 
 const ArenaArt = preload("res://scripts/pixel_arena.gd")
+const WorldArt = preload("res://scripts/pixel_world_art.gd")
 const GuardianArt = preload("res://scripts/pixel_guardian.gd")
 const GachaRules = preload("res://scripts/gacha_rules.gd")
 const WebSaveImporter = preload("res://scripts/web_save_importer.gd")
@@ -159,6 +160,16 @@ func _add_landscape_nav(parent: VBoxContainer, caption: String, destination: Str
 	button.add_theme_font_size_override("font_size", 8)
 	button.pressed.connect(func() -> void: _navigate(destination))
 	parent.add_child(button)
+
+func _show_home() -> void:
+	super._show_home()
+	var world := WorldArt.new()
+	world.name = "WisteriaWorldArt"
+	world.set_region("wisteria")
+	world.custom_minimum_size = Vector2(0, 104)
+	world.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content_host.add_child(world)
+	content_host.move_child(world, 1)
 
 func _show_battle() -> void:
 	_clear_content()

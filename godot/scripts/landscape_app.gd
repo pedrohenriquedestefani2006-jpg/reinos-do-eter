@@ -3,6 +3,7 @@ extends "res://scripts/app.gd"
 const ArenaArt = preload("res://scripts/pixel_arena.gd")
 const WorldArt = preload("res://scripts/pixel_world_art.gd")
 const CharacterSprite = preload("res://scripts/pixel_character_sprite.gd")
+const GuardianArt = preload("res://scripts/pixel_guardian.gd")
 const GearArt = preload("res://scripts/pixel_gear.gd")
 const GachaRules = preload("res://scripts/gacha_rules.gd")
 const WebSaveImporter = preload("res://scripts/web_save_importer.gd")

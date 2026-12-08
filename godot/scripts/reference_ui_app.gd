@@ -188,14 +188,14 @@ func _show_home() -> void:
 	var campaign_button := _home_action(canvas, "⚔  CAMPANHA\nFASE %02d · %s" % [int(campaign.get("stage", 1)), str(campaign_info.get("name", "JORNADA"))], "campaign", true)
 	campaign_button.name = "HomeCampaign"
 	campaign_button.custom_minimum_size = Vector2(220, 62)
-	_place_home_control(campaign_button, 0.25, 0.31, 0.69, 0.48)
+	_place_home_control(campaign_button, 0.22, 0.31, 0.64, 0.47)
 
 	# Tower and dungeon stay as separate destination cards on the right.
 	var tower_panel := PanelContainer.new()
 	tower_panel.name = "HomeTowerCard"
 	tower_panel.add_theme_stylebox_override("panel", _panel_style(Color("#24113f"), Color("#e7bd55")))
 	canvas.add_child(tower_panel)
-	_place_home_control(tower_panel, 0.69, 0.20, 0.99, 0.40)
+	_place_home_control(tower_panel, 0.72, 0.18, 0.98, 0.39)
 	var tower_stack := VBoxContainer.new()
 	tower_stack.add_theme_constant_override("separation", 2)
 	tower_panel.add_child(tower_stack)
@@ -220,7 +220,7 @@ func _show_home() -> void:
 	dungeon_panel.name = "HomeDungeonCard"
 	dungeon_panel.add_theme_stylebox_override("panel", _panel_style(Color("#25132e"), Color("#c98b58")))
 	canvas.add_child(dungeon_panel)
-	_place_home_control(dungeon_panel, 0.69, 0.47, 0.99, 0.67)
+	_place_home_control(dungeon_panel, 0.72, 0.50, 0.98, 0.70)
 	var dungeon_stack := VBoxContainer.new()
 	dungeon_stack.add_theme_constant_override("separation", 2)
 	dungeon_panel.add_child(dungeon_stack)

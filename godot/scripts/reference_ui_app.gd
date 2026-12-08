@@ -187,8 +187,8 @@ func _show_home() -> void:
 	var campaign_info := CampaignRules.stage_info(int(campaign.get("stage", 1)))
 	var campaign_button := _home_action(canvas, "⚔  CAMPANHA\nFASE %02d · %s" % [int(campaign.get("stage", 1)), str(campaign_info.get("name", "JORNADA"))], "campaign", true)
 	campaign_button.name = "HomeCampaign"
-	campaign_button.custom_minimum_size = Vector2(220, 62)
-	_place_home_control(campaign_button, 0.22, 0.31, 0.64, 0.47)
+	campaign_button.custom_minimum_size = Vector2(184, 62)
+	_place_home_control(campaign_button, 0.16, 0.31, 0.60, 0.47)
 
 	# Tower and dungeon stay as separate destination cards on the right.
 	var tower_panel := PanelContainer.new()

@@ -90,7 +90,7 @@ func _build_shell() -> void:
 	_add_landscape_nav(nav, "♙ HERÓIS", "heroes")
 	_add_landscape_nav(nav, "✧ MASCOTES", "pets")
 	_add_landscape_nav(nav, "◈ INVENTÁRIO", "inventory")
-	_add_landscape_nav(nav, "⚒ FORJA", "inventory")
+	_add_landscape_nav(nav, "⚒ FORJA", "forge")
 	_add_landscape_nav(nav, "✧ INVOCAR", "summon")
 	var nav_spacer := Control.new()
 	nav_spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL

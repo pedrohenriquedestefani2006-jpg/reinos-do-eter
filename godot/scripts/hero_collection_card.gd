@@ -41,7 +41,7 @@ func setup(hero_id: String, hero: Dictionary, is_owned: bool, rarity: String, ra
 	var portrait: Control
 	if CharacterSprite.has_character(hero_id):
 		portrait = CharacterSprite.new()
-		portrait.name = "HeroAtlasPortrait"
+		portrait.name = "HeroPixelPortrait"
 		portrait.custom_minimum_size = Vector2(48, 48)
 		portrait.set_character(hero_id)
 	else:

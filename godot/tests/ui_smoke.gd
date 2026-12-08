@@ -318,6 +318,25 @@ func _run_ui_smoke() -> void:
 	app.call("_toggle_auto_battle")
 	app.call("_on_retreat")
 	_check(not bool(app.get("auto_battle_enabled")) and app.get("auto_battle_timer").is_stopped() and app.get("battle").is_empty(), "Retreat must stop AUTO, clear the battle and stop the timer.")
+	# Real combat actions must play the active hero's matching visual animation.
+	app.call("_begin_tower")
+	await process_frame
+	var animation_battle: Dictionary = app.get("battle")
+	animation_battle["enemy"]["hp"] = 999999999
+	animation_battle["enemy"]["max_hp"] = 999999999
+	var active_combat_hero := str(game_state.get("data")["team"][0])
+	app.call("_on_attack")
+	await process_frame
+	var combat_hero_sprite := _find_named(app, "CombatHeroSprite") as TextureRect
+	_check(combat_hero_sprite != null and combat_hero_sprite.get_script() == CharacterSprite, "Battlefield must display the active team's animated hero.")
+	if combat_hero_sprite != null:
+		_check(combat_hero_sprite.atlas_texture.region == CharacterSprite.frame_region(active_combat_hero, 2), "Basic attack must trigger the active hero's attack animation in the battlefield.")
+	app.call("_on_hero_skill")
+	await process_frame
+	combat_hero_sprite = _find_named(app, "CombatHeroSprite") as TextureRect
+	_check(combat_hero_sprite != null and combat_hero_sprite.atlas_texture.region == CharacterSprite.frame_region(active_combat_hero, 4), "Hero skill must trigger the active hero's unique skill animation in the battlefield.")
+	app.call("_on_retreat")
+	await process_frame
 	# An exhausted dungeon must stop automatic continuation without consuming another entry.
 	state = game_state.get("data")
 	state["dungeon"] = {"day":DungeonRules.current_day_key(),"entries":DungeonRules.DAILY_ENTRIES,"floor":1}

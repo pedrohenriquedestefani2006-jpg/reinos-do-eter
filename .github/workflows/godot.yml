@@ -86,6 +86,21 @@ jobs:
           fi
           echo "$INVENTORY_OUTPUT" | grep -F "Native inventory progression: forge, equipment slots, gear power, pet unlock, equip, level 20 and five evolutions; 0 failures."
 
+      - name: Run web and native save parity regression
+        shell: bash
+        run: |
+          set -euo pipefail
+          SAVE_OUTPUT="$("$GODOT_BIN" --headless --path godot --script res://tests/web_save_parity_regression.gd 2>&1)" || {
+            echo "$SAVE_OUTPUT"
+            exit 1
+          }
+          echo "$SAVE_OUTPUT"
+          if grep -E "SCRIPT ERROR:|ERROR:" <<< "$SAVE_OUTPUT"; then
+            echo "Web save parity regression emitted script or engine errors."
+            exit 1
+          fi
+          echo "$SAVE_OUTPUT" | grep -F "Web save parity: schema 9 mapping, progression, party, pets, gear, snapshot preservation and invalid-save rejection; 0 failures."
+
       - name: Run Android landscape profile regression
         shell: bash
         run: |

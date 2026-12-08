@@ -934,7 +934,7 @@ func _focus_forge_section() -> void:
 	var scroll := find_child("InventoryScroll", true, false) as ScrollContainer
 	var forge_panel := find_child("ForgeProjectsPanel", true, false) as Control
 	if scroll != null and forge_panel != null:
-		scroll.ensure_control_visible(forge_panel)
+		scroll.scroll_vertical = maxi(0, int(forge_panel.position.y + forge_panel.size.y - scroll.size.y))
 
 
 func _on_recommend_team_preview() -> void:

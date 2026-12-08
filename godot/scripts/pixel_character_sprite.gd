@@ -16,7 +16,7 @@ const SPRITES := {
 	"crimson-spider": 10,
 	"void-herald": 11,
 	# Existing roster aliases keep every current hero portrait compatible.
-	"guardian": 0,
+	"golem": 0,\n\t"crimson": 2,\n\t"jade": 3,\n\t"aqua": 1,\n\t"lion": 2,\n\t"eclipse": 0,\n\t"seraph": 5,\n\t"druid": 1,\n\t"storm": 1,\n\t"ninja": 4,\n\t"skeleton": 7,\n\t"phoenix": 5,
 	"raven": 4,
 	"titan": 3,
 	"blaze": 2,
@@ -24,6 +24,9 @@ const SPRITES := {
 	"ghost": 4,
 	"echo": 1
 }
+
+static func has_character(character_id: String) -> bool:
+	return SPRITES.has(character_id.to_lower())
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST

@@ -1,16 +1,22 @@
 extends TextureRect
 class_name EterPixelCharacterSprite
 
-const ATLAS: Texture2D = preload("res://assets/sprites/hero_atlas_100.svg")
+const ATLAS: Texture2D = preload("res://assets/sprites/hero_atlas_combat_animations.svg")
 const TOWER_CATALOG = preload("res://scripts/tower_catalog.gd")
 const ATLAS_COLUMNS := 10
 const CELL_SIZE := 64
-const FRAMES_PER_HERO := 2
+const FRAMES_PER_HERO := 6
+const ACTION_FRAME_INTERVAL := 0.12
+const ACTION_DURATION := 0.34
 const FRAME_INTERVAL := 0.55
 
 var hero_index := -1
 var idle_clock := 0.0
 var idle_frame := 0
+var active_action := ""
+var action_elapsed := 0.0
+var action_frame := 0
+var action_base_frame := 2
 var atlas_texture: AtlasTexture
 
 static func hero_ids() -> Array:
@@ -54,8 +60,36 @@ func set_character(character_id: String) -> void:
 	texture = atlas_texture
 	_update_frame()
 
+func play_action(action: String) -> void:
+	if hero_index < 0 or atlas_texture == null:
+		return
+	if action == "attack":
+		action_base_frame = 2
+	elif action == "skill":
+		action_base_frame = 4
+	else:
+		return
+	active_action = action
+	action_elapsed = 0.0
+	action_frame = 0
+	_update_frame()
+
 func _process(delta: float) -> void:
 	if hero_index < 0 or atlas_texture == null:
+		return
+	if not active_action.is_empty():
+		action_elapsed += delta
+		if action_elapsed >= ACTION_DURATION:
+			active_action = ""
+			action_elapsed = 0.0
+			idle_clock = 0.0
+			idle_frame = 0
+			_update_frame()
+			return
+		var next_action_frame := int(floor(action_elapsed / ACTION_FRAME_INTERVAL)) % 2
+		if next_action_frame != action_frame:
+			action_frame = next_action_frame
+			_update_frame()
 		return
 	idle_clock += delta
 	if idle_clock >= FRAME_INTERVAL:
@@ -66,4 +100,5 @@ func _process(delta: float) -> void:
 func _update_frame() -> void:
 	if atlas_texture == null or hero_index < 0:
 		return
-	atlas_texture.region = frame_region_for_index(hero_index, idle_frame)
+	var frame := action_base_frame + action_frame if not active_action.is_empty() else idle_frame
+	atlas_texture.region = frame_region_for_index(hero_index, frame)

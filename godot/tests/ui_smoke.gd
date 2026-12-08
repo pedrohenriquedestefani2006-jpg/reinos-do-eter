@@ -241,6 +241,10 @@ func _run_ui_smoke() -> void:
 		await process_frame
 	_check(str(app.get("battle").get("kind", "")) == "boss" and str(app.get("battle").get("boss_id", "")) == "elder-dragon", "Starting the first challenge must enter the native boss battle.")
 	_check(_find_named(app, "BossPixelArt") != null, "Boss battle must render its original boss-specific pixel sprite.")
+	var animated_boss := _find_named(app, "BossPixelArt")
+	_check(animated_boss != null and animated_boss.is_processing(), "Boss pixel art must run its lightweight idle animation.")
+	await create_timer(0.18).timeout
+	_check(animated_boss != null and float(animated_boss.get("animation_clock")) > 0.0, "Boss idle animation clock must advance during the encounter.")
 	var boss_party := _find_named(app, "PartyRoster") as Control
 	var boss_party_rect := boss_party.get_global_rect() if boss_party != null else Rect2()
 	var boss_host := app.get("content_host") as Control

@@ -75,6 +75,7 @@ func _on_auto_battle_tick() -> void:
 # All combat rules and state transitions remain in the parent application.
 
 var selected_equipment_hero: String = ""
+var pending_hero_action: String = ""
 
 func _build_shell() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -212,6 +213,8 @@ func _show_battle() -> void:
 	arena_row.add_theme_constant_override("margin_bottom", 4)
 	arena_art.add_child(arena_row)
 
+	_add_combat_hero_stage(arena_row)
+
 	var enemy_art: Control
 	if battle_kind == "boss":
 		var boss_sprite := BossArt.new()
@@ -339,6 +342,44 @@ func _show_battle() -> void:
 		content_host.add_child(claim)
 
 
+func _add_combat_hero_stage(parent: HBoxContainer) -> void:
+	for hero_id_value in game_state.data.get("team", []):
+		var hero_id := str(hero_id_value)
+		if not EterTowerRules.HEROES.has(hero_id):
+			continue
+		var hero_data: Dictionary = EterTowerRules.HEROES[hero_id]
+		var stage := VBoxContainer.new()
+		stage.name = "ActiveHeroStage"
+		stage.custom_minimum_size.x = 76
+		stage.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		stage.add_theme_constant_override("separation", 1)
+		parent.add_child(stage)
+		_add_label(stage, "SEU HERÓI", 7, COLORS["gold"])
+		var portrait := CharacterSprite.new()
+		portrait.name = "CombatHeroSprite"
+		portrait.custom_minimum_size = Vector2(72, 66)
+		portrait.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		portrait.set_character(hero_id)
+		if not pending_hero_action.is_empty():
+			portrait.play_action(pending_hero_action)
+			pending_hero_action = ""
+		stage.add_child(portrait)
+		_add_label(stage, str(hero_data.get("name", "Guardião")), 7, COLORS["text"])
+		break
+
+func _on_attack() -> void:
+	var result := EterTowerRules.basic_attack(game_state.data, battle, randf(), randf(), randf())
+	pending_hero_action = "" if result.has("error") else "attack"
+	_resolve_action(result, "Ataque básico")
+	if battle.is_empty():
+		pending_hero_action = ""
+
+func _on_hero_skill() -> void:
+	var result := EterTowerRules.hero_skill(game_state.data, battle, randf())
+	pending_hero_action = "" if result.has("error") else "skill"
+	_resolve_action(result, "Habilidade do herói")
+	if battle.is_empty():
+		pending_hero_action = ""
 
 func _navigate(destination: String) -> void:
 	_stop_auto_battle()

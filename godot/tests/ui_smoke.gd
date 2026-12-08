@@ -66,6 +66,29 @@ func _panels_have_valid_layout(node: Node) -> bool:
 
 func _run_ui_smoke() -> void:
 	_check(CharacterSprite.has_character("golem") and CharacterSprite.has_character("crimson") and CharacterSprite.has_character("jade"), "Original hero atlas must map the starting team to unique character sprites.")
+	_check(ResourceLoader.exists("res://assets/sprites/hero_atlas_combat_animations.svg"), "Six-frame hero combat animation atlas must be included in the project.")
+	_check(CharacterSprite.ATLAS.get_width() == 640 and CharacterSprite.ATLAS.get_height() == 3840, "Combat atlas must contain six 64x64 frames for each of 100 heroes.")
+	var unique_hero_frames: Dictionary = {}
+	for hero_index in range(100):
+		for frame_index in range(6):
+			var hero_region := CharacterSprite.frame_region_for_index(hero_index, frame_index)
+			_check(hero_region.size == Vector2(64, 64) and hero_region.position.y + 64 <= 3840, "Hero %d frame %d must be inside the combat atlas." % [hero_index, frame_index])
+			unique_hero_frames[str(hero_region.position)] = true
+	_check(unique_hero_frames.size() == 600, "All 600 hero idle/attack/skill frames must occupy unique atlas cells.")
+	var animated_hero := CharacterSprite.new()
+	animated_hero.set_character("golem")
+	animated_hero.play_action("attack")
+	_check(animated_hero.atlas_texture.region == CharacterSprite.frame_region("golem", 2), "Attack action must start on the hero's attack pose.")
+	animated_hero._process(0.13)
+	_check(animated_hero.atlas_texture.region == CharacterSprite.frame_region("golem", 3), "Attack action must advance to its second animation frame.")
+	animated_hero._process(0.22)
+	_check(animated_hero.atlas_texture.region == CharacterSprite.frame_region("golem", 0), "Attack animation must return to idle without affecting combat state.")
+	animated_hero.play_action("skill")
+	_check(animated_hero.atlas_texture.region == CharacterSprite.frame_region("golem", 4), "Skill action must use the hero's unique skill frame.")
+	animated_hero._process(0.35)
+	_check(animated_hero.atlas_texture.region == CharacterSprite.frame_region("golem", 0), "Skill animation must return to idle after playback.")
+	animated_hero.free()
+
 	_check(ResourceLoader.exists("res://assets/sprites/enemy_atlas.svg"), "Animated enemy sprite atlas must be included in the Godot project.")
 	var enemy_names := ["Lobo do Crepúsculo", "Cavaleiro Oco", "Bruxa das Cinzas", "Dragão de Wisteria", "Sentinela das Cinzas", "Aracnídea Carmesim", "Colosso de Cristal", "Guardião Abissal"]
 	for enemy_name in enemy_names:
@@ -312,6 +335,25 @@ func _run_ui_smoke() -> void:
 		_check(guardian_node != null and guardian_node.get_script() == CharacterSprite, "Equipped hero slot %d must render its unique animated 100-hero atlas sprite." % slot)
 	app.call("_on_retreat")
 	await process_frame
+	# Real combat actions must play the active hero's matching visual animation.
+	app.call("_begin_tower")
+	await process_frame
+	var animation_battle: Dictionary = app.get("battle")
+	animation_battle["enemy"]["hp"] = 999999999
+	animation_battle["enemy"]["max_hp"] = 999999999
+	var active_combat_hero := str(game_state.get("data")["team"][0])
+	app.call("_on_attack")
+	await process_frame
+	var combat_hero_sprite := _find_named(app, "CombatHeroSprite") as TextureRect
+	_check(combat_hero_sprite != null and combat_hero_sprite.get_script() == CharacterSprite, "Battlefield must display the active team's animated hero.")
+	if combat_hero_sprite != null:
+		_check(combat_hero_sprite.atlas_texture.region == CharacterSprite.frame_region(active_combat_hero, 2), "Basic attack must trigger the active hero's attack animation in the battlefield.")
+	app.call("_on_hero_skill")
+	await process_frame
+	combat_hero_sprite = _find_named(app, "CombatHeroSprite") as TextureRect
+	_check(combat_hero_sprite != null and combat_hero_sprite.atlas_texture.region == CharacterSprite.frame_region(active_combat_hero, 4), "Hero skill must trigger the active hero's unique skill animation in the battlefield.")
+	app.call("_on_retreat")
+	await process_frame
 	app.call("_show_heroes")
 	await process_frame
 	var host: VBoxContainer = app.get("content_host")
@@ -335,14 +377,14 @@ func _run_ui_smoke() -> void:
 					_check(CharacterSprite.has_character(hero_id), "Every catalog hero must resolve to a dedicated atlas sprite: %s." % hero_id)
 		_check(illustrated_cards == 100, "All 100 unique hero portraits must contain their own pixel-art portrait.")
 		_check(unique_hero_regions.size() == 100, "The 100 catalog portraits must map to 100 distinct atlas cells.")
-		_check(CharacterSprite.ATLAS.get_width() == 640 and CharacterSprite.ATLAS.get_height() == 1280, "The 100-hero atlas must contain 200 64x64 idle frames.")
+		_check(CharacterSprite.ATLAS.get_width() == 640 and CharacterSprite.ATLAS.get_height() == 3840, "The 100-hero atlas must contain six 64x64 frames per hero.")
 		for hero_id in CharacterSprite.hero_ids():
 			var idle_a := CharacterSprite.frame_region(str(hero_id), 0)
 			var idle_b := CharacterSprite.frame_region(str(hero_id), 1)
 			_check(idle_a.size == Vector2(64, 64) and idle_b.size == Vector2(64, 64) and idle_a.position != idle_b.position, "Hero %s must expose two separate idle frames." % str(hero_id))
 			unique_idle_frames[str(idle_a.position)] = true
 			unique_idle_frames[str(idle_b.position)] = true
-			_check(idle_a.position.x >= 0 and idle_a.position.x < 640 and idle_b.position.y < 1280, "Hero %s idle frames must stay inside the atlas." % str(hero_id))
+			_check(idle_a.position.x >= 0 and idle_a.position.x < 640 and idle_b.position.y < 3840, "Hero %s idle frames must stay inside the atlas." % str(hero_id))
 		_check(unique_idle_frames.size() == 200, "Every hero idle frame must occupy its own non-overlapping atlas cell.")
 	_check(_find_named(app, "SelectedHeroDetails") != null and _find_named(app, "SelectedHeroPortrait") != null, "Hero index must show the selected hero portrait and detail panel.")
 	var selected_portrait := _find_named(app, "SelectedHeroPortrait") as TextureRect

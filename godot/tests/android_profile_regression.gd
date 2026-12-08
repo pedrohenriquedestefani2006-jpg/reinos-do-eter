@@ -20,8 +20,8 @@ func _run() -> void:
 	_check(str(ProjectSettings.get_setting("display/window/stretch/scale_mode", "")) == "integer", "Pixel art must use integer scaling on Android.")
 	_check(int(ProjectSettings.get_setting("display/window/handheld/orientation", -1)) == 0, "Android handheld orientation must be landscape.")
 	_check(str(ProjectSettings.get_setting("rendering/renderer/rendering_method.mobile", "")) == "gl_compatibility", "Android must use the lightweight Compatibility renderer.")
-	_check(int(ProjectSettings.get_setting("textures/canvas_textures/default_texture_filter", -1)) == 0, "Pixel art default texture filtering must remain nearest-neighbor.")
-	_check(bool(ProjectSettings.get_setting("2d/snap/snap_2d_transforms_to_pixel", false)) and bool(ProjectSettings.get_setting("2d/snap/snap_2d_vertices_to_pixel", false)), "Pixel art transforms and vertices must snap to the pixel grid.")
+	_check(int(ProjectSettings.get_setting("rendering/textures/canvas_textures/default_texture_filter", -1)) == 0, "Pixel art default texture filtering must remain nearest-neighbor.")
+	_check(bool(ProjectSettings.get_setting("rendering/2d/snap/snap_2d_transforms_to_pixel", false)) and bool(ProjectSettings.get_setting("rendering/2d/snap/snap_2d_vertices_to_pixel", false)), "Pixel art transforms and vertices must snap to the pixel grid.")
 	_check(int(ProjectSettings.get_setting("application/run/max_fps", 0)) == 60, "The native profile must retain its 60 FPS frame cap.")
 	var app := App.new()
 	var button := app.call("_make_button", "TOQUE") as Button
@@ -31,5 +31,10 @@ func _run() -> void:
 	landscape.call("_add_landscape_nav", nav, "TESTE", "home")
 	var nav_button := nav.get_child(0) as Button if nav.get_child_count() > 0 else null
 	_check(nav_button != null and nav_button.custom_minimum_size.y >= 27.0, "Landscape navigation touch targets must retain at least 27 logical pixels of height.")
+	if button != null:
+		button.free()
+	if nav_button != null:
+		nav_button.free()
+	nav.free()
 	app.free()
 	landscape.free()

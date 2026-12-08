@@ -200,7 +200,7 @@ func _show_battle() -> void:
 	content_host.add_child(arena)
 	var arena_art := ArenaArt.new()
 	arena_art.name = "ArenaArt"
-	arena_art.custom_minimum_size = Vector2(0, 88)
+	arena_art.custom_minimum_size = Vector2(0, 66)
 	arena_art.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	arena_art.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	arena.add_child(arena_art)
@@ -230,7 +230,7 @@ func _show_battle() -> void:
 		var standard_enemy := EnemyArt.new()
 		standard_enemy.set_enemy(str(enemy["name"]))
 		enemy_art = standard_enemy
-	enemy_art.custom_minimum_size = Vector2(104, 82)
+	enemy_art.custom_minimum_size = Vector2(96, 62)
 	enemy_art.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	arena_row.add_child(enemy_art)
 
@@ -255,7 +255,7 @@ func _show_battle() -> void:
 	action_row.add_theme_constant_override("separation", 5)
 	content_host.add_child(action_row)
 	var attack := _make_button("⚔ ATACAR", true)
-	attack.custom_minimum_size.y = 28
+	attack.custom_minimum_size.y = 24
 	attack.disabled = bool(battle["done"])
 	attack.pressed.connect(_on_attack)
 	action_row.add_child(attack)
@@ -264,7 +264,7 @@ func _show_battle() -> void:
 	var hero_skill_name := str(active_hero["skill"])
 	var hero_button_text := "%s · %d" % [hero_skill_name, int(battle["skill_cooldown"])] if int(battle["skill_cooldown"]) > 0 else hero_skill_name
 	var hero_button := _make_button(hero_button_text)
-	hero_button.custom_minimum_size.y = 28
+	hero_button.custom_minimum_size.y = 24
 	hero_button.disabled = bool(battle["done"]) or int(battle["skill_cooldown"]) > 0
 	hero_button.pressed.connect(_on_hero_skill)
 	action_row.add_child(hero_button)
@@ -273,19 +273,19 @@ func _show_battle() -> void:
 	var pet_skill_name := str(active_pet["skillName"])
 	var pet_button_text := "%s · %d" % [pet_skill_name, int(battle["pet_skill_cooldown"])] if int(battle["pet_skill_cooldown"]) > 0 else pet_skill_name
 	var pet_button := _make_button(pet_button_text)
-	pet_button.custom_minimum_size.y = 28
+	pet_button.custom_minimum_size.y = 24
 	pet_button.disabled = bool(battle["done"]) or int(battle["pet_skill_cooldown"]) > 0
 	pet_button.pressed.connect(_on_pet_skill)
 	action_row.add_child(pet_button)
 
 	var auto_button := _make_button("AUTO: LIGADO" if auto_battle_enabled else "AUTO: OFF", auto_battle_enabled)
 	auto_button.name = "AutoBattleToggle"
-	auto_button.custom_minimum_size.y = 28
+	auto_button.custom_minimum_size.y = 24
 	auto_button.pressed.connect(_toggle_auto_battle)
 	action_row.add_child(auto_button)
 
 	var retreat := _make_button("RECUAR")
-	retreat.custom_minimum_size.y = 28
+	retreat.custom_minimum_size.y = 24
 	retreat.pressed.connect(_on_retreat)
 	action_row.add_child(retreat)
 
@@ -315,7 +315,7 @@ func _show_battle() -> void:
 			var hero: Dictionary = EterTowerRules.HEROES.get(str(hero_id), {})
 			var portrait := CharacterSprite.new()
 			portrait.name = "GuardianArt_%d" % slot
-			portrait.custom_minimum_size = Vector2(32, 40)
+			portrait.custom_minimum_size = Vector2(28, 30)
 			portrait.set_character(str(hero_id))
 			card_body.add_child(portrait)
 			_add_label(details, str(hero.get("name", "Guardião")), 7, COLORS["gold"])
@@ -357,7 +357,7 @@ func _add_combat_hero_stage(parent: HBoxContainer) -> void:
 		_add_label(stage, "SEU HERÓI", 7, COLORS["gold"])
 		var portrait := CharacterSprite.new()
 		portrait.name = "CombatHeroSprite"
-		portrait.custom_minimum_size = Vector2(72, 66)
+		portrait.custom_minimum_size = Vector2(72, 48)
 		portrait.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		portrait.set_character(hero_id)
 		if not pending_hero_action.is_empty():

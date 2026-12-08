@@ -17,6 +17,8 @@ const PALETTE := {
 
 var boss_id := "elder-dragon"
 var pixels: Array[String] = []
+var animation_clock := 0.0
+var redraw_clock := 0.0
 
 const DRAGON: Array[String] = [
 	"....D......D....",
@@ -85,6 +87,13 @@ func _ready() -> void:
 	set_boss(boss_id)
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
+func _process(delta: float) -> void:
+	animation_clock += delta
+	redraw_clock += delta
+	if redraw_clock >= 0.08:
+		redraw_clock = fmod(redraw_clock, 0.08)
+		queue_redraw()
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED:
 		queue_redraw()
@@ -93,8 +102,12 @@ func _draw() -> void:
 	if pixels.is_empty():
 		set_boss(boss_id)
 	var cell := minf(size.x, size.y) / 16.0
-	var origin := Vector2((size.x - cell * 16.0) * 0.5, (size.y - cell * 16.0) * 0.5)
-	draw_rect(Rect2(origin + Vector2(0, cell * 14.5), Vector2(cell * 16.0, cell * 1.5)), Color(0.02, 0.01, 0.04, 0.45))
+	var hover := sin(animation_clock * 2.4) * cell * 0.12
+	var origin := Vector2((size.x - cell * 16.0) * 0.5, (size.y - cell * 16.0) * 0.5 - hover)
+	var aura_color := Color("#e76a3c") if boss_id == "elder-dragon" else (Color("#b36be0") if boss_id == "void-matriarch" else Color("#f3c65e"))
+	aura_color.a = 0.035 + (sin(animation_clock * 3.0) + 1.0) * 0.025
+	draw_rect(Rect2(origin + Vector2(cell * 1.5, cell * 1.5), Vector2(cell * 13.0, cell * 13.0)), aura_color)
+	draw_rect(Rect2(origin + Vector2(0, cell * 14.5 + hover), Vector2(cell * 16.0, cell * 1.5)), Color(0.02, 0.01, 0.04, 0.45))
 	for y in range(pixels.size()):
 		var row: String = pixels[y]
 		for x in range(mini(row.length(), 16)):

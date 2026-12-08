@@ -14,6 +14,7 @@ const DungeonRules = preload("res://scripts/dungeon_rules.gd")
 const BossRules = preload("res://scripts/boss_rules.gd")
 const PetArt = preload("res://scripts/pixel_pet.gd")
 const GearArt = preload("res://scripts/pixel_gear.gd")
+const CharacterSprite = preload("res://scripts/pixel_character_sprite.gd")
 
 class FailingGameState:
 	extends "res://scripts/game_state.gd"
@@ -64,6 +65,12 @@ func _panels_have_valid_layout(node: Node) -> bool:
 	return true
 
 func _run_ui_smoke() -> void:
+	_check(CharacterSprite.has_character("golem") and CharacterSprite.has_character("crimson") and CharacterSprite.has_character("jade"), "Original hero atlas must map the starting team to unique character sprites.")
+	_check(ResourceLoader.exists("res://assets/sprites/character_atlas.svg"), "Original character sprite atlas must be included in the Godot project.")
+	var atlas_preview := CharacterSprite.new()
+	atlas_preview.set_character("golem")
+	_check(atlas_preview.texture != null, "Hero sprite atlas must provide a loadable portrait texture.")
+	atlas_preview.free()
 	var packed: PackedScene = load("res://scenes/main.tscn")
 	_check(packed != null, "Native main scene must load.")
 	if packed == null:

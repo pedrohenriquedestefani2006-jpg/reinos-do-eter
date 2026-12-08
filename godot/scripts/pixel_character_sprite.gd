@@ -25,7 +25,9 @@ static func has_character(character_id: String) -> bool:
 	return sprite_index(character_id) >= 0
 
 static func frame_region(character_id: String, frame: int = 0) -> Rect2:
-	var index := sprite_index(character_id)
+	return frame_region_for_index(sprite_index(character_id), frame)
+
+static func frame_region_for_index(index: int, frame: int = 0) -> Rect2:
 	if index < 0:
 		return Rect2()
 	var safe_frame := clampi(frame, 0, FRAMES_PER_HERO - 1)
@@ -64,4 +66,4 @@ func _process(delta: float) -> void:
 func _update_frame() -> void:
 	if atlas_texture == null or hero_index < 0:
 		return
-	atlas_texture.region = frame_region(hero_ids()[hero_index], idle_frame)
+	atlas_texture.region = frame_region_for_index(hero_index, idle_frame)

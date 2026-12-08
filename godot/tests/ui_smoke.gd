@@ -12,6 +12,7 @@ const EquipmentCatalog = preload("res://scripts/equipment_catalog.gd")
 const CampaignRules = preload("res://scripts/campaign_rules.gd")
 const DungeonRules = preload("res://scripts/dungeon_rules.gd")
 const BossRules = preload("res://scripts/boss_rules.gd")
+const PetArt = preload("res://scripts/pixel_pet.gd")
 
 class FailingGameState:
 	extends "res://scripts/game_state.gd"
@@ -268,6 +269,10 @@ func _run_ui_smoke() -> void:
 			pet_scroll = child
 			break
 	_check(pet_scroll != null and pet_scroll.get_child_count() == 1, "Pet catalog must be scrollable.")
+	for pet_id in EterTowerRules.PETS.keys():
+		var pet_sprite := _find_named(app, "PetPixelArt_" + str(pet_id))
+		_check(pet_sprite != null and pet_sprite.get_script() == PetArt, "Pet %s must have its own original pixel-art sprite." % str(pet_id))
+	_check(EterTowerRules.PETS.size() == 7, "The native companion collection must show all seven original pet designs.")
 	_check(_find_named(app, "RecommendBestPet") != null, "Pet screen must expose preview-first best-pet recommendation.")
 	var pet_currency_before_copy := pet_currency_before.duplicate()
 	var recommend_pet_button := _find_named(app, "RecommendBestPet") as Button

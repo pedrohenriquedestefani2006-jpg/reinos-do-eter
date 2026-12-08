@@ -335,8 +335,6 @@ func _run_ui_smoke() -> void:
 		_check(guardian_node != null and guardian_node.get_script() == CharacterSprite, "Equipped hero slot %d must render its unique animated 100-hero atlas sprite." % slot)
 	app.call("_on_retreat")
 	await process_frame
-	app.call("_on_retreat")
-	await process_frame
 	# Real combat actions must play the active hero's matching visual animation.
 	app.call("_begin_tower")
 	await process_frame

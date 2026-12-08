@@ -1,5 +1,7 @@
 extends "res://scripts/landscape_app.gd"
 
+const CharacterSprite = preload("res://scripts/pixel_character_sprite.gd")
+
 
 # Shared visual shell inspired by the supplied reference screenshots:
 # compact landscape navigation, framed purple panels, gold title ribbons,

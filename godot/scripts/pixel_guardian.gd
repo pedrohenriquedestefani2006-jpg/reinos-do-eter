@@ -156,4 +156,47 @@ func _draw() -> void:
 	else:
 		draw_rect(Rect2(15, 38, 18, 2), gold)
 		draw_rect(Rect2(21, 40, 6, 3), light)
+	# Identity silhouettes: eight distinct visual families across the hero index.
+	if seed % 8 == 0:
+		draw_colored_polygon(PackedVector2Array([Vector2(15, 15), Vector2(5, 10), Vector2(12, 21)]), gold)
+		draw_colored_polygon(PackedVector2Array([Vector2(33, 15), Vector2(43, 10), Vector2(36, 21)]), gold)
+		draw_rect(Rect2(23, 29, 3, 3), Color("#b9e58b"))
+	elif seed % 8 == 1:
+		draw_colored_polygon(PackedVector2Array([Vector2(16, 9), Vector2(9, 1), Vector2(11, 13)]), Color("#a94a45"))
+		draw_colored_polygon(PackedVector2Array([Vector2(32, 9), Vector2(39, 1), Vector2(37, 13)]), Color("#a94a45"))
+		draw_rect(Rect2(23, 34, 3, 6), Color("#ffbd62"))
+	elif seed % 8 == 2:
+		draw_colored_polygon(PackedVector2Array([Vector2(13, 30), Vector2(2, 22), Vector2(5, 34), Vector2(12, 40)]), light)
+		draw_colored_polygon(PackedVector2Array([Vector2(35, 30), Vector2(46, 22), Vector2(43, 34), Vector2(36, 40)]), light)
+	elif seed % 8 == 3:
+		draw_colored_polygon(PackedVector2Array([Vector2(16, 12), Vector2(8, 0), Vector2(10, 17)]), armor)
+		draw_colored_polygon(PackedVector2Array([Vector2(32, 12), Vector2(40, 0), Vector2(38, 17)]), armor)
+		draw_rect(Rect2(8, 31, 8, 5), light)
+		draw_rect(Rect2(32, 31, 8, 5), light)
+	elif seed % 8 == 4:
+		draw_rect(Rect2(17, 0, 14, 2), gold)
+		draw_rect(Rect2(14, 2, 2, 3), light)
+		draw_rect(Rect2(32, 2, 2, 3), light)
+		draw_rect(Rect2(8, 29, 4, 4), Color("#9bd8e5"))
+		draw_rect(Rect2(36, 29, 4, 4), Color("#9bd8e5"))
+	elif seed % 8 == 5:
+		draw_rect(Rect2(3, 27, 12, 11), Color("#59667b"))
+		draw_rect(Rect2(33, 27, 12, 11), Color("#59667b"))
+		draw_rect(Rect2(5, 29, 8, 2), light)
+		draw_rect(Rect2(35, 29, 8, 2), light)
+	elif seed % 8 == 6:
+		for spike_x in [13, 19, 25, 31]:
+			draw_colored_polygon(PackedVector2Array([Vector2(spike_x, 30), Vector2(spike_x + 3, 23), Vector2(spike_x + 6, 31)]), gold)
+		draw_rect(Rect2(5, 36, 8, 5), armor)
+		draw_rect(Rect2(35, 36, 8, 5), armor)
+	else:
+		draw_rect(Rect2(11, 7, 26, 4), deep)
+		draw_rect(Rect2(9, 12, 4, 16), deep)
+		draw_rect(Rect2(35, 12, 4, 16), deep)
+		draw_rect(Rect2(17, 41, 14, 3), Color("#8c6fc4"))
+	# Fine highlights and collectible sparkle points.
+	for detail_x in [14, 19, 29, 34]:
+		draw_rect(Rect2(detail_x, 35, 2, 2), gold)
+	draw_rect(Rect2(4, 5, 2, 2), gold)
+	draw_rect(Rect2(42, 7, 2, 2), light)
 	draw_set_transform(Vector2.ZERO)

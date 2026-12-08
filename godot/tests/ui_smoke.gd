@@ -66,6 +66,17 @@ func _panels_have_valid_layout(node: Node) -> bool:
 
 func _run_ui_smoke() -> void:
 	_check(CharacterSprite.has_character("golem") and CharacterSprite.has_character("crimson") and CharacterSprite.has_character("jade"), "Original hero atlas must map the starting team to unique character sprites.")
+	_check(ResourceLoader.exists("res://assets/sprites/enemy_atlas.svg"), "Animated enemy sprite atlas must be included in the Godot project.")
+	var enemy_names := ["Lobo do Crepúsculo", "Cavaleiro Oco", "Bruxa das Cinzas", "Dragão de Wisteria", "Sentinela das Cinzas", "Aracnídea Carmesim", "Colosso de Cristal", "Guardião Abissal"]
+	for enemy_name in enemy_names:
+		_check(EnemyArt.has_atlas_enemy(enemy_name), "Enemy atlas must map the unique pixel sprite for %s." % enemy_name)
+		var idle_a := EnemyArt.atlas_frame_region(enemy_name, 0)
+		var idle_b := EnemyArt.atlas_frame_region(enemy_name, 1)
+		_check(idle_a.size == Vector2(32, 32) and idle_b.size == Vector2(32, 32) and idle_a.position != idle_b.position, "Enemy %s must expose two valid idle frames." % enemy_name)
+	var enemy_preview := EnemyArt.new()
+	enemy_preview.set_enemy("Dragão de Wisteria")
+	_check(enemy_preview is Control, "Enemy pixel-art component must instantiate with an atlas-backed monster.")
+	enemy_preview.free()
 	_check(ResourceLoader.exists("res://assets/sprites/character_atlas.svg"), "Original character sprite atlas must be included in the Godot project.")
 	var atlas_preview := CharacterSprite.new()
 	atlas_preview.set_character("golem")

@@ -16,6 +16,9 @@ const ATLAS_ENEMIES := {
 var enemy_name := "Lobo do Crepúsculo"
 var _idle_frame := 0
 var _animation_clock := 0.0
+var _action_kind := ""
+var _action_elapsed := 0.0
+const ACTION_DURATION := 0.42
 
 static func has_atlas_enemy(value: String) -> bool:
 	return ATLAS_ENEMIES.has(value)
@@ -26,12 +29,28 @@ static func atlas_frame_region(value: String, frame: int = 0) -> Rect2:
 	var index: int = int(ATLAS_ENEMIES[value])
 	return Rect2(index * 64 + posmod(frame, 2) * 32, 0, 32, 32)
 
+func play_action(action: String) -> void:
+	if action not in ["attack", "skill"]:
+		return
+	_action_kind = action
+	_action_elapsed = 0.0
+	queue_redraw()
+
+func is_action_active() -> bool:
+	return not _action_kind.is_empty()
+
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	queue_redraw()
 
 func _process(delta: float) -> void:
+	if not _action_kind.is_empty():
+		_action_elapsed += delta
+		if _action_elapsed >= ACTION_DURATION:
+			_action_kind = ""
+			_action_elapsed = 0.0
+		queue_redraw()
 	if not ATLAS_ENEMIES.has(enemy_name):
 		return
 	_animation_clock += delta
@@ -51,6 +70,7 @@ func _draw() -> void:
 	var offset := Vector2((size.x - 32.0 * scale_factor) * 0.5, (size.y - 32.0 * scale_factor) * 0.5)
 	if ATLAS_ENEMIES.has(enemy_name):
 		draw_texture_rect_region(ENEMY_ATLAS, Rect2(offset, Vector2(32.0 * scale_factor, 32.0 * scale_factor)), atlas_frame_region(enemy_name, _idle_frame))
+		_draw_action_overlay()
 		return
 	draw_set_transform(offset, 0.0, Vector2(scale_factor, scale_factor))
 	match enemy_name:
@@ -60,6 +80,19 @@ func _draw() -> void:
 		"Orynth, Último dos Deuses": _draw_orynth()
 		_: _draw_wolf()
 	draw_set_transform(Vector2.ZERO)
+	_draw_action_overlay()
+
+func _draw_action_overlay() -> void:
+	if _action_kind.is_empty():
+		return
+	var progress := clampf(_action_elapsed / ACTION_DURATION, 0.0, 1.0)
+	var pulse := sin(progress * PI)
+	var accent := Color("#f3c65e") if _action_kind == "attack" else Color("#bd83ff")
+	accent.a = 0.35 + pulse * 0.65
+	var center := size * 0.5
+	var radius := minf(size.x, size.y) * (0.28 + pulse * 0.18)
+	draw_line(center + Vector2(radius, -radius), center + Vector2(-radius, radius), accent, maxf(2.0, size.x / 30.0), false)
+	draw_line(center + Vector2(radius * 0.75, -radius * 0.8), center + Vector2(radius * 0.2, -radius * 0.25), Color("#fff0bd", accent.a), maxf(1.0, size.x / 48.0), false)
 
 func _p(x: int, y: int, w: int, h: int, color: Color) -> void:
 	draw_rect(Rect2(x, y, w, h), color)

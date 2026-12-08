@@ -1,46 +1,61 @@
 extends Control
 class_name EterPixelEnemy
 
-const CHARACTER_ATLAS: Texture2D = preload("res://assets/sprites/character_atlas.svg")
+const ENEMY_ATLAS: Texture2D = preload("res://assets/sprites/enemy_atlas.svg")
 const ATLAS_ENEMIES := {
-	"Lobo do Crepúsculo": 6,
-	"Cavaleiro Oco": 7,
-	"Bruxa das Cinzas": 8,
-	"Colosso de Cristal": 9,
-	"Aracnídea Carmesim": 10,
-	"Arauto do Vazio": 11
+	"Lobo do Crepúsculo": 0,
+	"Cavaleiro Oco": 1,
+	"Bruxa das Cinzas": 2,
+	"Dragão de Wisteria": 3,
+	"Sentinela das Cinzas": 4,
+	"Aracnídea Carmesim": 5,
+	"Colosso de Cristal": 6,
+	"Guardião Abissal": 7
 }
 
 var enemy_name := "Lobo do Crepúsculo"
+var _idle_frame := 0
+var _animation_clock := 0.0
+
+static func has_atlas_enemy(value: String) -> bool:
+	return ATLAS_ENEMIES.has(value)
+
+static func atlas_frame_region(value: String, frame: int = 0) -> Rect2:
+	if not ATLAS_ENEMIES.has(value):
+		return Rect2()
+	var index: int = int(ATLAS_ENEMIES[value])
+	return Rect2(index * 64 + posmod(frame, 2) * 32, 0, 32, 32)
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	queue_redraw()
+
+func _process(delta: float) -> void:
+	if not ATLAS_ENEMIES.has(enemy_name):
+		return
+	_animation_clock += delta
+	if _animation_clock >= 0.28:
+		_animation_clock = fmod(_animation_clock, 0.28)
+		_idle_frame = 1 - _idle_frame
+		queue_redraw()
 
 func set_enemy(value: String) -> void:
 	enemy_name = value
+	_idle_frame = 0
+	_animation_clock = 0.0
 	queue_redraw()
 
 func _draw() -> void:
 	var scale_factor := minf(size.x, size.y) / 32.0
 	var offset := Vector2((size.x - 32.0 * scale_factor) * 0.5, (size.y - 32.0 * scale_factor) * 0.5)
 	if ATLAS_ENEMIES.has(enemy_name):
-		var atlas_index: int = int(ATLAS_ENEMIES[enemy_name])
-		var source := Rect2((atlas_index % 4) * 64, floori(atlas_index / 4.0) * 64, 64, 64)
-		draw_texture_rect_region(CHARACTER_ATLAS, Rect2(offset, Vector2(32.0 * scale_factor, 32.0 * scale_factor)), source)
+		draw_texture_rect_region(ENEMY_ATLAS, Rect2(offset, Vector2(32.0 * scale_factor, 32.0 * scale_factor)), atlas_frame_region(enemy_name, _idle_frame))
 		return
 	draw_set_transform(offset, 0.0, Vector2(scale_factor, scale_factor))
 	match enemy_name:
-		"Lobo do Crepúsculo": _draw_wolf()
-		"Cavaleiro Oco": _draw_hollow_knight()
-		"Bruxa das Cinzas": _draw_ash_witch()
-		"Dragão de Wisteria": _draw_wisteria_dragon()
-		"Sentinela das Cinzas": _draw_ash_sentinel()
-		"Aracnídea Carmesim": _draw_crimson_spider()
-		"Colosso de Cristal": _draw_crystal_colossus()
-		"Guardião Abissal": _draw_abyssal_guardian()
-		"Rainha das Geadas": _draw_frost_queen()
 		"Leviatã Sombrio": _draw_shadow_leviathan()
+		"Rainha das Geadas": _draw_frost_queen()
 		"Arauto do Vazio": _draw_void_herald()
 		"Orynth, Último dos Deuses": _draw_orynth()
 		_: _draw_wolf()

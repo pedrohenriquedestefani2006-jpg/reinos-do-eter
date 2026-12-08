@@ -305,7 +305,8 @@ func _show_home() -> void:
 		status.add_theme_font_size_override("font_size", 8)
 		status.add_theme_color_override("font_color", Color("#aee4ad"))
 		canvas.add_child(status)
-		_place_home_control(status, 0.16, 0.51, 0.70, 0.60)
+		# Keep the toast below the campaign plaque and above the team strip.
+		_place_home_control(status, 0.16, 0.62, 0.70, 0.68)
 
 func _format_home_number(value: int) -> String:
 	if value >= 1000000:

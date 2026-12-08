@@ -99,7 +99,6 @@ func _run_ui_smoke() -> void:
 		await process_frame
 		var inventory_scroll := _find_named(app, "InventoryScroll") as ScrollContainer
 		var forge_projects := _find_named(app, "ForgeProjectsPanel") as Control
-		print("FORGE_FOCUS_DEBUG page=", app.get("page"), " scroll=", inventory_scroll.scroll_vertical if inventory_scroll != null else -1, " viewport=", inventory_scroll.size.y if inventory_scroll != null else -1, " panel=", forge_projects.position.y if forge_projects != null else -1, " panel_height=", forge_projects.size.y if forge_projects != null else -1, " max=", inventory_scroll.get_v_scroll_bar().max_value if inventory_scroll != null else -1)
 		_check(str(app.get("page")) == "inventory" and inventory_scroll != null and forge_projects != null and inventory_scroll.scroll_vertical + inventory_scroll.size.y >= forge_projects.position.y + forge_projects.size.y - 2, "Forge shortcut must open inventory directly at the existing forge projects section.")
 		app.call("_navigate", "home")
 		await process_frame

@@ -2,6 +2,28 @@ extends Control
 class_name EterPixelDungeonEnemy
 
 var floor_number := 1
+var action_kind := ""
+var action_elapsed := 0.0
+const ACTION_DURATION := 0.42
+
+func play_action(action: String) -> void:
+	if action not in ["attack", "skill"]:
+		return
+	action_kind = action
+	action_elapsed = 0.0
+	queue_redraw()
+
+func is_action_active() -> bool:
+	return not action_kind.is_empty()
+
+func _process(delta: float) -> void:
+	if action_kind.is_empty():
+		return
+	action_elapsed += delta
+	if action_elapsed >= ACTION_DURATION:
+		action_kind = ""
+		action_elapsed = 0.0
+	queue_redraw()
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -22,6 +44,14 @@ func _draw() -> void:
 		4: _draw_devourer()
 		5: _draw_abyss_heart()
 	draw_set_transform(Vector2.ZERO)
+	if not action_kind.is_empty():
+		var progress := clampf(action_elapsed / ACTION_DURATION, 0.0, 1.0)
+		var pulse := sin(progress * PI)
+		var accent := Color("#f3c65e") if action_kind == "attack" else Color("#9e8bff")
+		accent.a = 0.3 + pulse * 0.7
+		var center := size * 0.5
+		var radius := minf(size.x, size.y) * (0.28 + pulse * 0.18)
+		draw_line(center + Vector2(radius, -radius), center + Vector2(-radius, radius), accent, maxf(2.0, size.x / 30.0), false)
 
 func _p(x: int, y: int, w: int, h: int, color: Color) -> void:
 	draw_rect(Rect2(x, y, w, h), color)

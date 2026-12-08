@@ -76,6 +76,7 @@ func _on_auto_battle_tick() -> void:
 
 var selected_equipment_hero: String = ""
 var pending_hero_action: String = ""
+var pending_enemy_action: String = ""
 
 func _build_shell() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -229,7 +230,11 @@ func _show_battle() -> void:
 	else:
 		var standard_enemy := EnemyArt.new()
 		standard_enemy.set_enemy(str(enemy["name"]))
+		standard_enemy.name = "CombatEnemyArt"
 		enemy_art = standard_enemy
+	if not pending_enemy_action.is_empty() and enemy_art.has_method("play_action"):
+		enemy_art.call("play_action", pending_enemy_action)
+		pending_enemy_action = ""
 	enemy_art.custom_minimum_size = Vector2(72, 36)
 	enemy_art.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	arena_row.add_child(enemy_art)
@@ -370,16 +375,27 @@ func _add_combat_hero_stage(parent: HBoxContainer) -> void:
 func _on_attack() -> void:
 	var result := EterTowerRules.basic_attack(game_state.data, battle, randf(), randf(), randf())
 	pending_hero_action = "" if result.has("error") else "attack"
+	pending_enemy_action = "" if result.has("error") or int(result.get("incoming", 0)) <= 0 else ("skill" if result.has("effect") else "attack")
 	_resolve_action(result, "Ataque básico")
 	if battle.is_empty():
+		pending_enemy_action = ""
 		pending_hero_action = ""
 
 func _on_hero_skill() -> void:
 	var result := EterTowerRules.hero_skill(game_state.data, battle, randf())
 	pending_hero_action = "" if result.has("error") else "skill"
+	pending_enemy_action = "" if result.has("error") or int(result.get("incoming", 0)) <= 0 else ("skill" if result.has("effect") else "attack")
 	_resolve_action(result, "Habilidade do herói")
 	if battle.is_empty():
+		pending_enemy_action = ""
 		pending_hero_action = ""
+
+func _on_pet_skill() -> void:
+	var result := EterTowerRules.pet_skill(game_state.data, battle, randf())
+	pending_enemy_action = "" if result.has("error") or int(result.get("incoming", 0)) <= 0 else ("skill" if result.has("effect") else "attack")
+	_resolve_action(result, "Habilidade do mascote")
+	if battle.is_empty():
+		pending_enemy_action = ""
 
 func _navigate(destination: String) -> void:
 	_stop_auto_battle()

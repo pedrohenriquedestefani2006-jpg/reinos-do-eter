@@ -174,7 +174,7 @@ jobs:
             echo "Native UI smoke emitted script or engine errors."
             exit 1
           fi
-          echo "$UI_OUTPUT" | grep -F "Godot UI smoke: landscape shell, native boss challenge menu and battle, 12 Tower monsters, 12-stage campaign, five-floor dungeon map, daily entry persistence, unique dungeon pixel art, campaign battle, battlefield HUD, four party slots, combat actions, 100 unique animated hero portraits, pets, summon portal, equipment inventory, forge and web save import loaded; 0 failures."
+          echo "$UI_OUTPUT" | grep -F "Godot UI smoke: landscape shell, native boss challenge menu and battle, 12 Tower monsters, 12-stage campaign, five-floor dungeon map, daily entry persistence, unique dungeon pixel art, campaign battle, battlefield HUD, four party slots, combat actions and enemy/boss/dungeon counterattack effects, 100 unique animated hero portraits, pets, summon portal, equipment inventory, forge and web save import loaded; 0 failures."
 
       - name: Install virtual display for rendered screenshots
         run: |

@@ -141,4 +141,6 @@ func _draw() -> void:
 		var slash_color := Color("#fff0bd") if action_kind == "attack" else Color("#c49aff")
 		slash_color.a = 0.25 + pulse * 0.75
 		draw_line(origin + Vector2(cell * 15.0, cell * 3.0), origin + Vector2(cell * 2.0, cell * 13.0), slash_color, maxf(2.0, cell * 0.8), false)
-		draw_line(origin + Vector2(cell * 13.0, cell * 2.0), origin + Vector2(cell * 5.0, cell * 8.0), Color("#ffffff", slash_color.a), maxf(1.0, cell * 0.35), false)
+		var highlight := Color("#ffffff")
+		highlight.a = slash_color.a
+		draw_line(origin + Vector2(cell * 13.0, cell * 2.0), origin + Vector2(cell * 5.0, cell * 8.0), highlight, maxf(1.0, cell * 0.35), false)

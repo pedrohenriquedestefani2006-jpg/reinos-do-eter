@@ -130,6 +130,15 @@ func _run_ui_smoke() -> void:
 		var inventory_scroll := _find_named(app, "InventoryScroll") as ScrollContainer
 		var forge_projects := _find_named(app, "ForgeProjectsPanel") as Control
 		_check(str(app.get("page")) == "inventory" and inventory_scroll != null and forge_projects != null and inventory_scroll.scroll_vertical + inventory_scroll.size.y >= forge_projects.position.y + forge_projects.size.y - 2, "Forge shortcut must open inventory directly at the existing forge projects section.")
+		var inventory_shortcut := _find_named(app, "LandscapeNavInventory") as Button
+		_check(bool(forge_shortcut.get_meta("is_active_navigation", false)) and not bool(inventory_shortcut.get_meta("is_active_navigation", false)), "Forge shortcut must be visibly selected without marking Inventory as the active destination.")
+		app.call("_navigate", "home")
+		await process_frame
+		_check(not bool(forge_shortcut.get_meta("is_active_navigation", false)) and not bool(inventory_shortcut.get_meta("is_active_navigation", false)), "Returning home must clear the selected side-navigation destination.")
+		if inventory_shortcut != null:
+			inventory_shortcut.emit_signal("pressed")
+			await process_frame
+			_check(bool(inventory_shortcut.get_meta("is_active_navigation", false)) and not bool(forge_shortcut.get_meta("is_active_navigation", false)), "Inventory shortcut must select Inventory independently from Forge.")
 		app.call("_navigate", "home")
 		await process_frame
 	var shop_shortcut := _find_named(app, "DockLoja") as Button
